@@ -54,7 +54,8 @@ jobs:
           python tools/model/create_onnx_android_fixture.py onnx-poc/src/androidTest/assets/tiny_identity.onnx
           python tools/model/create_tata_transformer_android_fixture.py onnx-poc/src/androidTest/assets/tata_transformer_synthetic.onnx --parity-output onnx-poc/src/androidTest/assets/tata_transformer_pytorch_reference.json
           mkdir -p onnx-poc/src/main/assets
-          python tools/model/create_tata_transformer_stress_fixture.py onnx-poc/src/main/assets/tata_transformer_stress.onnx --hidden-size 192 --layers 2 --heads 4 --intermediate-size 768 --context-length 128
+          python tools/model/create_tata_transformer_stress_fixture.py onnx-poc/src/main/assets/tata_transformer_a.onnx --hidden-size 128 --layers 2 --heads 4 --intermediate-size 512 --context-length 128
+          python tools/model/create_tata_transformer_stress_fixture.py onnx-poc/src/main/assets/tata_transformer_b.onnx --hidden-size 192 --layers 2 --heads 4 --intermediate-size 768 --context-length 128
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

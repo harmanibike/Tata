@@ -96,3 +96,24 @@ Angka inferensi memakai 3 warm-up dan median dari 10 pengukuran. Hasil ini membu
 3. Ukur RAM proses/native dengan alat profiling Android yang sesuai; angka heap Java saja tidak cukup untuk menyatakan total RAM ONNX.
 4. Uji stabilitas dengan beberapa siklus inferensi dan kondisi perangkat normal, lalu ulangi pada perangkat fisik.
 5. Jangan integrasikan model ke chat Tata sebelum model berasal dari checkpoint training yang sah, tokenizer parity memadai, dan seluruh pengujian offline lulus.
+
+
+## Stress fixture Android tahap 1
+
+PoC Android berikutnya menggunakan fixture sintetis terbatas, terpisah dari fixture parity 8-token yang dipakai instrumented tests:
+
+- Vocabulary: 516 token (4 special + 512 simbol sintetis)
+- Hidden size: 128
+- Transformer layers: 2
+- Attention heads: 4
+- Intermediate size: 512
+- Context length: 128
+- Tied embeddings: aktif
+- Parameter analitis: 479.232
+- Estimasi bobot FP32: sekitar 1,83 MiB
+
+Stress fixture dibuat dengan inisialisasi acak dan tidak berisi korpus bahasa atau pengetahuan. Pengujian perangkat menjalankan bentuk input 1×1, 1×32, 1×64, 1×128, dan 2×128 token; masing-masing memakai 3 warm-up dan median 10 pengukuran.
+
+PoC juga menampilkan PSS proses sebelum membuka sesi, setelah sesi, dan setelah kasus terbesar. PSS merupakan snapshot perkiraan yang mencakup memori native yang dipetakan ke proses, bukan peak-RAM sistem atau pengukuran eksklusif ONNX Runtime. Angka perlu dibaca bersama kondisi perangkat dan aplikasi lain yang sedang berjalan.
+
+Fixture stress ini adalah tahap awal yang sengaja dibatasi. Hasilnya belum membuktikan model produksi cocok untuk perangkat 4 GB, belum mengukur kualitas generasi, dan tidak boleh dipakai untuk mengklaim token/detik model bahasa Tata. Jika pengujian stabil, profil berikutnya dinaikkan satu dimensi pada satu waktu agar penyebab kenaikan latensi/memori dapat dilacak.

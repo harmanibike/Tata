@@ -117,3 +117,32 @@ Stress fixture dibuat dengan inisialisasi acak dan tidak berisi korpus bahasa at
 PoC juga menampilkan PSS proses sebelum membuka sesi, setelah sesi, dan setelah kasus terbesar. PSS merupakan snapshot perkiraan yang mencakup memori native yang dipetakan ke proses, bukan peak-RAM sistem atau pengukuran eksklusif ONNX Runtime. Angka perlu dibaca bersama kondisi perangkat dan aplikasi lain yang sedang berjalan.
 
 Fixture stress ini adalah tahap awal yang sengaja dibatasi. Hasilnya belum membuktikan model produksi cocok untuk perangkat 4 GB, belum mengukur kualitas generasi, dan tidak boleh dipakai untuk mengklaim token/detik model bahasa Tata. Jika pengujian stabil, profil berikutnya dinaikkan satu dimensi pada satu waktu agar penyebab kenaikan latensi/memori dapat dilacak.
+
+
+## Hasil stress test fisik tahap 1 — Redmi 14C
+
+**Sumber:** screenshot hasil aplikasi Tata ONNX PoC yang dikirim pengguna. Profil fixture: vocabulary 516, hidden size 128, 2 Transformer layers, 4 attention heads, intermediate size 512, context length 128; bobot acak sintetis.
+
+| Pengukuran | Hasil |
+|---|---:|
+| Ukuran model ONNX | 2.142 KB |
+| Salin model | 71,18 ms |
+| Buka sesi | 151,09 ms |
+| Inferensi 1 × 1 token | median 5,80 ms |
+| Inferensi 1 × 32 token | median 6,20 ms |
+| Inferensi 1 × 64 token | median 12,18 ms |
+| Inferensi 1 × 128 token | median 15,58 ms |
+| Inferensi 2 × 128 token | median 25,23 ms |
+| PSS sebelum sesi | 43 MB |
+| PSS setelah sesi | 109 MB |
+| PSS setelah kasus terbesar | 123 MB |
+
+Setiap bentuk input menggunakan 3 warm-up dan median 10 pengukuran. PSS adalah snapshot proses, bukan peak RAM sistem dan bukan alokasi eksklusif ONNX Runtime. Hasil ini menunjukkan fixture sintetis tahap 1 dapat dijalankan pada perangkat yang diuji dengan PSS snapshot 123 MB. Ini bukan bukti model bahasa produksi akan memakai memori atau memiliki latensi yang sama.
+
+### Keputusan setelah tahap 1
+
+- Pertahankan konfigurasi ini sebagai baseline perangkat yang berhasil.
+- Tahap berikutnya menaikkan hidden size dari 128 menjadi 192 dengan 2 layer, 4 heads, intermediate size 768, vocabulary 516, dan context length 128.
+- Ubah satu kelompok ukuran model secara terukur; bandingkan ukuran ONNX, waktu buka sesi, latensi, dan PSS.
+- Hentikan peningkatan jika terjadi crash, output tidak finite, atau lonjakan memori/latensi yang tidak wajar.
+- Belum ada integrasi ke aplikasi chat Tata dan belum ada klaim kualitas generasi bahasa.

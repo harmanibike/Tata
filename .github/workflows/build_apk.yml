@@ -30,7 +30,7 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;27.2.12479018" "cmake;3.22.1"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;34.0.0"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Validate required release signing secrets
@@ -60,6 +60,22 @@ jobs:
           TATA_SIGNING_KEY_ALIAS: ${{ env.TATA_KEY_ALIAS }}
           TATA_SIGNING_KEY_PASSWORD: ${{ env.TATA_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
+      - name: Verify release APK signature and package identity
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+          PACKAGE="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          if [ "$PACKAGE" != "com.harmanibike.voiceo3" ]; then
+            echo "::error::Unexpected Release applicationId: $PACKAGE"
+            exit 1
+          fi
+          echo "Verified signed Release APK for $PACKAGE"
+
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
         with:

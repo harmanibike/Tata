@@ -15,7 +15,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val message = TextView(this).apply {
-            text = "Tata ONNX PoC\\n\\nMenjalankan pengujian lokal..."
+            text = "Tata ONNX PoC\n\nMenjalankan pengujian lokal..."
             textSize = 18f
             gravity = Gravity.CENTER
             setPadding(32, 32, 32, 32)
@@ -76,10 +76,10 @@ class MainActivity : Activity() {
                     lines += "• ${batch}×${sequence} token: median ${"%.3f".format(java.util.Locale.US, medianMs)} ms"
                 }
 
-                "Tata ONNX PoC\\n\\nONNX Runtime: BERHASIL\\nVersi: ${environment.version}\\n\\nInferensi Transformer sintetis: BERHASIL\\nModel: ${modelFile.length() / 1024} KB\\nSalin model: ${"%.2f".format(java.util.Locale.US, copyMs)} ms\\nBuka sesi: ${"%.2f".format(java.util.Locale.US, openMs)} ms\\n\\nBenchmark inferensi (3 warm-up, median 10 kali):\\n${lines.joinToString("\\n")}\\n\\nCatatan: model kecil berbobot acak, bukan model bahasa Tata terlatih. Angka ini hanya baseline runtime, bukan performa model produksi."
+                "Tata ONNX PoC\n\nONNX Runtime: BERHASIL\nVersi: ${environment.version}\n\nInferensi Transformer sintetis: BERHASIL\nModel: ${modelFile.length() / 1024} KB\nSalin model: ${"%.2f".format(java.util.Locale.US, copyMs)} ms\nBuka sesi: ${"%.2f".format(java.util.Locale.US, openMs)} ms\n\nBenchmark inferensi (3 warm-up, median 10 kali):\n${lines.joinToString("\n")}\n\nCatatan: model kecil berbobot acak, bukan model bahasa Tata terlatih. Angka ini hanya baseline runtime, bukan performa model produksi."
             }
         } catch (error: Exception) {
-            "Pengujian ONNX gagal.\\n\\n${error.javaClass.simpleName}: ${error.message ?: "Tidak ada detail"}"
+            "Pengujian ONNX gagal.\n\n${error.javaClass.simpleName}: ${error.message ?: "Tidak ada detail"}"
         } finally {
             modelFile.delete()
         }

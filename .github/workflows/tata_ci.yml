@@ -43,7 +43,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install shared CPU test dependencies
         run: |
@@ -73,6 +72,11 @@ jobs:
           python tools/model/create_tata_transformer_stress_fixture.py ci-fixtures/onnx-poc/src/main/assets/tata_transformer_a.onnx --hidden-size 128 --layers 2 --heads 4 --intermediate-size 512 --context-length 128
           python tools/model/create_tata_transformer_stress_fixture.py ci-fixtures/onnx-poc/src/main/assets/tata_transformer_b.onnx --hidden-size 192 --layers 2 --heads 4 --intermediate-size 768 --context-length 128
           tar -czf tata-ci-fixtures.tar.gz ci-fixtures
+
+      - name: Run 64-token autoregressive runtime smoke test
+        run: |
+          python tools/model/create_tata_transformer_stress_fixture.py /tmp/tata-ci-autoregressive.onnx --vocab-size 516 --hidden-size 128 --layers 2 --heads 4 --intermediate-size 512 --context-length 128
+          python tools/model/test_onnx_autoregressive_smoke.py --model /tmp/tata-ci-autoregressive.onnx --steps 64 --context 128 --vocab-size 516
 
       - name: Upload shared fixtures
         uses: actions/upload-artifact@v4

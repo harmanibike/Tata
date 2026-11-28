@@ -34,16 +34,16 @@ def main() -> None:
 
     if not (8 <= args.vocab_size <= 2048):
         parser.error("vocab-size harus 8..2048 untuk stress fixture terbatas")
-    if not (8 <= args.hidden_size <= 256):
-        parser.error("hidden-size harus 8..256")
+    if not (8 <= args.hidden_size <= 512):
+        parser.error("hidden-size harus 8..512")
     if not (1 <= args.layers <= 4):
         parser.error("layers harus 1..4")
     if not (1 <= args.heads <= 8):
         parser.error("heads harus 1..8")
     if not (args.hidden_size % args.heads == 0):
         parser.error("hidden-size harus habis dibagi heads")
-    if not (args.hidden_size <= args.intermediate_size <= 1024):
-        parser.error("intermediate-size harus hidden-size..1024")
+    if not (args.hidden_size <= args.intermediate_size <= 2048):
+        parser.error("intermediate-size harus hidden-size..2048")
     if not (8 <= args.context_length <= 256):
         parser.error("context-length harus 8..256")
 

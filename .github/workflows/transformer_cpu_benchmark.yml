@@ -55,6 +55,11 @@ jobs:
           python tools/model/create_tata_transformer_stress_fixture.py /tmp/profile-e.onnx --vocab-size 516 --hidden-size 384 --layers 4 --heads 4 --intermediate-size 1536 --context-length 256
           python tools/model/benchmark_onnx_cpu.py --model /tmp/profile-e.onnx --profile E-h384-l4-c256 --context 256 --output benchmark-results/results.csv
 
+      - name: Autoregressive generation smoke test (synthetic weights)
+        run: |
+          python tools/model/create_tata_transformer_stress_fixture.py /tmp/autoregressive-smoke.onnx --vocab-size 516 --hidden-size 128 --layers 2 --heads 4 --intermediate-size 512 --context-length 128
+          python tools/model/test_onnx_autoregressive_smoke.py --model /tmp/autoregressive-smoke.onnx --steps 64 --context 128 --vocab-size 516
+
       - name: Upload benchmark results
         uses: actions/upload-artifact@v4
         with:

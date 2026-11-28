@@ -146,3 +146,34 @@ Setiap bentuk input menggunakan 3 warm-up dan median 10 pengukuran. PSS adalah s
 - Ubah satu kelompok ukuran model secara terukur; bandingkan ukuran ONNX, waktu buka sesi, latensi, dan PSS.
 - Hentikan peningkatan jika terjadi crash, output tidak finite, atau lonjakan memori/latensi yang tidak wajar.
 - Belum ada integrasi ke aplikasi chat Tata dan belum ada klaim kualitas generasi bahasa.
+
+
+## Hasil GitHub Actions CPU benchmark — lima profil
+
+**Run:** https://github.com/harmanibike/Tata/actions/runs/46194805126  
+**Status:** sukses; seluruh lima profil diekspor dan diuji pada CPU runner GitHub.  
+**Artefak:** `tata-transformer-cpu-benchmark` berisi `results.csv`.
+
+Angka di bawah adalah median inferensi CPU runner GitHub, bukan angka Redmi 14C. Ukuran model merupakan ukuran file ONNX.
+
+| Profil | Parameter | ONNX | Sesi | 128 token median / p95 | RSS setelah inferensi |
+|---|---:|---:|---:|---:|---:|
+| A — h128/l2/c128 | 479.232 | 2,09 MiB | 14,30 ms | 0,97 / 1,04 ms | 81,55 MB |
+| B — h192/l2/c128 | 1.013.760 | 4,25 MiB | 18,03 ms | 1,46 / 1,52 ms | 84,11 MB |
+| C — h256/l2/c128 | 1.744.896 | 7,16 MiB | 23,56 ms | 2,05 / 2,09 ms | 89,90 MB |
+| D — h256/l4/c256 | 3.357.184 | 13,31 MiB | 48,36 ms | 8,25 / 8,42 ms pada 256 token | 103,20 MB |
+| E — h384/l4/c256 | 7.395.072 | 28,94 MiB | 59,97 ms | 14,57 / 15,04 ms pada 256 token | 123,07 MB |
+
+RSS diukur pada proses benchmark Python yang memuat ONNX Runtime, NumPy, dan dependensi lain; ini bukan konsumsi memori murni model. Semua profil memakai 2 intra-op threads, 1 inter-op thread, 5 warm-up dan 20 pengukuran per bentuk input.
+
+### Interpretasi dan keputusan
+
+- Profil A adalah yang paling ringan dan tercepat di runner GitHub.
+- Profil B menambah kapasitas parameter sekitar 2,1× dari A dengan kenaikan latensi 128-token sekitar 1,5× pada runner ini.
+- Profil C dan seterusnya memperbesar biaya memori/latensi secara bertahap.
+- Belum ada bukti bahwa profil B–E cocok untuk Redmi 14C; benchmark runner tidak dapat menggantikan pengukuran fisik.
+- Kandidat pengujian perangkat berikutnya: A sebagai baseline dan B sebagai kandidat peningkatan. Jangan jadikan salah satunya model produksi sebelum training, evaluasi kualitas, serta pengukuran perangkat lengkap.
+
+### Catatan CI Android
+
+Pada run PR yang sama, Android unit test gagal sebelum kompilasi tes karena Maven Central dan repo1 mengembalikan HTTP 429 saat mengambil ONNX Runtime Android 1.32.0. Ini adalah kegagalan resolusi dependensi/rate limit, bukan bukti kode Kotlin gagal. Benchmark CPU terpisah tetap sukses. Build Android harus diulang setelah rate limit pulih.

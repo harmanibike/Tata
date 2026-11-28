@@ -72,3 +72,27 @@ Manifest berstatus `experimental_not_android_validated`. Ekspor yang lolos ONNX 
 
 - `docs/ONNX_ANDROID_POC_PLAN.md`: rincian modul PoC, dependency, instrumentasi, dan gerbang validasi.
 - `docs/OWN_NEURAL_NETWORK_ROADMAP.md`: roadmap model neural network Tata.
+
+
+## Hasil benchmark fisik awal — Redmi 14C
+
+**Sumber hasil:** screenshot yang dikirim pengguna dari aplikasi Tata ONNX PoC. Perangkat menjalankan ONNX Runtime 1.32.0 dan fixture Transformer sintetis 14 KB.
+
+| Pengukuran | Hasil yang terlihat |
+|---|---:|
+| Salin model | 2,81 ms |
+| Buka sesi ONNX | 90,58 ms |
+| Inferensi 1 × 1 token | median 2,084 ms |
+| Inferensi 1 × 4 token | median 2,752 ms |
+| Inferensi 1 × 8 token | median 2,602 ms |
+| Inferensi 2 × 8 token | median 3,049 ms |
+
+Angka inferensi memakai 3 warm-up dan median dari 10 pengukuran. Hasil ini membuktikan fixture kecil dapat dieksekusi pada perangkat tersebut. Hasil ini **tidak** mengukur model bahasa produksi, waktu per token autoregresif, RAM native puncak, konsumsi baterai, atau performa model dengan vocabulary dan hidden size besar. Tidak boleh diekstrapolasi menjadi klaim token/detik untuk model Tata.
+
+### Gerbang berikutnya sebelum integrasi
+
+1. Jalankan stress fixture terpisah dengan vocabulary, hidden size, layer, dan panjang konteks yang dinaikkan bertahap; jangan mengubah fixture parity kecil yang sudah dipakai tes.
+2. Catat ukuran ONNX, waktu buka sesi, latensi inferensi, serta batas bentuk input/output untuk setiap konfigurasi.
+3. Ukur RAM proses/native dengan alat profiling Android yang sesuai; angka heap Java saja tidak cukup untuk menyatakan total RAM ONNX.
+4. Uji stabilitas dengan beberapa siklus inferensi dan kondisi perangkat normal, lalu ulangi pada perangkat fisik.
+5. Jangan integrasikan model ke chat Tata sebelum model berasal dari checkpoint training yang sah, tokenizer parity memadai, dan seluruh pengujian offline lulus.

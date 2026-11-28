@@ -40,6 +40,10 @@ def main() -> int:
     session_open_ms = (time.perf_counter() - start) * 1000
     rss_after_session = process.memory_info().rss
 
+    manifest_path = args.model.with_suffix(args.model.suffix + ".manifest.json")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    parameters = manifest["architecture"]["derived"]["total_parameters"]
+
     rows = []
     for sequence in sorted(set([1, min(32, args.context), min(64, args.context), args.context])):
         inputs = np.tile((np.arange(sequence, dtype=np.int64) % (args.vocab_size - 4) + 4), (1, 1))
@@ -79,7 +83,7 @@ def main() -> int:
             writer.writerow({
                 **row,
                 "model_size_bytes": model_size,
-                "parameters": "",
+                "parameters": parameters,
                 "session_open_ms": round(session_open_ms, 4),
                 "rss_before_mb": round(rss_before / (1024 * 1024), 2),
                 "rss_after_session_mb": round(rss_after_session / (1024 * 1024), 2),

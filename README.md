@@ -95,6 +95,8 @@
 - Fitur suara memerlukan izin mikrofon dan layanan pengenalan suara Android.
 
 ## Tanda tangan digital APK Release
+
+Panduan langkah demi langkah untuk membuat keystore satu kali, menyimpan empat GitHub Actions Secrets, dan membangun APK bertanda tangan ada di [docs/RELEASE_SIGNING.md](docs/RELEASE_SIGNING.md).
 - Build Debug tetap tersedia untuk pengujian dan menggunakan application ID dengan akhiran `.debug`.
 - Build Release menggunakan konfigurasi signing permanen yang membaca keystore dan kata sandi dari GitHub Actions Secrets; file keystore tidak disimpan di repositori.
 - Siapkan empat GitHub Actions Secrets berikut sebelum build Release dapat dijalankan: `TATA_KEYSTORE_BASE64`, `TATA_STORE_PASSWORD`, `TATA_KEY_ALIAS`, dan `TATA_KEY_PASSWORD`.

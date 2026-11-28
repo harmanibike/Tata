@@ -8,6 +8,7 @@ on:
       - 'onnx-poc/**'
       - 'tools/model/create_onnx_android_fixture.py'
       - 'tools/model/create_tata_transformer_android_fixture.py'
+      - 'tools/model/create_tata_transformer_stress_fixture.py'
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/android_unit_tests.yml'
@@ -52,7 +53,7 @@ jobs:
           python tools/model/create_onnx_android_fixture.py onnx-poc/src/androidTest/assets/tiny_identity.onnx
           python tools/model/create_tata_transformer_android_fixture.py onnx-poc/src/androidTest/assets/tata_transformer_synthetic.onnx --parity-output onnx-poc/src/androidTest/assets/tata_transformer_pytorch_reference.json
           mkdir -p onnx-poc/src/main/assets
-          python tools/model/create_tata_transformer_android_fixture.py onnx-poc/src/main/assets/tata_transformer_synthetic.onnx --parity-output /tmp/tata_transformer_pytorch_reference.json
+          python tools/model/create_tata_transformer_stress_fixture.py onnx-poc/src/main/assets/tata_transformer_stress.onnx
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

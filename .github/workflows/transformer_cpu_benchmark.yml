@@ -2,11 +2,6 @@ name: Tata Transformer CPU Benchmark
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'tools/model/benchmark_onnx_cpu.py'
-      - 'tools/model/create_tata_transformer_stress_fixture.py'
-      - '.github/workflows/transformer_cpu_benchmark.yml'
 
 permissions:
   contents: read

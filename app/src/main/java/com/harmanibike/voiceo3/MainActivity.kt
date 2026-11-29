@@ -853,7 +853,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) {
-            if (requestCode == REQUEST_EXPORT_JSON) {
+            if (requestCode == REQUEST_EXPORT_JSON || requestCode == REQUEST_EXPORT_LEARNING) {
                 pendingExportPassword?.fill('\u0000')
                 pendingExportPassword = null
             }
@@ -1015,7 +1015,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     if (count < 0) break
                     total += count
                     require(total <= KnowledgeBackupCrypto.MAX_ENVELOPE_BYTES) {
-                        "Ukuran file cadangan maksimal 2,1 MB."
+                        "Ukuran file cadangan maksimal 7,2 MB."
                     }
                     output.write(buffer, 0, count)
                 }

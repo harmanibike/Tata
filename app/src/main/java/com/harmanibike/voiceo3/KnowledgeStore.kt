@@ -72,8 +72,10 @@ class KnowledgeStore private constructor(
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
         // Clear sensitive SQLite/SQLCipher working memory and overwrite deleted database cells.
-        db.execSQL("PRAGMA cipher_memory_security = ON")
-        db.execSQL("PRAGMA secure_delete = ON")
+        // PRAGMA statements can return result rows. SQLCipher's execSQL rejects
+        // row-producing statements, so consume them through rawQuery instead.
+        db.rawQuery("PRAGMA cipher_memory_security = ON", null).use { }
+        db.rawQuery("PRAGMA secure_delete = ON", null).use { }
     }
 
     override fun onCreate(db: SQLiteDatabase) {

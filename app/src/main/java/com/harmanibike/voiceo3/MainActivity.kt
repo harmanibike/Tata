@@ -1683,7 +1683,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setPositiveButton(if (count == 0) "Mengerti" else "Ya, hapus pengetahuan") { dialog, _ ->
                 if (count > 0) {
                     val deleted = knowledgeStore.clearAllLearnedKnowledge()
-                    val result = "Pengetahuan tersimpan berhasil dihapus sebanyak $deleted data. Riwayat percakapan dan pengaturan tetap dipertahankan."
+                    val result = "Seluruh data pembelajaran berhasil dihapus sebanyak $deleted data, termasuk catatan Learning Lab dan revisi. Riwayat percakapan dan pengaturan tetap dipertahankan."
                     appendLog("Tata AI", result)
                     speakAssistant(result)
                 }

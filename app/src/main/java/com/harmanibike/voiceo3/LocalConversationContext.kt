@@ -11,7 +11,8 @@ class LocalConversationContext(
     private val maxTurns: Int = 2,
     private val promptLimit: Int = 1400
 ) {
-    private val turns = ArrayDeque<Pair<String, String>>()\n    private var activeTopic: String = ""
+    private val turns = ArrayDeque<Pair<String, String>()
+    private var activeTopic: String = ""
 
     fun resolveQuestion(rawQuestion: String): String {
         val question = rawQuestion.trim()

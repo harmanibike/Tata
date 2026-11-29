@@ -67,6 +67,31 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum dapat dipastikan"))
     }
 
+    @Test fun classifiesAnonymousChainMessageAsWeakSource() {
+        val answer = engine.analyze("Uji logika: klaim ramuan menyembuhkan penyakit, sumber pesan berantai, bukti katanya banyak orang sembuh")!!
+        assertTrue(answer.contains("LEMAH"))
+        assertTrue(answer.contains("belum jelas"))
+        assertTrue(answer.contains("bukan pemeriksaan"))
+    }
+
+    @Test fun treatsOfficialPrimarySourceAsPotentiallyStrongerNotAutomaticallyTrue() {
+        val answer = engine.analyze("Uji logika: klaim jumlah penduduk meningkat, sumber laporan resmi data primer, bukti tabel sensus tahunan")!!
+        assertTrue(answer.contains("BERPOTENSI LEBIH KUAT"))
+        assertTrue(answer.contains("jika autentik"))
+        assertTrue(answer.contains("bukan pemeriksaan"))
+    }
+
+    @Test fun marksExplicitlyUnrelatedEvidenceAsIrrelevant() {
+        val answer = engine.analyze("Uji logika: klaim mesin rusak, sumber tidak terkait, bukti berita pertandingan sepak bola")!!
+        assertTrue(answer.contains("TIDAK RELEVAN"))
+    }
+
+    @Test fun marksUnspecifiedSourceQualityAsInsufficient() {
+        val answer = engine.analyze("Uji logika: klaim harga naik, sumber sebuah situs, bukti sebuah tulisan")!!
+        assertTrue(answer.contains("BELUM CUKUP"))
+        assertTrue(answer.contains("metode"))
+    }
+
     @Test fun keepsSupportingAndCounterEvidenceSeparate() {
         val answer = engine.analyze("Uji logika: jalan basah, bukti pendukung hujan turun mendukung hujan, tetapi bukti penyangkal saluran irigasi bocor melemahkan hujan")!!
         assertTrue(answer.contains("bukti pendukung yang disebutkan: hujan turun"))

@@ -434,7 +434,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append("\n\nTemuan utama dari isi sumber:")
             var pointNumber = 0
             points.forEach { (item, sentences) ->
-                append("\n\n").append(item.source).append(" — ").append(item.title)
+                append("\n\n").append(item.searchProvider).append(" — ").append(item.title)
                 if (sentences.isNotEmpty()) {
                     sentences.forEach { sentence ->
                         pointNumber++

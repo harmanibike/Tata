@@ -354,6 +354,28 @@ class KnowledgeStore private constructor(
         return getAll().filter { normalize(it.question) == target }
     }
 
+    /**
+     * Finds likely topic duplicates without changing or merging any approved entry.
+     * A conservative token-overlap threshold is used only to warn the reviewer.
+     */
+    @Synchronized
+    fun findSimilarKnowledge(question: String, keywords: List<String>, limit: Int = 5): List<KnowledgeEntry> {
+        val incoming = (normalize(question).split(" ") + keywords.map { normalize(it) })
+            .filter { it.length >= 3 }
+            .toSet()
+        if (incoming.size < 2) return emptyList()
+        return getAll().mapNotNull { entry ->
+            if (normalize(entry.question) == normalize(question)) return@mapNotNull null
+            val existing = (normalize(entry.question).split(" ") + entry.keywords.map { normalize(it) })
+                .filter { it.length >= 3 }
+                .toSet()
+            val shared = incoming.intersect(existing).size
+            val union = incoming.union(existing).size.coerceAtLeast(1)
+            val score = shared.toDouble() / union
+            if (shared >= 2 && score >= 0.35) score to entry else null
+        }.sortedByDescending { it.first }.take(limit).map { it.second }
+    }
+
     @Synchronized
     fun add(question: String, keywords: List<String>, answer: String, source: String = "") {
         val values = ContentValues().apply {

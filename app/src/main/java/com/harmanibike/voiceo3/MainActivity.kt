@@ -908,9 +908,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun performImportKnowledgeJson(uri: android.net.Uri) {
         runCatching {
-            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: error("Tidak dapat membaca file.")
-            require(bytes.size <= 2 * 1024 * 1024) { "Ukuran file maksimal 2 MB." }
+            val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 2 * 1024 * 1024) { "Ukuran file maksimal 2 MB." }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: error("Tidak dapat membaca file.")
             knowledgeStore.importJson(String(bytes, Charsets.UTF_8))
         }.onSuccess { count ->
             Toast.makeText(this, "${count} data pengetahuan berhasil diimpor.", Toast.LENGTH_LONG).show()

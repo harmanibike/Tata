@@ -486,12 +486,26 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
 
     /** Menghapus hanya pengetahuan yang dipelajari; riwayat chat dan pengaturan tidak disentuh. */
     @Synchronized
+    fun getLearnedDataCount(): Int {
+        val db = readableDatabase
+        fun countRows(table: String): Int =
+            db.rawQuery("SELECT COUNT(*) FROM $table", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+        return countRows("knowledge") + countRows("learning_records") +
+            countRows("knowledge_revisions")
+    }
+
+    /** Menghapus pengetahuan aktif, catatan Learning Lab, dan revisinya; chat/pengaturan tetap aman. */
+    @Synchronized
     fun clearAllLearnedKnowledge(): Int {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val count = getKnowledgeCount()
+            val count = getLearnedDataCount()
             db.delete("knowledge", null, null)
+            db.delete("learning_records", null, null)
+            db.delete("knowledge_revisions", null, null)
             db.setTransactionSuccessful()
             return count
         } finally {

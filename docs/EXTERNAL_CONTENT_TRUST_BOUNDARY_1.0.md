@@ -9,6 +9,8 @@ Status: partial implementation. This is not a claim of complete prompt-injection
 - Search results and RSS items that match those patterns receive a warning that the source is untrusted.
 - The current `NetworkHelper` returns search/news material as reference text. It does not pass that material as a system prompt or invoke application actions based on instructions found in it.
 - Learning Lab import decodes bounded text records and requires preview/approval in the existing import flow. Imported strings are data; they are not executable code or app configuration.
+- Learning Lab import preview now counts records containing suspicious instruction patterns; imported Learning Lab records remain pending review and do not enter active knowledge automatically.
+- Full knowledge-backup preview also counts suspicious patterns and warns that restoring such a backup places those entries into active knowledge. Restore still requires explicit user approval; the warning is advisory, not a semantic guarantee.
 
 ## Important limitations
 - Pattern detection is not semantic understanding. It can miss novel, encoded, multilingual, image-based, or indirect attacks and can produce false positives.

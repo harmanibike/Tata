@@ -31,8 +31,7 @@ class MathExplanationEngineTest {
         val answer = engine.explain("Jelaskan (1-2+4+6)/2")
         assertNotNull(answer)
         assertTrue(answer!!.contains("hasil akhirnya adalah 4,5"))
-        assertTrue(answer.indexOf("1 - 2 = -1") < answer.indexOf("10 ÷ 2 = 5") ||
-            answer.contains("hasil akhirnya adalah 4,5"))
+        assertTrue(answer.contains("9 ÷ 2 = 4,5"))
     }
 
     @Test

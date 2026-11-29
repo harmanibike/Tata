@@ -27,14 +27,14 @@ object ResearchIntent {
      * Conversational commands and casual chat are intentionally excluded.
      */
     fun isFactualQuestion(rawText: String): Boolean {
-        val query = rawText.trim().lowercase(Locale("id", "ID"))
+        val query = rawText.trim().lowercase(java.util.Locale("id", "ID"))
         if (query.length < 8) return false
         val patterns = listOf(
-            Regex("\\\\b(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|berapa)\\\\b"),
-            Regex("\\\\b(fungsi|manfaat|penyebab|perbedaan|pengertian|definisi|dampak|risiko|cara kerja|cara mengatasi|gejala|penanganan|rekomendasi)\\\\b")
+            Regex("\\b(apa|siapa|kapan|dimana|di mana|mengapa|kenapa|bagaimana|berapa)\\b"),
+            Regex("\\b(fungsi|manfaat|penyebab|perbedaan|pengertian|definisi|dampak|risiko|cara kerja|cara mengatasi|gejala|penanganan|rekomendasi)\\b")
         )
         return patterns.any { it.containsMatchIn(query) } ||
-            query.endsWith("?") && query.split(Regex("\\\\s+")).size >= 4
+            query.endsWith("?") && query.split(Regex("\\s+")).size >= 4
     }
 
     fun isNewsSearch(rawText: String): Boolean =

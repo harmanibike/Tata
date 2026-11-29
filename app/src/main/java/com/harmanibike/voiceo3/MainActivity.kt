@@ -68,6 +68,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var temporaryResearchText: String? = null
     // Password hanya hidup sementara selama dialog/pemilihan file cadangan.
     private var pendingExportPassword: CharArray? = null
+    private var pendingExportPayload: String? = null
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -780,16 +781,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun exportKnowledgeJson() {
-        showKnowledgeBackupPasswordDialog("Buat cadangan terenkripsi", confirmPassword = true) { password ->
-            pendingExportPassword?.fill('\u0000')
-            pendingExportPassword = password
-            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+        prepareSafeExport(knowledgeStore.exportJson(), "Cadangan pengetahuan") { safeJson ->
+            pendingExportPayload = safeJson
+            showKnowledgeBackupPasswordDialog("Buat cadangan terenkripsi", confirmPassword = true) { password ->
+                pendingExportPassword?.fill('\u0000')
+                pendingExportPassword = password
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+                }
+                startActivityForResult(intent, REQUEST_EXPORT_JSON)
             }
-            startActivityForResult(intent, REQUEST_EXPORT_JSON)
         }
+    }
+
+    /** Only a redacted copy may proceed when possible personal data is detected. */
+    private fun prepareSafeExport(raw: String, label: String, onReady: (String) -> Unit) {
+        val findings = SensitiveDataScanner.scan(listOf(SensitiveDataScanner.Field(label, raw)))
+        if (findings.isEmpty()) {
+            onReady(raw)
+            return
+        }
+        val categories = findings.groupingBy { it.kind }.eachCount()
+            .entries.joinToString("\n") { (kind, count) -> "• \${kind.name}: $count temuan" }
+        AlertDialog.Builder(this)
+            .setTitle("Data sensitif terdeteksi")
+            .setMessage(
+                "Tata menemukan kemungkinan data pribadi atau rahasia. Nilai aslinya tidak ditampilkan. " +
+                    "Ekspor hanya dapat dilanjutkan dengan menyamarkan bagian yang terdeteksi.\n\n$categories"
+            )
+            .setPositiveButton("Samarkan dan lanjutkan") { _, _ ->
+                val sanitized = StringBuilder(raw)
+                findings.sortedByDescending { it.start }.forEach { finding ->
+                    if (finding.start >= 0 && finding.endExclusive <= sanitized.length) {
+                        sanitized.replace(finding.start, finding.endExclusive, "[DISAMARKAN]")
+                    }
+                }
+                onReady(sanitized.toString())
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun showKnowledgeBackupPasswordDialog(
@@ -870,7 +902,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 pendingExportPassword = null
                 runCatching {
                     val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
-                    val encrypted = KnowledgeBackupCrypto.encrypt(knowledgeStore.exportJson(), secret)
+                    val payload = pendingExportPayload ?: error("Data ekspor tidak tersedia.")
+                    val encrypted = KnowledgeBackupCrypto.encrypt(payload, secret)
                     contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(encrypted.toByteArray(Charsets.UTF_8))
                     } ?: error("Tidak dapat menyimpan file.")
@@ -887,7 +920,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 pendingExportPassword = null
                 runCatching {
                     val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
-                    val json = LearningLabTransfer.encode(knowledgeStore.getLearningRecords())
+                    val json = pendingExportPayload ?: error("Data ekspor Learning Lab tidak tersedia.")
                     val encrypted = KnowledgeBackupCrypto.encrypt(json, secret)
                     contentResolver.openOutputStream(uri)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) }
                         ?: error("Tidak dapat menyimpan file.")
@@ -904,15 +937,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun exportLearningLab() {
-        showKnowledgeBackupPasswordDialog("Buat cadangan Learning Lab terenkripsi", confirmPassword = true) { password ->
-            pendingExportPassword?.fill('\u0000')
-            pendingExportPassword = password
-            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+        val json = LearningLabTransfer.encode(knowledgeStore.getLearningRecords())
+        prepareSafeExport(json, "Cadangan Learning Lab") { safeJson ->
+            pendingExportPayload = safeJson
+            showKnowledgeBackupPasswordDialog("Buat cadangan Learning Lab terenkripsi", confirmPassword = true) { password ->
+                pendingExportPassword?.fill('\u0000')
+                pendingExportPassword = password
+                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/json"
+                    putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+                }
+                startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
             }
-            startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
         }
     }
 

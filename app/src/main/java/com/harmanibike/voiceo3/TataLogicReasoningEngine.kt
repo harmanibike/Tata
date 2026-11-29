@@ -183,6 +183,33 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
+        // Assess only explicitly described source characteristics; do not imply independent fact-checking.
+        val sourceAssessment = Regex(
+            "^klaim (.+?), sumber (.+?), bukti (.+)$"
+        ).matchEntire(premise)
+        if (sourceAssessment != null) {
+            val claim = sourceAssessment.groupValues[1]
+            val source = sourceAssessment.groupValues[2]
+            val evidence = sourceAssessment.groupValues[3]
+            val sourceQuality = when {
+                Regex("\\b(tidak terkait|tidak relevan|di luar topik)\\b").containsMatchIn(source) ||
+                    Regex("\\b(tidak terkait|tidak relevan)\\b").containsMatchIn(evidence) ->
+                    "TIDAK RELEVAN berdasarkan keterangan yang diberikan. Sumber atau bukti dinyatakan tidak berkaitan langsung dengan klaim."
+                Regex("\\b(pesan berantai|blog anonim|akun anonim|katanya|rumor|tanpa sumber|tidak jelas sumbernya)\\b").containsMatchIn(source) ->
+                    "LEMAH untuk dijadikan dasar tunggal. Identitas, metode, dan asal informasinya belum jelas."
+                Regex("\\b(dokumen resmi|laporan resmi|data primer|penelitian ilmiah|jurnal ilmiah|tinjauan sistematis|hasil pengukuran langsung)\\b").containsMatchIn(source) ->
+                    "BERPOTENSI LEBIH KUAT sebagai sumber, jika autentik, relevan, mutakhir, dan metodenya dapat diperiksa."
+                else ->
+                    "BELUM CUKUP untuk menilai kualitas sumber. Identitas penerbit, keahlian, metode, tanggal, dan bukti pendukung perlu diperiksa."
+            }
+            return "Penilaian awal kualitas sumber:\\n" +
+                "Klaim yang diperiksa: $claim.\\n" +
+                "Sumber yang disebutkan: $source.\\n" +
+                "Bukti yang disebutkan: $evidence.\\n" +
+                "Kategori sementara: $sourceQuality\\n" +
+                "Catatan: kategori ini hanya berdasarkan deskripsi dalam pertanyaan, bukan pemeriksaan keaslian atau verifikasi isi sumber. Cocokkan dengan sumber asli dan sumber independen."
+        }
+
         // Keep supporting and counter-evidence separate; conflicting evidence means the claim needs review.
         val conflictingEvidence = Regex(
             "^(.+?), bukti pendukung (.+?) mendukung (.+?), tetapi bukti penyangkal (.+?) melemahkan (.+)$"

@@ -49,7 +49,7 @@ object BuiltInKnowledge {
         ),
         KnowledgeEntry(
             question = "Apa perbedaan freehub dan freewheel?",
-            keywords = listOf("freehub", "freewheel", "kaset", "ulir", "sprocket", "hub"),
+            keywords = listOf("freehub", "freewheel", "free wheel", "fungsi free wheel", "fungsi freewheel", "kaset", "ulir", "sprocket", "hub"),
             answer = "Freehub adalah mekanisme satu arah yang menyatu dengan hub belakang; sprocket kaset dipasang pada badan freehub. Freewheel adalah unit sprocket dan mekanisme ratchet yang menyatu dan dipasang dengan ulir pada hub. Keduanya memungkinkan roda meluncur saat pedal berhenti dikayuh, tetapi sistem pemasangan dan letak mekanismenya berbeda."
         ),
         KnowledgeEntry(

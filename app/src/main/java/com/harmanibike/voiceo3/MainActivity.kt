@@ -664,6 +664,40 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         applyVoiceForConnection(isInternetValidated())
     }
 
+
+    /**
+     * Offers an explicit, editable hand-off from temporary web research to Learning Lab.
+     * Merely viewing or closing this prompt never writes anything to local storage.
+     */
+    private fun showResearchSavePrompt(question: String, research: String) {
+        temporaryResearchText = research.take(6000)
+        val references = Regex("https?://[^\\\\s]+")
+            .findAll(research)
+            .map { it.value.trimEnd('.', ',', ')', ']') }
+            .distinct()
+            .take(10)
+            .joinToString("\\n")
+        AlertDialog.Builder(this)
+            .setTitle("Tinjau hasil riset Tata")
+            .setMessage(
+                "Hasil pencarian ini masih berupa bahan riset sementara. Belum ada yang disimpan. " +
+                    "Jika ingin mengajarkannya kepada Tata, tinjau dan edit dulu isi serta referensinya. " +
+                    "Penyimpanan baru dilakukan setelah konfirmasi berikutnya."
+            )
+            .setPositiveButton("Tinjau hasil") { _, _ ->
+                val safeQuestion = TataSafetyFilter.redactPrivateData(question).take(2000)
+                val safeResearch = TataSafetyFilter.redactPrivateData(temporaryResearchText.orEmpty()).take(6000)
+                showLearningRecordEditor(
+                    initialQuestion = safeQuestion,
+                    previousAnswer = "Bahan riset asli ditampilkan di bawah untuk pemeriksaan. Periksa kembali klaim dan sumber sebelum menyimpan.",
+                    initialCorrection = safeResearch,
+                    initialSource = references
+                )
+            }
+            .setNegativeButton("Jangan simpan", null)
+            .show()
+    }
+
     private fun showLearningLab(filterStatus: String? = null) {
         val allRecords = knowledgeStore.getLearningRecords()
         val records = if (filterStatus == null) allRecords else allRecords.filter { it.status == filterStatus }
@@ -721,7 +755,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         dialog.show()
     }
 
-    private fun showLearningRecordEditor(initialQuestion: String = "", previousAnswer: String = "", editingRecord: LearningRecord? = null) {
+    private fun showLearningRecordEditor(
+        initialQuestion: String = "",
+        previousAnswer: String = "",
+        editingRecord: LearningRecord? = null,
+        initialCorrection: String = "",
+        initialSource: String = ""
+    ) {
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
         fun input(hintText: String, lines: Int): EditText = EditText(this).apply {
             hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
@@ -729,8 +769,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = if (lines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
         }
         val question = input("Pertanyaan atau konteks yang dijawab Tata", 2).apply { setText(initialQuestion) }
-        val correction = input("Koreksi atau jawaban yang lebih tepat", 4).apply { editingRecord?.let { setText(it.correction) } }
-        val source = input("Sumber/referensi (opsional)", 1).apply { editingRecord?.let { setText(it.source) } }
+        val correction = input("Koreksi atau jawaban yang lebih tepat", 4).apply {
+            setText(editingRecord?.correction ?: initialCorrection)
+        }
+        val source = input("Sumber/referensi (opsional)", 1).apply {
+            setText(editingRecord?.source ?: initialSource)
+        }
         form.addView(question); form.addView(correction); form.addView(source)
         val explanation = buildString {
             append("Data hanya disimpan jika kamu menekan Simpan. Tidak dikirim dan tidak otomatis menjadi pengetahuan aktif.")
@@ -1598,6 +1642,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 appendLog("Tata AI", answer)
                 conversationContext.remember(safeSpoken, answer)
                 speakAssistant(answer)
+                if (answer.contains("Rujukan yang diperiksa:", ignoreCase = true) ||
+                    answer.startsWith("Hasil riset Tata", ignoreCase = true) ||
+                    answer.startsWith("Analisis informasi dari web", ignoreCase = true)) {
+                    showResearchSavePrompt(safeSpoken, answer)
+                }
             }
         }
     }

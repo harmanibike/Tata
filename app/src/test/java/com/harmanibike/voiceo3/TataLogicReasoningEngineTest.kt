@@ -93,6 +93,26 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum cukup membuktikan sebab-akibat"))
     }
 
+
+
+    @Test fun flagsHastyGeneralizationFromOneExample() {
+        val answer = engine.analyze("Uji logika: saya kenal satu orang dari kota itu, berarti semua orang kota itu tidak jujur")!!
+        assertTrue(answer.contains("generalisasi tergesa-gesa"))
+        assertTrue(answer.contains("sampel"))
+    }
+
+    @Test fun flagsPrejudiceBasedOnGroupMembership() {
+        val answer = engine.analyze("Uji logika: dia berasal dari kelompok itu, pasti malas")!!
+        assertTrue(answer.contains("prasangka"))
+        assertTrue(answer.contains("bukti individual"))
+    }
+
+    @Test fun flagsFalseDilemma() {
+        val answer = engine.analyze("Uji logika: hanya ada dua pilihan: setuju atau menjadi musuh")!!
+        assertTrue(answer.contains("dikotomi palsu"))
+        assertTrue(answer.contains("alternatif"))
+    }
+
     @Test fun leavesUnrecognizedQuestionsToOtherEngines() {
         assertNull(engine.analyze("Siapa presiden Indonesia?"))
     }

@@ -36,7 +36,7 @@ object ResearchIntent {
     fun cleanQuery(rawText: String): String {
         var query = rawText.replaceFirst(prefix, "").trim()
         datePhrases.forEach { (pattern, _) -> query = query.replace(pattern, " ") }
-        return query.replace(Regex("\\s+"), " ").trim().ifBlank { rawText.trim() }
+        return query.replace(Regex("\\s+"), " ").trim()
     }
 }
 

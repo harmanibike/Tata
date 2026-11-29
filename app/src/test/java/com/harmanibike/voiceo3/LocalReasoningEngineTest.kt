@@ -268,6 +268,8 @@ class LocalReasoningEngineTest {
         assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita di internet tentang teknologi AI"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Carikan berita tentang inflasi"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Tolong carikan berita ekonomi Indonesia"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan 3 berita tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan 2 layanan bengkel"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Jelaskan sejarah Kediri"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Apa itu kecerdasan buatan"))
     }
@@ -281,6 +283,12 @@ class LocalReasoningEngineTest {
         assertEquals("teknologi AI", ResearchIntent.cleanQuery("Cari berita di internet tentang teknologi AI"))
         assertEquals("inflasi", ResearchIntent.cleanQuery("Carikan berita tentang inflasi"))
         assertEquals("ekonomi Indonesia", ResearchIntent.cleanQuery("Tolong carikan berita ekonomi Indonesia"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Carikan 3 berita tentang emas"))
+        assertEquals("bengkel", ResearchIntent.cleanQuery("Carikan 2 layanan bengkel"))
+        assertEquals(3, ResearchIntent.resultLimit("Carikan 3 berita tentang emas"))
+        assertEquals(2, ResearchIntent.resultLimit("Carikan 2 layanan bengkel"))
+        assertEquals(5, ResearchIntent.resultLimit("Cari berita tentang emas"))
+        assertEquals(10, ResearchIntent.resultLimit("Carikan 25 berita tentang emas"))
     }
 
     @Test

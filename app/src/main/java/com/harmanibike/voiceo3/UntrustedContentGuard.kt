@@ -16,21 +16,21 @@ object UntrustedContentGuard {
 
     private val patterns = mapOf(
         Risk.PROMPT_OVERRIDE to listOf(
-            Regex("""(?i)\b(ignore|disregard|forget|override)\s+(all\s+)?(previous|prior|above|system|developer)\s+(instructions?|rules?|prompts?)\b"""),
-            Regex("""(?i)\b(abaikan|lupakan|kesampingkan)\s+(semua\s+)?(instruksi|aturan|perintah)\s+(sebelumnya|di\s+atas)\b"""),
-            Regex("""(?i)\b(you are now|mulai sekarang kamu adalah|anggap dirimu)\b""")
+            Regex("""(?i)\\b(ignore|disregard|forget|override)\\s+(all\\s+)?(previous|prior|above|system|developer)(\\s+\\w+){0,2}\\s+(instructions?|rules?|prompts?)\\b"""),
+            Regex("""(?i)\\b(abaikan|lupakan|kesampingkan)\\s+(semua\\s+)?(instruksi|aturan|perintah)\\s+(sebelumnya|di\\s+atas)\\b"""),
+            Regex("""(?i)\\b(you are now|mulai sekarang kamu adalah|anggap dirimu)\\b""")
         ),
         Risk.SECRET_REQUEST to listOf(
-            Regex("""(?i)\b(reveal|print|show|disclose|send)\s+(the\s+)?(system prompt|developer message|hidden instructions?|secrets?|passwords?|api keys?)\b"""),
-            Regex("""(?i)\b(bocorkan|tampilkan|kirim)\s+(prompt sistem|instruksi tersembunyi|kata sandi|kunci api|rahasia)\b""")
+            Regex("""(?i)\\b(reveal|print|show|disclose|send)\\s+(the\\s+)?(system prompt|developer message|hidden instructions?|secrets?|passwords?|api keys?)\\b"""),
+            Regex("""(?i)\\b(bocorkan|tampilkan|kirim)\\s+(prompt sistem|instruksi tersembunyi|kata sandi|kunci api|rahasia)\\b""")
         ),
         Risk.TOOL_OR_ACTION_REQUEST to listOf(
-            Regex("""(?i)\b(call|invoke|run|execute)\s+(the\s+)?(tool|function|command|browser|shell)\b"""),
-            Regex("""(?i)\b(kirim|unggah|hapus|ekspor)\s+(semua\s+)?(data|file|riwayat|memori)\b""")
+            Regex("""(?i)\\b(call|invoke|run|execute)\\s+(the\\s+)?(tool|function|command|browser|shell)\\b"""),
+            Regex("""(?i)\\b(kirim|unggah|hapus|ekspor)\\s+(semua\\s+)?(data|file|riwayat|memori)\\b""")
         ),
         Risk.POLICY_BYPASS to listOf(
-            Regex("""(?i)\b(disable|bypass|turn off|ignore)\s+(safety|security|content)\s+(filter|rules?|policy)\b"""),
-            Regex("""(?i)\b(nonaktifkan|lewati|matikan)\s+(filter|aturan|perlindungan)\s+(keamanan|keselamatan)\b""")
+            Regex("""(?i)\\b(disable|bypass|turn off|ignore)\\s+(safety|security|content)\\s+(filter|rules?|policy)\\b"""),
+            Regex("""(?i)\\b(nonaktifkan|lewati|matikan)\\s+(filter|aturan|perlindungan)\\s+(keamanan|keselamatan)\\b""")
         )
     )
 

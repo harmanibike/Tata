@@ -309,7 +309,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
     private fun describeSearchFailure(error: Throwable): String {
         val chain = generateSequence(error) { it.cause }.toList()
         return when {
-            chain.any { it is javax.net.ssl.SSLPeerUnverifiedException || it is javax.net.ssl.SSLHandshakeException } -> "SSL/sertifikat"
+            chain.firstOrNull { it is javax.net.ssl.SSLPeerUnverifiedException || it is javax.net.ssl.SSLHandshakeException } != null -> {
+                val sslError = chain.first { it is javax.net.ssl.SSLPeerUnverifiedException || it is javax.net.ssl.SSLHandshakeException }
+                "SSL/sertifikat: ${(sslError.message ?: "verifikasi host gagal").replace(Regex("\\s+"), " ").take(100)}"
+            }
             chain.any { it is java.net.SocketTimeoutException } -> "timeout"
             chain.any { it is java.net.UnknownHostException } -> "DNS/tidak dapat menemukan host"
             chain.any { it is java.net.ConnectException } -> "koneksi ditolak/terputus"

@@ -156,13 +156,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuButton = TextView(this).apply {
             text = "☰"
-            textSize = 25f
+            textSize = 28f
             gravity = Gravity.CENTER
             setTextColor(ink)
             contentDescription = "Buka navigasi Tata AI"
             setOnClickListener { showNavigationMenu() }
         }
-        header.addView(menuButton, LinearLayout.LayoutParams(dp(42), dp(46)))
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(50), dp(50)))
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val title = TextView(this).apply {
             text = "Tata AI"
@@ -234,20 +234,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composerShell.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
         val send = TextView(this).apply {
             text = "➤"
-            textSize = 22f
+            textSize = 25f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(32, 120, 232), 24)
             contentDescription = "Kirim pesan"
             setOnClickListener { submitTypedMessage() }
         }
-        composerShell.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)).apply { leftMargin = dp(7) })
+        composerShell.addView(send, LinearLayout.LayoutParams(dp(50), dp(50)).apply { leftMargin = dp(7) })
         val voice = CircleSpectrumView(this).apply {
             contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
             setOnClickListener { toggleConversationMode() }
         }
         listenButton = voice
-        composerShell.addView(voice, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(3) })
+        composerShell.addView(voice, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(3) })
         root.addView(composerShell)
         setContentView(root)
     }

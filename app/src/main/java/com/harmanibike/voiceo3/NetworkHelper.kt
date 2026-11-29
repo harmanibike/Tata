@@ -109,22 +109,43 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
         // Pencarian web umum dan layanan.
         try {
-            val searchDoc = Jsoup.connect("https://html.duckduckgo.com/html/")
-                .data("q", cleanQuery)
-                .userAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                .timeout(15_000)
-                .maxBodySize(1_500_000)
-                .get()
-
-            val results = searchDoc.select("a.result__a").mapNotNull { link ->
-                val title = link.text().trim()
-                val href = link.absUrl("href").ifBlank { link.attr("href") }
-                val resolved = resolveSearchUrl(href)
-                val snippet = link.parent()?.parent()?.selectFirst(".result__snippet")?.text()?.trim().orEmpty()
-                if (title.isBlank() || !resolved.startsWith("https://") ||
-                    !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
-                else WebResult(title, resolved, snippet)
-            }.distinctBy { it.url }
+            val browserAgent = "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
+            val results = runCatching {
+                val searchDoc = Jsoup.connect("https://html.duckduckgo.com/html/")
+                    .data("q", cleanQuery)
+                    .userAgent(browserAgent)
+                    .timeout(15_000)
+                    .maxBodySize(1_500_000)
+                    .get()
+                searchDoc.select("a.result__a").mapNotNull { link ->
+                    val title = link.text().trim()
+                    val href = link.absUrl("href").ifBlank { link.attr("href") }
+                    val resolved = resolveSearchUrl(href)
+                    val snippet = link.parent()?.parent()?.selectFirst(".result__snippet")?.text()?.trim().orEmpty()
+                    if (title.isBlank() || !resolved.startsWith("https://") ||
+                        !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
+                    else WebResult(title, resolved, snippet)
+                }
+            }.recoverCatching {
+                // A host-specific TLS failure should not disable all web search.
+                // Retry through a second public search host without weakening TLS checks.
+                val searchDoc = Jsoup.connect("https://www.bing.com/search")
+                    .data("q", cleanQuery)
+                    .userAgent(browserAgent)
+                    .timeout(15_000)
+                    .maxBodySize(1_500_000)
+                    .get()
+                searchDoc.select("li.b_algo").mapNotNull { result ->
+                    val link = result.selectFirst("h2 a") ?: return@mapNotNull null
+                    val title = link.text().trim()
+                    val resolved = link.absUrl("href")
+                    val snippet = result.selectFirst(".b_caption p, p")?.text()?.trim().orEmpty()
+                    if (title.isBlank() || !resolved.startsWith("https://") ||
+                        !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
+                    else WebResult(title, resolved, snippet)
+                }
+            }.getOrThrow()
+                .distinctBy { it.url }
                 .sortedByDescending { ResearchEvidenceAnalyzer.authorityScore(it.url) }
                 .take(resultLimit)
 

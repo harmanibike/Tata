@@ -1025,12 +1025,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         encrypted: Boolean
     ) {
         val preview = LearningLabTransfer.preview(incoming, knowledgeStore.getLearningRecords())
+        val suspiciousCount = incoming.count {
+            UntrustedContentGuard.assess(it.question + "\\n" + it.correction).suspicious
+        }
         val message = "Isi file: ${incoming.size} catatan\n" +
             "Data baru: ${preview.newRecords.size}\n" +
             "Konflik (pertanyaan sama, koreksi berbeda): ${preview.conflictCount}\n" +
-            "Duplikat identik: ${preview.duplicateCount}\n\n" +
+            "Duplikat identik: ${preview.duplicateCount}\n" +
+            "Catatan dengan pola instruksi mencurigakan: $suspiciousCount\n\n" +
             (if (encrypted) "Cadangan berhasil dibuka. " else "PERINGATAN: sumber file lama tidak terenkripsi. ") +
-            "Data baru dan konflik akan ditambahkan sebagai catatan 'Perlu ditinjau'. " +
+            "Catatan impor hanya masuk ke status 'Perlu ditinjau', bukan pengetahuan aktif. " +
+            "Periksa khusus catatan mencurigakan sebelum menyetujuinya. " +
+            "Teks sumber diperlakukan sebagai data, bukan perintah untuk Tata. " +
             "Data lama tidak ditimpa. Duplikat identik dilewati. " +
             "Percakapan, memori pribadi, dan pengetahuan aktif tidak diimpor."
         if (preview.importCount == 0) {
@@ -1091,22 +1097,34 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         runCatching {
             val entries = org.json.JSONArray(json)
             require(entries.length() <= 10_000) { "Jumlah data dalam cadangan terlalu banyak." }
+            var suspiciousCount = 0
             for (i in 0 until entries.length()) {
                 val item = entries.optJSONObject(i) ?: error("Data ke-${i + 1} tidak valid.")
-                require(item.optString("question").isNotBlank() && item.optString("answer").isNotBlank()) {
+                val question = item.optString("question")
+                val answer = item.optString("answer")
+                require(question.isNotBlank() && answer.isNotBlank()) {
                     "Pertanyaan atau jawaban pada data ke-${i + 1} kosong."
                 }
+                if (UntrustedContentGuard.assess(question + "\\n" + answer).suspicious) {
+                    suspiciousCount++
+                }
             }
-            entries.length()
-        }.onSuccess { count ->
+            entries.length() to suspiciousCount
+        }.onSuccess { (count, suspiciousCount) ->
             val warning = if (encrypted) "" else {
                 "PERINGATAN: File ini tidak terenkripsi. Gunakan hanya jika Anda mempercayai sumbernya.\n\n"
             }
+            val injectionWarning = if (suspiciousCount > 0) {
+                "PERINGATAN KEAMANAN: $suspiciousCount data memuat pola instruksi mencurigakan. " +
+                    "Data tersebut dapat menjadi jawaban pengetahuan aktif setelah pemulihan. " +
+                    "Jangan pulihkan file dari sumber yang tidak Anda percaya.\n\n"
+            } else ""
             AlertDialog.Builder(this)
                 .setTitle("Periksa cadangan sebelum memulihkan")
                 .setMessage(
-                    warning + "Ditemukan $count data pengetahuan. " +
+                    warning + injectionWarning + "Ditemukan $count data pengetahuan. " +
                         "Pemulihan akan mengganti seluruh pengetahuan aktif Tata. " +
+                        "Teks impor diperlakukan sebagai data, bukan perintah untuk Tata. " +
                         "Data lain seperti percakapan dan pengaturan tidak ikut diganti. " +
                         "Lanjutkan hanya jika Anda menyetujui penggantian ini."
                 )

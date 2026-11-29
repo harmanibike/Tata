@@ -42,11 +42,14 @@ internal object DatabaseSecurity {
                 "Database lama dan salinan migrasi sama-sama ditemukan. Data dipertahankan; perlu pemeriksaan sebelum melanjutkan."
             }
             checkpointPlaintextDatabase(databaseFile)
+            listOf(File(databaseFile.path + "-wal"), File(databaseFile.path + "-shm")).forEach { sidecar ->
+                check(!sidecar.exists() || sidecar.delete()) {
+                    "File sementara database lama tidak dapat dibersihkan. Database asli tetap dipertahankan."
+                }
+            }
             check(databaseFile.renameTo(legacyFile)) {
                 "Database lama tidak dapat dipindahkan untuk enkripsi. Data asli tidak dihapus."
             }
-            moveSidecar(File(databaseFile.path + "-wal"), File(legacyFile.path + "-wal"))
-            moveSidecar(File(databaseFile.path + "-shm"), File(legacyFile.path + "-shm"))
         }
 
         return DatabaseSecurityBootstrap(passphrase, legacyFile.takeIf { it.exists() })
@@ -125,16 +128,14 @@ internal object DatabaseSecurity {
             android.database.sqlite.SQLiteDatabase.OPEN_READWRITE
         )
         try {
-            database.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { it.moveToFirst() }
+            val checkpointed = database.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { cursor ->
+                cursor.moveToFirst() && cursor.getInt(0) == 0 && cursor.getInt(1) == cursor.getInt(2)
+            }
+            check(checkpointed) {
+                "Database lama masih memiliki transaksi yang belum tersimpan. Data asli dipertahankan untuk dicoba kembali."
+            }
         } finally {
             database.close()
-        }
-    }
-
-    private fun moveSidecar(source: File, destination: File) {
-        if (!source.exists()) return
-        check(!destination.exists() && source.renameTo(destination)) {
-            "File pendamping database lama tidak dapat diamankan. File asli dipertahankan."
         }
     }
 }

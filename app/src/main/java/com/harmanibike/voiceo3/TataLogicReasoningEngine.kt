@@ -35,6 +35,14 @@ internal class TataLogicReasoningEngine {
 
 
 
+        // Circular reasoning: the reason merely repeats the claim instead of adding support.
+        val circularReasoning = Regex(
+            "^(.+?) karena (?:memang )?\\\\1$"
+        ).matchEntire(premise)
+        if (circularReasoning != null) {
+            return "Kemungkinan penalaran melingkar: alasan yang diberikan hanya mengulang klaim ('${circularReasoning.groupValues[1]}'), bukan bukti atau alasan independen. Agar kesimpulan kuat, berikan dasar yang berbeda dan dapat diperiksa."
+        }
+
         // Detect weak appeals to popularity, authority, and reversed burden of proof.
         val popularity = Regex(
             "^(?:semua orang|banyak orang|mayoritas orang|kebanyakan orang) (?:percaya|mengatakan|menganggap) (?:bahwa )?(.+?),? (?:jadi|berarti|maka) (?:hal itu )?(?:benar|pasti benar)$"

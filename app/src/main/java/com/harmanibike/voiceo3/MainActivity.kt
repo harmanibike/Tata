@@ -1322,8 +1322,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun summarizeResearchTemporarily(question: String, sourceText: String) {
-        temporaryResearchText = sourceText
-        val cleaned = sourceText.replace(Regex("\\s+"), " ").trim()
+        val safeQuestion = TataSafetyFilter.redactPrivateData(question)
+        val safeSourceText = TataSafetyFilter.redactPrivateData(sourceText)
+        temporaryResearchText = safeSourceText
+        val cleaned = safeSourceText.replace(Regex("\\s+"), " ").trim()
         val sentences = Regex("(?<=[.!?])\\s+")
             .split(cleaned)
             .map { it.trim() }
@@ -1347,13 +1349,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .setTitle("Simpan sebagai pengetahuan?")
                     .setMessage("Tata akan membuka formulir agar Anda memeriksa dan mengedit pertanyaan serta jawaban terlebih dahulu. Tidak ada data yang disimpan sampai Anda menekan tombol Simpan.")
                     .setPositiveButton("Lanjut ke formulir") { _, _ ->
-                        showKnowledgeEditor(null, question, summary)
+                        showKnowledgeEditor(null, safeQuestion, safeSummary)
                     }
                     .setNegativeButton("Batal", null)
                     .show()
             }
             .show()
-        speakAssistant("Berikut ringkasan awal dari teks yang Anda tempel. $summary. Perlu diingat, saya belum memverifikasi kebenaran sumbernya dan tidak menyimpan teks ini.")
+        speakAssistant("Berikut ringkasan awal dari teks yang Anda tempel. $safeSummary. Perlu diingat, saya belum memverifikasi kebenaran sumbernya dan tidak menyimpan teks ini.")
     }
 
 
@@ -1393,11 +1395,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun answerFromTemporaryText(question: String, sourceText: String) {
+        val safeQuestion = TataSafetyFilter.redactPrivateData(question)
+        val safeSourceText = TataSafetyFilter.redactPrivateData(sourceText)
         val stopWords = setOf("apa", "yang", "dan", "atau", "ini", "itu", "dari", "untuk", "dengan", "bagaimana", "mengapa", "kenapa", "jelaskan", "tolong", "tentang", "siapa", "kapan", "dimana", "adalah", "saya", "aku")
-        val keywords = Regex("[a-zA-Z0-9]{3,}").findAll(question.lowercase(Locale.ROOT))
+        val keywords = Regex("[a-zA-Z0-9]{3,}").findAll(safeQuestion.lowercase(Locale.ROOT))
             .map { it.value }.filterNot { it in stopWords }.toSet()
         val sentences = Regex("(?<=[.!?])\\s+")
-            .split(sourceText.replace(Regex("\\s+"), " ").trim())
+            .split(safeSourceText.replace(Regex("\\s+"), " ").trim())
             .map { it.trim() }
             .filter { it.length >= 20 }
             .distinctBy { it.lowercase(Locale.ROOT) }

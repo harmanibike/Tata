@@ -11,7 +11,8 @@ package com.harmanibike.voiceo3
  * dari perhitungan yang dapat diuji atau sumber pengetahuan yang tersedia.
  */
 internal class TataReasoningCoordinator(
-    private val logic: LogicContextEngine = LogicContextEngine(),
+    private val logic: TataLogicReasoningEngine = TataLogicReasoningEngine(),
+    private val legacyLogic: LogicContextEngine = LogicContextEngine(),
     private val calculator: LocalReasoningEngine = LocalReasoningEngine(),
     private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
@@ -32,6 +33,9 @@ internal class TataReasoningCoordinator(
 
     fun solveDeterministic(rawText: String): Result? {
         logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return Result(Kind.LOGIC, it)
+        }
+        legacyLogic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.LOGIC, it)
         }
         mathExplainer.explain(rawText)?.takeIf { it.isNotBlank() }?.let {

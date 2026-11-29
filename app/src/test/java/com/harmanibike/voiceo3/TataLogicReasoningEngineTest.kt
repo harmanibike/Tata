@@ -37,13 +37,13 @@ class TataLogicReasoningEngineTest {
     }
 
     @Test fun checksMultiStepCategoricalReasoning() {
-        val answer = engine.analyze("Uji logika: semua manusia adalah makhluk hidup, semua makhluk hidup membutuhkan oksigen, Budi adalah manusia, maka Budi adalah membutuhkan oksigen")!!
+        val answer = engine.analyze("Uji logika: semua manusia adalah mamalia, semua mamalia adalah hewan, Budi adalah manusia, maka Budi adalah hewan")!!
         assertTrue(answer.contains("valid secara bentuk"))
         assertTrue(answer.contains("beberapa langkah"))
     }
 
     @Test fun rejectsConclusionNotSupportedByPremises() {
-        val answer = engine.analyze("Uji logika: semua manusia adalah makhluk hidup, semua makhluk hidup membutuhkan oksigen, Budi adalah manusia, maka Budi adalah batu")!!
+        val answer = engine.analyze("Uji logika: semua manusia adalah mamalia, semua mamalia adalah hewan, Budi adalah manusia, maka Budi adalah batu")!!
         assertTrue(answer.contains("belum terbukti dari premis"))
     }
 

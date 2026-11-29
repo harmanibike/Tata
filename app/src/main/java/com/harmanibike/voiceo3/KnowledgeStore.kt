@@ -70,6 +70,13 @@ class KnowledgeStore private constructor(
         ensureDefaultCapabilities()
     }
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        // Clear sensitive SQLite/SQLCipher working memory and overwrite deleted database cells.
+        db.execSQL("PRAGMA cipher_memory_security = ON")
+        db.execSQL("PRAGMA secure_delete = ON")
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE knowledge (

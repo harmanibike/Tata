@@ -38,6 +38,31 @@ Tanda tangan digital membuktikan bahwa file ditandatangani oleh pemegang kunci p
 - Perubahan kunci harus menampilkan peringatan; jangan mengganti kunci tepercaya secara diam-diam.
 - Jika tanda tangan gagal, batalkan impor.
 
+
+## Kebijakan privasi: anonim secara default
+
+Mode berbagi standar harus anonim. Identitas permanen bukan prasyarat untuk mengirim atau menerima pengetahuan.
+
+- Jangan masukkan nama pengguna, email, nomor telepon, akun, Android ID, serial perangkat, alamat, lokasi, ID instalasi aplikasi, atau pengenal perangkat permanen ke dalam paket transfer.
+- Jangan gunakan fingerprint/kunci publik jangka panjang sebagai identitas pengirim default.
+- Buat pasangan kunci P-256 sementara (ephemeral) untuk setiap transfer. Jangan gunakan ulang pasangan kunci sesi untuk transfer berikutnya dan hapus referensi kunci sesi setelah proses selesai.
+- Untuk mode kunci publik penerima, penerima dapat menampilkan kunci publik sekali pakai melalui QR atau file permintaan. Pengirim membuat kunci ECDH sementara, menyepakati rahasia dengan kunci publik penerima, lalu menurunkan kunci enkripsi melalui HKDF.
+- Bila tanda tangan sesi digunakan, tanda tangan hanya membuktikan bahwa paket ditandatangani oleh pemegang kunci sementara yang tercantum di paket. Tanda tangan tersebut TIDAK membuktikan identitas orang dan TIDAK membuat pengirim dikenal/tepercaya secara otomatis.
+- Tampilkan status secara jujur: “Pengirim anonim — tanda tangan sesi valid” bila valid, atau “Pengirim belum terverifikasi” bila tidak ada verifikasi identitas tepercaya.
+- Kontak tepercaya dengan kunci permanen bersifat opsional dan harus diaktifkan secara sadar oleh pengguna. Sebelum mengaitkan transfer ke kontak tepercaya, pengguna harus memverifikasi fingerprint melalui kanal terpisah. Jangan diam-diam mengubah mode anonim menjadi mode identitas.
+- Nama file ekspor sebaiknya generik dan tidak memuat nama, nomor, atau identitas pengguna. Hapus metadata file yang tidak diperlukan.
+- File standar hanya membawa catatan Learning Lab yang dipilih beserta metadata teknis minimum untuk dekripsi, validasi, dan kompatibilitas versi.
+
+### Batas anonimitas transportasi
+
+Anonimitas tidak dapat dijamin sepenuhnya setelah file dikirim melalui layanan pihak ketiga. WhatsApp atau layanan sejenis dapat mengetahui akun pengirim/penerima, waktu, ukuran file, dan metadata transportasi meskipun isi file terenkripsi. Bluetooth/fitur berbagi lokal dapat menampilkan nama perangkat sesuai pengaturan sistem operasi. Beri peringatan singkat sebelum berbagi melalui aplikasi eksternal dan jangan menjanjikan anonimitas total.
+
+### Pemisahan mode
+
+1. **Anonim (default):** kunci sesi sementara, tanpa identitas permanen atau pengenal perangkat.
+2. **Kontak tepercaya (opsional):** gunakan kunci publik permanen yang telah diverifikasi dan disetujui pengguna; UI harus menjelaskan bahwa transfer dapat dikaitkan ke kontak tersebut.
+3. **Mode kata sandi:** tidak memerlukan identitas pengirim; penerima memerlukan kata sandi yang sama. Jangan menambahkan identitas ke metadata paket.
+
 ## Alur berbagi
 
 1. Pengirim memilih hanya catatan pengetahuan yang ingin dibagikan.

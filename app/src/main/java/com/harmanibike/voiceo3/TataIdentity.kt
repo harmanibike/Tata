@@ -45,7 +45,8 @@ object TataIdentity {
             "pembuat tata", "siapa yang membuat tata ai", "bagaimana tata dibuat",
             "tata dibuat pakai apa", "tata dibuat dengan apa", "dibuat pakai apa",
             "dibuat dengan apa", "menggunakan apa tata", "kapan tata dibuat",
-            "kapan aplikasi tata dibuat", "sejak kapan tata ai dibuat"
+            "kapan aplikasi tata dibuat", "sejak kapan tata ai dibuat",
+            "menggunakan bahasa pemrograman apa"
         )
         val padded = " $text "
         return phrases.any { padded.contains(" $it ") } ||

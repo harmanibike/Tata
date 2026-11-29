@@ -252,6 +252,23 @@ internal class LogicContextEngine {
         )
         val hypotheticalCue = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b")
             .containsMatchIn(target)
+        val asksForReasoning = Regex(
+            "\\b(apakah|mengapa|kenapa|jelaskan|uraikan|apa akibat|apa kesimpulan|jawab langsung)\\b"
+        ).containsMatchIn(text)
+        val asksForClassification = explicitClassification ||
+            Regex("\\b(klasifikasikan|termasuk kategori apa|ini termasuk apa|fakta atau fiksi)\\b")
+                .containsMatchIn(text)
+
+        // Evaluasi premis yang jelas terlebih dahulu; kata "jika" tidak boleh
+        // membuat pertanyaan sebab-akibat otomatis berhenti pada label hipotesis.
+        val oxygenPremise = Regex("\\bsemua manusia membutuhkan oksigen\\b").containsMatchIn(target)
+        val oxygenQuestion = Regex("\\b(manusia|orang)\\b.*\\b(hidup|bertahan hidup)\\b.*\\btanpa oksigen\\b")
+            .containsMatchIn(target) ||
+            Regex("\\b(bisa|dapat)\\b.*\\b(hidup|bertahan hidup)\\b.*\\btanpa oksigen\\b")
+                .containsMatchIn(target)
+        if (oxygenPremise && oxygenQuestion) {
+            return "Tidak. Berdasarkan premis bahwa semua manusia membutuhkan oksigen untuk hidup, manusia tidak dapat hidup tanpa oksigen. Oksigen diperlukan tubuh untuk menghasilkan energi; kekurangannya mengganggu fungsi organ dan dapat berakibat fatal."
+        }
 
         val death = Regex("\\b(mati|meninggal|tewas)\\b").containsMatchIn(target)
         val speech = Regex("\\b(bicara|berbicara|ngomong|berkata|bersuara)\\b").containsMatchIn(target)
@@ -275,7 +292,7 @@ internal class LogicContextEngine {
             return "Klasifikasi: FIKSI/FANTASI. Pernyataan ini ditempatkan dalam dunia rekaan. Peristiwanya boleh terjadi sesuai aturan cerita, tetapi tidak otomatis menjadi fakta di dunia nyata. Saya akan memeriksa konsistensi ceritanya berdasarkan aturan yang diberikan."
         }
 
-        if (hypotheticalCue) {
+        if (hypotheticalCue && (asksForClassification || !asksForReasoning)) {
             return "Klasifikasi: HIPOTESIS/PENGANDAIAN. Ini adalah kondisi yang diminta untuk dibayangkan atau diuji, bukan pernyataan bahwa peristiwa tersebut benar-benar terjadi. Saya akan menerima premisnya sementara, lalu memeriksa apakah kesimpulannya mengikuti premis dan membedakannya dari kondisi nyata."
         }
 

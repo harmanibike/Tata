@@ -52,15 +52,19 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
     ): String? = withContext(Dispatchers.IO) {
         val resultLimit = maxResults.coerceIn(1, 10)
         val cleanQuery = query.trim().take(300)
-        if (cleanQuery.isBlank()) return@withContext "Tulis kata kunci yang ingin dicari."
+        if (cleanQuery.isBlank() && !newsSearch) return@withContext "Tulis kata kunci yang ingin dicari."
         if (!runCatching { hasInternetConnection() }.getOrDefault(false)) {
             return@withContext "Internet belum terhubung atau belum tervalidasi. Periksa Wi-Fi/data seluler lalu coba lagi."
         }
 
         // RSS berita hanya dipakai untuk permintaan berita. Pencarian layanan,
         // produk, dan web umum langsung menuju mesin pencari web.
-        val rssUrl = "https://news.google.com/rss/search?q=" +
-            android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
+        val rssUrl = if (cleanQuery.isBlank()) {
+            "https://news.google.com/rss?hl=id&gl=ID&ceid=ID:id"
+        } else {
+            "https://news.google.com/rss/search?q=" +
+                android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
+        }
         val cutoff = dateWindowDays?.let { days ->
             Date(System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L)
         }
@@ -76,7 +80,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
         if (rssResults.isNotEmpty()) {
             return@withContext buildString {
-                append("Hasil pencarian (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
+                append("Berita terbaru")
+                if (cleanQuery.isNotBlank()) append(" tentang ").append(cleanQuery)
+                append(" (maksimal ").append(resultLimit).append(" hasil)\\n")
                 append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
                 val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
                 rssResults.forEachIndexed { index, item ->
@@ -88,6 +94,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     if (index != rssResults.lastIndex) append("\n\n")
                 }
             }.take(5000)
+        }
+
+        if (newsSearch && cleanQuery.isBlank()) {
+            return@withContext "Belum ada berita yang dapat diambil dari sumber berita saat ini."
         }
 
         // Rentang waktu hanya dapat dijamin dari feed berita yang menyediakan tanggal.

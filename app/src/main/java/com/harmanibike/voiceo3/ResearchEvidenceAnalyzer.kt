@@ -37,11 +37,11 @@ internal object ResearchEvidenceAnalyzer {
             "with", "from", "that", "this", "are", "was", "were", "have", "has"
         )
         fun tokens(sentence: String): Set<String> =
-            Regex("[\\\\p{L}\\\\p{N}]{3,}").findAll(sentence.lowercase(Locale.ROOT))
+            Regex("[\\p{L}\\p{N}]{3,}").findAll(sentence.lowercase(Locale.ROOT))
                 .map { it.value }.filterNot { it in stopWords }.toSet()
 
         val sentences = sourceTexts.map { text ->
-            text.split(Regex("(?<=[.!?])\\\\s+|\\\\n+"))
+            text.split(Regex("(?<=[.!?])\\s+|\\n+"))
                 .map { it.trim() }
                 .filter { it.length >= 35 }
                 .map { it.take(320) to tokens(it) }

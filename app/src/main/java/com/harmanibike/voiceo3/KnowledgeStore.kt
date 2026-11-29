@@ -527,14 +527,26 @@ class KnowledgeStore private constructor(
         writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString()))
     }
 
+    /**
+     * Apply only an allowed status transition. The old status is included in the
+     * UPDATE predicate so a stale review screen cannot overwrite a newer decision.
+     */
     @Synchronized
-    fun updateLearningStatus(id: Long, status: String) {
-        require(status in setOf("perlu_ditinjau", "diterima", "ditolak", "diterapkan", "sudah_diuji"))
+    fun updateLearningStatus(id: Long, status: String): Boolean {
+        val current = readableDatabase.rawQuery(
+            "SELECT status FROM learning_records WHERE id=?",
+            arrayOf(id.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: return false
+        if (!LearningStatusPolicy.canTransition(current, status)) return false
+
         val values = ContentValues().apply {
             put("status", status)
             put("updated_at", System.currentTimeMillis())
         }
-        writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString()))
+        return writableDatabase.update(
+            "learning_records", values, "id=? AND status=?",
+            arrayOf(id.toString(), current)
+        ) == 1
     }
 
     @Synchronized

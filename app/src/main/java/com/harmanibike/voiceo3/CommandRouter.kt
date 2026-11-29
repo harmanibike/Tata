@@ -21,6 +21,7 @@ class CommandRouter(
 ) {
     private val offlineConversation = OfflineConversationEngine()
     private val localReasoning = LocalReasoningEngine()
+    private val logicContext = LogicContextEngine()
     private val tataGenerativeEngine = TataGenerativeEngine()
 
     suspend fun handle(rawCommand: String): String = withContext(Dispatchers.Main) {
@@ -83,11 +84,16 @@ class CommandRouter(
                 result?.takeIf { it.isNotBlank() } ?: (UNKNOWN_QUERY_PREFIX + query)
             }
             else -> {
-                // Prioritaskan kalkulasi deterministik agar tidak tertimpa kecocokan
-                // pengetahuan lokal yang kebetulan mirip dengan pertanyaan hitung.
-                val calculationAnswer = localReasoning.calculate(rawCommand)
-                if (calculationAnswer != null) calculationAnswer
+                // Klasifikasikan konteks fiksi, hipotesis, dan kontradiksi sebelum
+                // mesin pengetahuan atau model mencoba menjawabnya sebagai fakta.
+                val logicAnswer = logicContext.analyze(rawCommand)
+                if (logicAnswer != null) logicAnswer
                 else {
+                    // Prioritaskan kalkulasi deterministik agar tidak tertimpa kecocokan
+                    // pengetahuan lokal yang kebetulan mirip dengan pertanyaan hitung.
+                    val calculationAnswer = localReasoning.calculate(rawCommand)
+                    if (calculationAnswer != null) calculationAnswer
+                    else {
                     val relevantKnowledge = knowledgeStore.searchRelevant(rawCommand, 3)
                     val localAnswer = KnowledgeAnswerComposer.compose(rawCommand, relevantKnowledge)
                     if (localAnswer != null) localAnswer
@@ -113,6 +119,7 @@ class CommandRouter(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }

@@ -1671,12 +1671,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         AlertDialog.Builder(this)
             .setTitle("Cari tahu bersama")
             .setMessage(message)
-            .setItems(arrayOf("Cari di Internet", "Tanya ChatGPT", "Tanya Gemini", "Tempel jawaban untuk diringkas", "Nanti saja")) { dialog, which ->
+            .setItems(arrayOf(
+                "Cari di Internet",
+                "Tanya ChatGPT",
+                "Tanya Gemini",
+                "Tanya Perplexity",
+                "Tanya Microsoft Copilot",
+                "Tempel jawaban AI untuk diperiksa Tata",
+                "Nanti saja"
+            )) { dialog, which ->
                 when (which) {
                     0 -> processCommand("Cari di internet tentang $question")
                     1 -> openOtherAi("https://chatgpt.com/", question, "ChatGPT")
                     2 -> openOtherAi("https://gemini.google.com/app", question, "Gemini")
-                    3 -> showTemporaryResearchInput(question)
+                    3 -> openOtherAi("https://www.perplexity.ai/", question, "Perplexity")
+                    4 -> openOtherAi("https://copilot.microsoft.com/", question, "Microsoft Copilot")
+                    5 -> showTemporaryResearchInput(question)
                 }
                 dialog.dismiss()
             }

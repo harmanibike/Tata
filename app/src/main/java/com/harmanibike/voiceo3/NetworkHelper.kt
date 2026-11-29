@@ -179,6 +179,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val recurring = sourceTerms.flatten().groupingBy { it }.eachCount()
             .filter { it.value >= 2 }
             .keys.sortedByDescending { it.length }.take(8)
+        val statementMatches = ResearchEvidenceAnalyzer.compareStatements(
+            items.map { "${it.title}. ${it.snippet} ${it.content}" }
+        )
         return buildString {
             append("Analisis perbandingan awal:\n")
             if (recurring.isNotEmpty()) {
@@ -188,8 +191,15 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             } else {
                 append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\n")
             }
+            if (statementMatches.isNotEmpty()) {
+                append("Pernyataan yang memiliki kemiripan lintas sumber:\\n")
+                statementMatches.forEach { append("- ").append(it).append("\\n") }
+            } else {
+                append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\\n")
+            }
             items.forEachIndexed { index, item ->
                 append(index + 1).append(". ").append(item.title).append("\n")
+                append("   Penilaian domain: ").append(ResearchEvidenceAnalyzer.sourceLabel(item.url)).append("\\n")
                 val detail = item.snippet.ifBlank { item.content }.take(260)
                 if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\n")
             }

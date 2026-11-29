@@ -1,0 +1,45 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TataReasoningCoordinatorTest {
+    private val coordinator = TataReasoningCoordinator()
+
+    @Test
+    fun routesHypotheticalLogicBeforeOtherEngines() {
+        val result = coordinator.solveDeterministic("Jika saya mati, saya berbicara")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.LOGIC, result!!.kind)
+        assertTrue(result.answer.contains("bertentangan"))
+    }
+
+    @Test
+    fun routesDirectArithmeticWithoutCommandWord() {
+        val result = coordinator.solveDeterministic("125 + 25=")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.CALCULATION, result!!.kind)
+        assertEquals("Hasil perhitungannya adalah 150.", result.answer)
+    }
+
+    @Test
+    fun leavesUnknownFactualQuestionsForKnowledgeOrModelLayers() {
+        assertNull(coordinator.solveDeterministic("Siapa presiden Indonesia?"))
+    }
+
+    @Test
+    fun compositionIsExplicitlyMarkedAsNonFactualFallback() {
+        val result = coordinator.compose("Buatkan rencana belajar Kotlin")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.COMPOSITION, result!!.kind)
+        assertTrue(result.answer.contains("belajar Kotlin"))
+    }
+
+    @Test
+    fun doesNotComposeAnAnswerForAnUnknownFactualQuestion() {
+        assertNull(coordinator.compose("Siapa presiden Indonesia?"))
+    }
+}

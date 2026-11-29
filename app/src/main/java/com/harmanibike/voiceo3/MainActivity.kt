@@ -323,6 +323,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         AlertDialog.Builder(this)
             .setTitle("Pilih suara Tata")
+            .setMessage("Profil yang diinginkan: perempuan muda-dewasa sekitar 25 tahun, lembut dan ramah, dengan nuansa tutur Jawa/Solo. Aksen daerah hanya bisa terdengar jika mesin TTS dan paket suara di HP menyediakan suara tersebut; pengaturan ini tidak mengunduh suara atau memakai API.")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
                 val voice = voices[which]
                 val result = textToSpeech.setVoice(voice)
@@ -346,9 +347,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun applyFriendlyVoiceStyle() {
         if (!::textToSpeech.isInitialized) return
-        // Pitch sedikit lebih tinggi dan tempo sedikit lebih pelan untuk kesan lembut.
-        textToSpeech.setPitch(1.12f)
-        textToSpeech.setSpeechRate(0.94f)
+        // Profil suara muda-dewasa yang hangat: nada sedikit ringan dan tempo santai.
+        // Aksen Jawa/Solo tidak dapat dipaksakan oleh Android TTS standar; hasilnya
+        // mengikuti paket suara bahasa Indonesia yang terpasang di perangkat.
+        textToSpeech.setPitch(1.08f)
+        textToSpeech.setSpeechRate(0.91f)
     }
 
     private fun voiceGenderScore(voice: android.speech.tts.Voice): Int {

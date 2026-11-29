@@ -324,6 +324,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         items.groupBy { it.source }.forEach { (source, articles) ->
             append("【").append(source).append("】\n")
             articles.sortedByDescending { it.publishedAt }.forEach { item ->
+                val warning = UntrustedContentGuard.displayWarning(item.title + "\n" + item.description)
+                if (warning != null) append(warning).append("\n")
                 append(number++).append(". ").append(item.title).append("\n")
                 val description = item.description.trim()
                 val sameAsTitle = description.equals(item.title.trim(), ignoreCase = true) ||

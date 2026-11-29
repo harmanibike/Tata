@@ -1325,6 +1325,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         return withoutLinkLines
             .replace(Regex("https?://[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("www\\\\.[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
+            // Avoid speaking an accidentally duplicated "tanggal" label twice.
+            .replace(Regex("\\b(tanggal)(\\s+\\1)+\\b", RegexOption.IGNORE_CASE), "$1")
             .replace(Regex("[ \\t]{2,}"), " ")
             .trim()
     }

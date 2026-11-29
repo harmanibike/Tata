@@ -95,12 +95,12 @@ internal object ResearchEvidenceAnalyzer {
      */
     fun extractNumericStatements(sourceTexts: List<String>, limit: Int = 8): List<String> {
         val cue = Regex(
-            "(%|\\\\bpersen\\\\b|\\\\btahun\\\\b|\\\\btanggal\\\\b|\\\\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\\\\b|\\\\brp\\\\b|\\\\brupiah\\\\b|\\\\busd\\\\b|\\\\bidr\\\\b|\\\\bdolar\\\\b|\\\\bjuta\\\\b|\\\\bmiliar\\\\b|\\\\btriliun\\\\b|\\\\b(km|kg|gram|meter|liter)\\\\b|°\\\\s?[cCfF]|\\\\bkasus\\\\b|\\\\borang\\\\b|\\\\bunit\\\\b|\\\\bhari\\\\b|\\\\bbulan\\\\b)",
+            "(%|\\bpersen\\b|\\btahun\\b|\\btanggal\\b|\\b(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\\b|\\brp\\b|\\brupiah\\b|\\busd\\b|\\bidr\\b|\\bdolar\\b|\\bjuta\\b|\\bmiliar\\b|\\btriliun\\b|\\b(km|kg|gram|meter|liter)\\b|°\\s?[cCfF]|\\bkasus\\b|\\borang\\b|\\bunit\\b|\\bhari\\b|\\bbulan\\b)",
             RegexOption.IGNORE_CASE
         )
         val output = mutableListOf<String>()
         sourceTexts.forEachIndexed { index, source ->
-            source.split(Regex("(?<=[.!?])\\\\s+|\\\\n+"))
+            source.split(Regex("(?<=[.!?])\\s+|\\n+"))
                 .map { it.trim() }
                 .filter { it.length >= 12 && it.any(Char::isDigit) && cue.containsMatchIn(it) }
                 .forEach { sentence ->

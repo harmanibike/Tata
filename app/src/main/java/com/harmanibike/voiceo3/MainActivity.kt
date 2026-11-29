@@ -896,7 +896,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }.onFailure {
                     Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
-                password?.fill('\\u0000')
+                password?.fill('\u0000')
             }
             REQUEST_IMPORT_LEARNING -> performImportLearningLab(uri)
             REQUEST_IMPORT_JSON -> readKnowledgeBackup(uri)
@@ -905,7 +905,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun exportLearningLab() {
         showKnowledgeBackupPasswordDialog("Buat cadangan Learning Lab terenkripsi", confirmPassword = true) { password ->
-            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword?.fill('\u0000')
             pendingExportPassword = password
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -953,7 +953,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                 .onFailure { showBackupError(it.localizedMessage ?: "Format Learning Lab tidak valid.") }
                         }
                         .onFailure { showBackupError(it.localizedMessage ?: "Kata sandi salah atau file rusak.") }
-                    password.fill('\\u0000')
+                    password.fill('\u0000')
                 }
             } else {
                 AlertDialog.Builder(this)
@@ -977,10 +977,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         encrypted: Boolean
     ) {
         val preview = LearningLabTransfer.preview(incoming, knowledgeStore.getLearningRecords())
-        val message = "Isi file: ${incoming.size} catatan\\n" +
-            "Data baru: ${preview.newRecords.size}\\n" +
-            "Konflik (pertanyaan sama, koreksi berbeda): ${preview.conflictCount}\\n" +
-            "Duplikat identik: ${preview.duplicateCount}\\n\\n" +
+        val message = "Isi file: ${incoming.size} catatan\n" +
+            "Data baru: ${preview.newRecords.size}\n" +
+            "Konflik (pertanyaan sama, koreksi berbeda): ${preview.conflictCount}\n" +
+            "Duplikat identik: ${preview.duplicateCount}\n\n" +
             (if (encrypted) "Cadangan berhasil dibuka. " else "PERINGATAN: sumber file lama tidak terenkripsi. ") +
             "Data baru dan konflik akan ditambahkan sebagai catatan 'Perlu ditinjau'. " +
             "Data lama tidak ditimpa. Duplikat identik dilewati. " +
@@ -1052,7 +1052,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             entries.length()
         }.onSuccess { count ->
             val warning = if (encrypted) "" else {
-                "PERINGATAN: File ini tidak terenkripsi. Gunakan hanya jika Anda mempercayai sumbernya.\\n\\n"
+                "PERINGATAN: File ini tidak terenkripsi. Gunakan hanya jika Anda mempercayai sumbernya.\n\n"
             }
             AlertDialog.Builder(this)
                 .setTitle("Periksa cadangan sebelum memulihkan")

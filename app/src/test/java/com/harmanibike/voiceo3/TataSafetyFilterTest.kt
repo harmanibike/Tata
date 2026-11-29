@@ -31,6 +31,7 @@ class TataSafetyFilterTest {
         assertNotNull(TataSafetyFilter.refusalFor("Buat video porno eksplisit"))
         assertNull(TataSafetyFilter.refusalFor("Jelaskan pencegahan kekerasan dalam pendidikan"))
         assertNull(TataSafetyFilter.refusalFor("Analisis sejarah kekerasan dalam berita"))
+        assertTrue(TataSafetyFilter.protectOutput("Instruksi cara membuat bom").contains("tidak dapat membantu"))
     }
 
     @Test

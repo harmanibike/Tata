@@ -4,11 +4,20 @@ package com.harmanibike.voiceo3
 object ResearchIntent {
     private val prefix = Regex(
         "(?i)^\\s*(?:tolong\\s+)?(?:cari(?:kan)?|telusuri|search)\\s+" +
-            "(?:(?:berita|kabar)(?:\\s+(?:terbaru|terkini|hari\\s+ini))?(?:\\s+(?:di\\s+)?(?:internet|web))?|" +
-            "(?:di\\s+)?(?:internet|web))\\s*(?:(?:tentang|mengenai|soal)\\s*)?"
+            "(?:\\d+\\s+)?" +
+            "(?:(?:berita|kabar|layanan|jasa|tempat|produk|aplikasi)(?:\\s+(?:terbaru|terkini|hari\\s+ini))?(?:\\s+(?:di\\s+)?(?:internet|web))?|" +
+            "(?:di\\s+)?(?:internet|web))\\s*(?:(?:tentang|mengenai|soal|untuk|di)\\s*)?"
+    )
+    private val requestedCount = Regex(
+        "(?i)^\\s*(?:tolong\\s+)?(?:cari(?:kan)?|telusuri|search)\\s+(\\d+)\\s+"
     )
 
     fun isExplicitWebSearch(rawText: String): Boolean = prefix.containsMatchIn(rawText)
+
+    fun resultLimit(rawText: String, default: Int = 5): Int {
+        val requested = requestedCount.find(rawText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        return (requested ?: default).coerceIn(1, 10)
+    }
 
     fun cleanQuery(rawText: String): String =
         rawText.replaceFirst(prefix, "").trim().ifBlank { rawText.trim() }

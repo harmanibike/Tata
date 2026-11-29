@@ -110,65 +110,65 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         // Pencarian web umum dan layanan.
         try {
             val browserAgent = "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
-            val results = runCatching {
-                val searchDoc = Jsoup.connect("https://html.duckduckgo.com/html/")
-                    .data("q", cleanQuery)
-                    .userAgent(browserAgent)
-                    .timeout(15_000)
-                    .maxBodySize(1_500_000)
-                    .get()
-                searchDoc.select("a.result__a").mapNotNull { link ->
+            // Collect each provider independently. A failure from one host does not stop others.
+            val duckResults = runCatching {
+                val doc = Jsoup.connect("https://html.duckduckgo.com/html/").data("q", cleanQuery)
+                    .userAgent(browserAgent).timeout(12_000).maxBodySize(1_500_000).get()
+                doc.select("a.result__a").mapNotNull { link ->
                     val title = link.text().trim()
                     val href = link.absUrl("href").ifBlank { link.attr("href") }
-                    val resolved = resolveSearchUrl(href)
+                    val url = resolveSearchUrl(href)
                     val snippet = link.parent()?.parent()?.selectFirst(".result__snippet")?.text()?.trim().orEmpty()
-                    if (title.isBlank() || !resolved.startsWith("https://") ||
-                        !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
-                    else WebResult(title, resolved, snippet)
+                    if (title.isBlank() || !url.startsWith("https://") || !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
+                    else WebResult(title, url, snippet, searchProvider = "DuckDuckGo")
                 }
-            }.recoverCatching {
-                // Fallback 2: Bing. Keep normal HTTPS certificate and hostname validation.
-                val searchDoc = Jsoup.connect("https://www.bing.com/search")
-                    .data("q", cleanQuery)
-                    .userAgent(browserAgent)
-                    .timeout(15_000)
-                    .maxBodySize(1_500_000)
-                    .get()
-                searchDoc.select("li.b_algo").mapNotNull { result ->
+            }.getOrDefault(emptyList())
+
+            val bingResults = runCatching {
+                val doc = Jsoup.connect("https://www.bing.com/search").data("q", cleanQuery)
+                    .userAgent(browserAgent).timeout(12_000).maxBodySize(1_500_000).get()
+                doc.select("li.b_algo").mapNotNull { result ->
                     val link = result.selectFirst("h2 a") ?: return@mapNotNull null
                     val title = link.text().trim()
-                    val resolved = link.absUrl("href")
+                    val url = link.absUrl("href")
                     val snippet = result.selectFirst(".b_caption p, p")?.text()?.trim().orEmpty()
-                    if (title.isBlank() || !resolved.startsWith("https://") ||
-                        !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
-                    else WebResult(title, resolved, snippet)
+                    if (title.isBlank() || !url.startsWith("https://") || !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
+                    else WebResult(title, url, snippet, searchProvider = "Bing")
                 }
-            }.recoverCatching {
-                // Fallback 3: Google Search. Unwrap its redirect URL and accept only HTTPS destinations.
-                val searchDoc = Jsoup.connect("https://www.google.com/search")
-                    .data("q", cleanQuery)
-                    .userAgent(browserAgent)
-                    .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
-                    .timeout(15_000)
-                    .maxBodySize(1_500_000)
-                    .get()
-                searchDoc.select("a:has(h3)").mapNotNull { link ->
+            }.getOrDefault(emptyList())
+
+            val googleResults = runCatching {
+                val doc = Jsoup.connect("https://www.google.com/search").data("q", cleanQuery)
+                    .userAgent(browserAgent).header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
+                    .timeout(12_000).maxBodySize(1_500_000).get()
+                doc.select("a:has(h3)").mapNotNull { link ->
                     val title = link.selectFirst("h3")?.text()?.trim().orEmpty()
                     val href = link.absUrl("href")
                     val parsed = runCatching { android.net.Uri.parse(href) }.getOrNull()
-                    val destination = if (parsed?.host?.endsWith("google.com") == true) {
+                    val url = if (parsed?.host?.endsWith("google.com") == true) {
                         parsed.getQueryParameter("q") ?: parsed.getQueryParameter("url") ?: ""
                     } else href
                     val snippet = link.parent()?.parent()?.text()?.trim().orEmpty()
-                    if (title.isBlank() || !destination.startsWith("https://") ||
-                        destination.contains("google.com/search") ||
+                    if (title.isBlank() || !url.startsWith("https://") || url.contains("google.com/search") ||
                         !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
-                    else WebResult(title, destination, snippet)
+                    else WebResult(title, url, snippet, searchProvider = "Google")
                 }
-            }.getOrThrow()
-                .distinctBy { it.url }
-                .sortedByDescending { ResearchEvidenceAnalyzer.authorityScore(it.url) }
+            }.getOrDefault(emptyList())
+
+            val providerCount = listOf(duckResults, bingResults, googleResults).count { it.isNotEmpty() }
+            val results = (duckResults + bingResults + googleResults)
+                .groupBy { it.url.substringBefore("#").trimEnd('/') }
+                .map { (_, matches) ->
+                    val first = matches.first()
+                    first.copy(
+                        snippet = matches.map { it.snippet }.filter { it.isNotBlank() }.distinct().joinToString(" "),
+                        searchProvider = matches.map { it.searchProvider }.distinct().joinToString(", ")
+                    )
+                }
+                .sortedWith(compareByDescending<WebResult> { ResearchEvidenceAnalyzer.authorityScore(it.url) }
+                    .thenByDescending { it.snippet.length })
                 .take(resultLimit)
+            if (providerCount == 0) throw java.io.IOException("Semua mesin pencari tidak mengembalikan hasil")
 
             if (results.isEmpty()) {
                 return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
@@ -197,7 +197,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 display.forEachIndexed { i, item ->
                     val untrustedWarning = UntrustedContentGuard.displayWarning(item.title + "\n" + item.snippet + "\n" + item.content)
                     if (untrustedWarning != null) append(untrustedWarning).append("\n")
-                    append(i + 1).append(". ").append(item.title).append("\n")
+                    append(i + 1).append(". ").append(item.title).append("\n")\n                    append("Ditemukan melalui: ").append(item.searchProvider).append("\n")
                     if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\n")
                     if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\n")
                     append("Sumber: ").append(item.url)
@@ -269,7 +269,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val title: String,
         val url: String,
         val snippet: String,
-        val content: String = ""
+        val content: String = "",
+        val searchProvider: String = "Tidak diketahui"
     )
 
     private fun resolveSearchUrl(href: String): String {

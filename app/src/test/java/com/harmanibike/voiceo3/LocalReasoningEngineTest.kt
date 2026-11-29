@@ -237,7 +237,9 @@ class LocalReasoningEngineTest {
         assertTrue(standalone.startsWith("Pertanyaan pengguna:"))
         assertFalse(standalone.contains("fotosintesis"))
 
-        assertTrue(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan: fotosintesis"))\n        assertTrue(context.resolveQuestion("Apa manfaatnya?").contains("Topik percakapan: fotosintesis"))\n        assertTrue(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan: fotosintesis"))
+        assertTrue(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan: fotosintesis"))
+        assertTrue(context.resolveQuestion("Apa manfaatnya?").contains("Topik percakapan: fotosintesis"))
+
         val followUp = context.buildPrompt("Contohnya bagaimana?")
         assertTrue(followUp.contains("fotosintesis"))
         assertTrue(followUp.contains("Contohnya bagaimana?"))

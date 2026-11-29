@@ -66,7 +66,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             val enabledFeeds = knowledgeStore.getEnabledNewsSources()
                 .filter { (name, url) -> name.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://")) }
             val customItems = enabledFeeds.flatMap { (source, url) ->
-                runCatching { readFeed(url, source) }.getOrDefault(emptyList())
+                runCatching { readFeed(url, feedDisplayName(source, url)) }.getOrDefault(emptyList())
             }
             val googleUrl = if (cleanQuery.isBlank()) {
                 "https://news.google.com/rss?hl=id&gl=ID&ceid=ID:id"
@@ -189,7 +189,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
         feeds.forEach { (source, feedUrl) ->
             try {
-                allNews += readFeed(feedUrl, source).filter { item ->
+                allNews += readFeed(feedUrl, feedDisplayName(source, feedUrl)).filter { item ->
                     SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(item.publishedAt) == today
                 }
             } catch (error: Exception) {
@@ -218,6 +218,16 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(" berita terbaru.\n\n")
             append(formatNewsGroups(latest, timeFormat))
         }
+    }
+
+    /** Adds the RSS category from its URL so two CNN feeds with the same saved name stay distinct. */
+    private fun feedDisplayName(name: String, feedUrl: String): String {
+        val pathSegments = runCatching {
+            URL(feedUrl).path.split('/').filter { it.isNotBlank() }
+        }.getOrDefault(emptyList())
+        val category = pathSegments.firstOrNull { it.lowercase(Locale.ROOT) !in setOf("rss", "feed", "feeds", "api") }
+        return if (category.isNullOrBlank()) name
+        else "$name — " + category.replace('-', ' ').replaceFirstChar { it.uppercase(Locale("id", "ID")) }
     }
 
     /** Selects newest items while rotating between publishers to avoid one feed dominating. */

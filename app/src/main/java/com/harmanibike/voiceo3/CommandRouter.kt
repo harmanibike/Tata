@@ -74,7 +74,7 @@ class CommandRouter(
                 }, "aplikasi catatan")
             ResearchIntent.isExplicitWebSearch(rawCommand) -> {
                 val query = ResearchIntent.cleanQuery(rawCommand)
-                val result = networkHelper.searchWeb(query)
+                val result = networkHelper.searchWeb(query, ResearchIntent.resultLimit(rawCommand))
                 result?.takeIf { it.isNotBlank() } ?: (UNKNOWN_QUERY_PREFIX + query)
             }
             else -> {

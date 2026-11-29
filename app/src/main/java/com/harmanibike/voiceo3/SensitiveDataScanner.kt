@@ -8,33 +8,21 @@ package com.harmanibike.voiceo3
  * dan meminta keputusan sebelum ekspor. Ini bukan pengganti enkripsi.
  */
 object SensitiveDataScanner {
-    enum class Kind {
-        EMAIL,
-        INDONESIAN_PHONE,
-        INDONESIAN_NIK,
-        PAYMENT_CARD,
-        CREDENTIAL
-    }
+    enum class Kind { EMAIL, INDONESIAN_PHONE, INDONESIAN_NIK, PAYMENT_CARD, CREDENTIAL }
 
     data class Field(val name: String, val value: String)
-
-    data class Finding(
-        val fieldName: String,
-        val kind: Kind,
-        val start: Int,
-        val endExclusive: Int
-    )
+    data class Finding(val fieldName: String, val kind: Kind, val start: Int, val endExclusive: Int)
 
     private val email = Regex(
-        "(?i)(?<![A-Z0-9._%+-])[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]+\\\\.[A-Z]{2,}(?![A-Z0-9.-])"
+        "(?i)(?<![A-Z0-9._%+-])[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]+\\.[A-Z]{2,}(?![A-Z0-9.-])"
     )
     private val phone = Regex(
-        "(?<!\\\\d)(?:\\\\+62|62|0)8[1-9][0-9 .-]{6,13}[0-9](?!\\\\d)"
+        "(?<!\\d)(?:\\+62|62|0)8[1-9][0-9 .-]{6,13}[0-9](?!\\d)"
     )
-    private val nik = Regex("(?<!\\\\d)\\\\d{16}(?!\\\\d)")
-    private val cardCandidate = Regex("(?<!\\\\d)(?:\\\\d[ -]?){12,18}\\\\d(?!\\\\d)")
+    private val nik = Regex("(?<!\\d)\\d{16}(?!\\d)")
+    private val cardCandidate = Regex("(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)")
     private val credential = Regex(
-        "(?i)\\\\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)\\\\b\\\\s*[:=]\\\\s*['\\\"]?[^\\\\s,'\\\"]{6,}"
+        """(?i)\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)\b\s*[:=]\s*['"]?[^\s,'"]{6,}"""
     )
 
     fun scan(fields: List<Field>): List<Finding> {
@@ -55,12 +43,7 @@ object SensitiveDataScanner {
         return findings.distinct().sortedWith(compareBy(Finding::fieldName, Finding::start, { it.kind.ordinal }))
     }
 
-    private fun addMatches(
-        target: MutableList<Finding>,
-        field: Field,
-        kind: Kind,
-        pattern: Regex
-    ) {
+    private fun addMatches(target: MutableList<Finding>, field: Field, kind: Kind, pattern: Regex) {
         pattern.findAll(field.value).forEach { match ->
             target += Finding(field.name, kind, match.range.first, match.range.last + 1)
         }

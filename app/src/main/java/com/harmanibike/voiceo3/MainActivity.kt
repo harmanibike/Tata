@@ -395,13 +395,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout((screenWidth * 0.88f).toInt().coerceAtMost(dp(390)), -1)
+            setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, -1)
             setGravity(Gravity.START)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             attributes = attributes.apply { dimAmount = 0.30f }
         }
         drawer.show()
-        drawer.window?.setLayout((screenWidth * 0.88f).toInt().coerceAtMost(dp(390)), -1)
+        drawer.window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, -1)
     }
 
     private fun showSettingsMenu() {

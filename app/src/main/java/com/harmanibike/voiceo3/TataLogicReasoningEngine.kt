@@ -183,6 +183,25 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
+        // Synthesize several evidence items while treating strength labels as user-provided, not verified facts.
+        val multiEvidence = Regex(
+            "^klaim (.+?), bukti kuat (.+?), bukti lemah (.+?)(?:, bukti tambahan (.+))?$"
+        ).matchEntire(premise)
+        if (multiEvidence != null) {
+            val claim = multiEvidence.groupValues[1]
+            val stronger = multiEvidence.groupValues[2]
+            val weaker = multiEvidence.groupValues[3]
+            val additional = multiEvidence.groupValues[4].takeIf { it.isNotBlank() }
+            val extraLine = additional?.let { "Bukti tambahan yang perlu diperiksa: $it.\\n" } ?: ""
+            return "Sintesis beberapa bukti:\\n" +
+                "Klaim yang dinilai: $claim.\\n" +
+                "Bukti yang disebut kuat (label dari pengguna): $stronger.\\n" +
+                "Bukti yang disebut lemah (label dari pengguna): $weaker.\\n" +
+                extraLine +
+                "Hubungan antar-bukti: kedua kelompok bukti perlu dinilai bersama; bukti yang disebut kuat tidak otomatis menghapus bukti yang berlawanan, dan bukti lemah tidak otomatis tidak berguna.\\n" +
+                "Kesimpulan sementara: BELUM DAPAT DIPASTIKAN hanya dari label tersebut. Periksa sumber asli, relevansi terhadap klaim, metode, waktu, independensi, dan apakah bukti dapat diuji ulang. Cari bukti pembeda sebelum memilih kesimpulan. Tata belum memverifikasi isi bukti atau label kekuatannya."
+        }
+
         // Assess only explicitly described source characteristics; do not imply independent fact-checking.
         val sourceAssessment = Regex(
             "^klaim (.+?), sumber (.+?), bukti (.+)$"

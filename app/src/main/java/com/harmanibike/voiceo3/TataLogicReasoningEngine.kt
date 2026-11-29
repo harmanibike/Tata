@@ -41,6 +41,28 @@ internal class TataLogicReasoningEngine {
             return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
+        // Conditional reasoning: distinguish modus ponens from common invalid reversals.
+        val conditional = Regex("^jika (.+?) maka (.+?), (.+?), maka (.+)$").matchEntire(premise)
+        if (conditional != null) {
+            val antecedent = conditional.groupValues[1].trim()
+            val consequent = conditional.groupValues[2].trim()
+            val secondPremise = conditional.groupValues[3].trim()
+            val conclusion = conditional.groupValues[4].trim()
+            val notAntecedent = secondPremise == "tidak $antecedent"
+            val notConsequent = secondPremise == "tidak $consequent"
+            return when {
+                secondPremise == antecedent && conclusion == consequent ->
+                    "Penalaran valid (modus ponens): jika $antecedent maka $consequent; premis menyatakan '$antecedent'; jadi '$consequent' mengikuti aturan bersyarat. Validitas ini bergantung pada kebenaran aturan dan premis."
+                secondPremise == consequent && conclusion == antecedent ->
+                    "Kesimpulan tidak valid (membenarkan akibat): dari 'jika $antecedent maka $consequent' dan '$consequent' saja, belum tentu '$antecedent'. Akibat yang sama mungkin memiliki penyebab lain."
+                notAntecedent && conclusion == "tidak $consequent" ->
+                    "Kesimpulan tidak valid (menyangkal syarat): tidak terjadinya '$antecedent' belum membuktikan '$consequent' juga tidak terjadi. Akibat itu mungkin muncul melalui jalur lain."
+                notConsequent && conclusion == "tidak $antecedent" ->
+                    "Penalaran valid (modus tollens): jika $antecedent maka $consequent; ternyata bukan '$consequent'; maka '$antecedent' tidak terjadi, dengan asumsi aturan bersyarat berlaku dan istilahnya konsisten."
+                else -> "Bentuk argumen bersyarat terdeteksi, tetapi hubungan premis kedua dan kesimpulannya belum cocok dengan pola yang dapat dipastikan. Tata tidak akan memaksakan kesimpulan; periksa kembali istilah dan arah hubungan 'jika ... maka ...'."
+            }
+        }
+
         // Multi-step categorical chain:
         // all A are B; all B are C; X is A; therefore X is C.
         val chainParts = premise.split(",").map { it.trim() }

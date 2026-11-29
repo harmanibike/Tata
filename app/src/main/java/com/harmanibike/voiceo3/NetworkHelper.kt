@@ -57,6 +57,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val rssResults = runCatching { readFeed(rssUrl, "Google News") }
             .getOrDefault(emptyList())
             .distinctBy { it.link }
+            .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
             .take(5)
 
         if (rssResults.isNotEmpty()) {
@@ -89,12 +90,13 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 val href = link.absUrl("href").ifBlank { link.attr("href") }
                 val resolved = resolveSearchUrl(href)
                 val snippet = link.parent()?.parent()?.selectFirst(".result__snippet")?.text()?.trim().orEmpty()
-                if (title.isBlank() || !resolved.startsWith("https://")) null
+                if (title.isBlank() || !resolved.startsWith("https://") ||
+                    !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                 else WebResult(title, resolved, snippet)
             }.distinctBy { it.url }.take(5)
 
             if (results.isEmpty()) {
-                return@withContext "Pencarian sudah dicoba melalui Google News RSS dan DuckDuckGo, tetapi keduanya tidak memberikan hasil yang dapat dibaca. Coba lagi atau gunakan kata kunci berbeda."
+                return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
             }
 
             val pages = results.take(3).map { result ->

@@ -66,6 +66,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var lastSpeechText: String? = null
     // Temporary research text exists only in this Activity session; never persisted.
     private var temporaryResearchText: String? = null
+    // Password hanya hidup sementara selama dialog/pemilihan file cadangan.
+    private var pendingExportPassword: CharArray? = null
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -778,12 +780,64 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun exportKnowledgeJson() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, "pengetahuan-tata.json")
+        showKnowledgeBackupPasswordDialog("Buat cadangan terenkripsi", confirmPassword = true) { password ->
+            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword = password
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, "pengetahuan-tata-terenskripsi.json")
+            }
+            startActivityForResult(intent, REQUEST_EXPORT_JSON)
         }
-        startActivityForResult(intent, REQUEST_EXPORT_JSON)
+    }
+
+    private fun showKnowledgeBackupPasswordDialog(
+        title: String,
+        confirmPassword: Boolean,
+        onPassword: (CharArray) -> Unit
+    ) {
+        val passwordInput = EditText(this).apply {
+            hint = "Kata sandi cadangan (minimal 10 karakter)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            textSize = 16f
+        }
+        val confirmationInput = if (confirmPassword) EditText(this).apply {
+            hint = "Ulangi kata sandi"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            textSize = 16f
+        } else null
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(4))
+            addView(passwordInput)
+            confirmationInput?.let { addView(it) }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(if (confirmPassword) {
+                "Simpan kata sandi ini di tempat aman. Tanpa kata sandi, cadangan tidak dapat dipulihkan di HP lain."
+            } else {
+                "Masukkan kata sandi yang digunakan saat membuat cadangan."
+            })
+            .setView(fields)
+            .setPositiveButton(if (confirmPassword) "Lanjutkan" else "Buka cadangan") { _, _ ->
+                val value = passwordInput.text.toString()
+                val confirmation = confirmationInput?.text?.toString()
+                when {
+                    confirmPassword && value.length < 10 ->
+                        Toast.makeText(this, "Kata sandi minimal 10 karakter.", Toast.LENGTH_LONG).show()
+                    !confirmPassword && value.isEmpty() ->
+                        Toast.makeText(this, "Kata sandi wajib diisi.", Toast.LENGTH_LONG).show()
+                    confirmPassword && value != confirmation ->
+                        Toast.makeText(this, "Kata sandi tidak sama.", Toast.LENGTH_LONG).show()
+                    else -> onPassword(value.toCharArray())
+                }
+                passwordInput.text?.clear()
+                confirmationInput?.text?.clear()
+            }
+            .setNegativeButton("Batal", null)
+            .show()
     }
 
     private fun importKnowledgeJson() {
@@ -798,18 +852,34 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     @Deprecated("Use document picker result handling")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK) {
+            if (requestCode == REQUEST_EXPORT_JSON) {
+                pendingExportPassword?.fill('\\u0000')
+                pendingExportPassword = null
+            }
+            return
+        }
+        val uri = data?.data ?: run {
+            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword = null
+            return
+        }
         when (requestCode) {
-            REQUEST_EXPORT_JSON -> runCatching {
-                val json = knowledgeStore.exportJson()
-                contentResolver.openOutputStream(uri)?.use { output ->
-                    output.write(json.toByteArray(Charsets.UTF_8))
-                } ?: error("Tidak dapat menyimpan file.")
-            }.onSuccess {
-                Toast.makeText(this, "Cadangan pengetahuan berhasil disimpan.", Toast.LENGTH_LONG).show()
-            }.onFailure {
-                Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+            REQUEST_EXPORT_JSON -> {
+                val password = pendingExportPassword
+                pendingExportPassword = null
+                runCatching {
+                    val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
+                    val encrypted = KnowledgeBackupCrypto.encrypt(knowledgeStore.exportJson(), secret)
+                    contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(encrypted.toByteArray(Charsets.UTF_8))
+                    } ?: error("Tidak dapat menyimpan file.")
+                }.onSuccess {
+                    Toast.makeText(this, "Cadangan terenkripsi berhasil disimpan. Simpan kata sandi secara terpisah.", Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+                password?.fill('\\u0000')
             }
             REQUEST_IMPORT_MODEL -> importLocalModel(uri)
             REQUEST_EXPORT_LEARNING -> runCatching {
@@ -822,18 +892,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
             }
             REQUEST_IMPORT_LEARNING -> performImportLearningLab(uri)
-            REQUEST_IMPORT_JSON -> {
-                if (knowledgeStore.getKnowledgeCount() > 0) {
-                    AlertDialog.Builder(this)
-                        .setTitle("Ganti pengetahuan Tata?")
-                        .setMessage("Impor JSON akan mengganti seluruh pengetahuan yang saat ini tersimpan. Lanjutkan hanya jika Anda mengizinkan penggantian data.")
-                        .setPositiveButton("Ya, lanjutkan impor") { _, _ -> performImportKnowledgeJson(uri) }
-                        .setNegativeButton("Batal", null)
-                        .show()
-                } else {
-                    performImportKnowledgeJson(uri)
-                }
-            }
+            REQUEST_IMPORT_JSON -> readKnowledgeBackup(uri)
         }
     }
 
@@ -906,7 +965,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun performImportKnowledgeJson(uri: android.net.Uri) {
+    private fun readKnowledgeBackup(uri: Uri) {
         runCatching {
             val bytes = contentResolver.openInputStream(uri)?.use { input ->
                 val output = java.io.ByteArrayOutputStream()
@@ -916,17 +975,74 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    require(total <= 2 * 1024 * 1024) { "Ukuran file maksimal 2 MB." }
+                    require(total <= KnowledgeBackupCrypto.MAX_ENVELOPE_BYTES) {
+                        "Ukuran file cadangan maksimal 2,1 MB."
+                    }
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
             } ?: error("Tidak dapat membaca file.")
-            knowledgeStore.importJson(String(bytes, Charsets.UTF_8))
-        }.onSuccess { count ->
-            Toast.makeText(this, "${count} data pengetahuan berhasil diimpor.", Toast.LENGTH_LONG).show()
+            String(bytes, Charsets.UTF_8)
+        }.onSuccess { fileText ->
+            if (KnowledgeBackupCrypto.isEncryptedBackup(fileText)) {
+                showKnowledgeBackupPasswordDialog("Buka cadangan Tata", confirmPassword = false) { password ->
+                    runCatching { KnowledgeBackupCrypto.decrypt(fileText, password) }
+                        .onSuccess { showKnowledgeImportPreview(it, encrypted = true) }
+                        .onFailure { showBackupError(it.localizedMessage ?: "Kata sandi salah atau file rusak.") }
+                    password.fill('\\u0000')
+                }
+            } else {
+                // Legacy JSON remains importable only after a clear unencrypted-file warning and approval.
+                showKnowledgeImportPreview(fileText, encrypted = false)
+            }
         }.onFailure {
-            Toast.makeText(this, "Impor dibatalkan: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+            showBackupError(it.localizedMessage ?: "File cadangan tidak dapat dibaca.")
         }
+    }
+
+    private fun showKnowledgeImportPreview(json: String, encrypted: Boolean) {
+        runCatching {
+            val entries = org.json.JSONArray(json)
+            require(entries.length() <= 10_000) { "Jumlah data dalam cadangan terlalu banyak." }
+            for (i in 0 until entries.length()) {
+                val item = entries.optJSONObject(i) ?: error("Data ke-${i + 1} tidak valid.")
+                require(item.optString("question").isNotBlank() && item.optString("answer").isNotBlank()) {
+                    "Pertanyaan atau jawaban pada data ke-${i + 1} kosong."
+                }
+            }
+            entries.length()
+        }.onSuccess { count ->
+            val warning = if (encrypted) "" else {
+                "PERINGATAN: File ini tidak terenkripsi. Gunakan hanya jika Anda mempercayai sumbernya.\\n\\n"
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Periksa cadangan sebelum memulihkan")
+                .setMessage(
+                    warning + "Ditemukan $count data pengetahuan. " +
+                        "Pemulihan akan mengganti seluruh pengetahuan aktif Tata. " +
+                        "Data lain seperti percakapan dan pengaturan tidak ikut diganti. " +
+                        "Lanjutkan hanya jika Anda menyetujui penggantian ini."
+                )
+                .setPositiveButton("Setujui dan pulihkan") { _, _ ->
+                    runCatching { knowledgeStore.importJson(json) }
+                        .onSuccess { imported ->
+                            Toast.makeText(this, "$imported data pengetahuan berhasil dipulihkan.", Toast.LENGTH_LONG).show()
+                        }
+                        .onFailure { showBackupError(it.localizedMessage ?: "Pemulihan gagal.") }
+                }
+                .setNegativeButton("Batal", null)
+                .show()
+        }.onFailure {
+            showBackupError(it.localizedMessage ?: "Format cadangan tidak valid.")
+        }
+    }
+
+    private fun showBackupError(message: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Cadangan tidak dapat diproses")
+            .setMessage(message)
+            .setPositiveButton("Tutup", null)
+            .show()
     }
 
     private fun setupSpeechRecognizer() {

@@ -1,0 +1,53 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class KnowledgeMatcherTest {
+    private val entries = listOf(
+        KnowledgeEntry(
+            question = "Apa itu fotosintesis?",
+            keywords = listOf("tumbuhan", "klorofil", "cahaya matahari"),
+            answer = "Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya."
+        ),
+        KnowledgeEntry(
+            question = "Bagaimana cara merawat rantai sepeda?",
+            keywords = listOf("sepeda", "rantai", "pelumasan"),
+            answer = "Bersihkan rantai, keringkan, lalu gunakan pelumas khusus rantai."
+        )
+    )
+
+    @Test
+    fun exactQuestionGetsHighestRank() {
+        val result = KnowledgeMatcher.rank("Apa itu fotosintesis?", entries)
+        assertEquals(1, result.size)
+        assertEquals("Apa itu fotosintesis?", result.first().entry.question)
+        assertEquals(100.0, result.first().score, 0.0)
+    }
+
+    @Test
+    fun relevantKeywordsCanRetrieveApprovedKnowledge() {
+        val result = KnowledgeMatcher.rank("cara pelumasan rantai sepeda", entries)
+        assertTrue(result.isNotEmpty())
+        assertEquals("Bagaimana cara merawat rantai sepeda?", result.first().entry.question)
+    }
+
+    @Test
+    fun unrelatedOrVeryWeakQueriesDoNotReturnFacts() {
+        assertTrue(KnowledgeMatcher.rank("resep rendang", entries).isEmpty())
+        assertTrue(KnowledgeMatcher.rank("sepeda", entries).isEmpty())
+    }
+
+    @Test
+    fun answerComposerDoesNotInventWhenThereIsNoMatch() {
+        assertNull(KnowledgeAnswerComposer.compose("resep rendang", emptyList()))
+    }
+
+    @Test
+    fun answerComposerUsesOnlySuppliedKnowledgeAnswers() {
+        val answer = KnowledgeAnswerComposer.compose("fotosintesis", entries.take(1))
+        assertEquals(entries.first().answer, answer)
+    }
+}

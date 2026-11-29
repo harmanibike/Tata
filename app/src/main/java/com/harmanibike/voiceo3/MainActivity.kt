@@ -333,18 +333,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     action()
                 }
             }
+            // Keep every menu entry as one clear horizontal row: icon on the left, label beside it.
             val icon = TextView(this).apply {
                 text = symbol
-                textSize = 25f
+                textSize = 23f
                 gravity = Gravity.CENTER
+                includeFontPadding = false
                 setTextColor(Color.rgb(45, 50, 60))
             }
-            item.addView(icon, LinearLayout.LayoutParams(dp(48), -1))
+            item.addView(icon, LinearLayout.LayoutParams(dp(44), -1))
             val text = TextView(this).apply {
                 text = label
                 textSize = 16f
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                includeFontPadding = false
                 setTextColor(Color.rgb(35, 38, 45))
-                setPadding(dp(10), 0, 0, 0)
+                setPadding(dp(8), 0, 0, 0)
                 setTypeface(null, if (prominent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
             item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))

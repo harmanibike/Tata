@@ -882,14 +882,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 password?.fill('\u0000')
             }
             REQUEST_IMPORT_MODEL -> importLocalModel(uri)
-            REQUEST_EXPORT_LEARNING -> runCatching {
-                val json = LearningLabTransfer.encode(knowledgeStore.getLearningRecords())
-                contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
-                    ?: error("Tidak dapat menyimpan file.")
-            }.onSuccess {
-                Toast.makeText(this, "File Learning Lab berhasil diekspor. Percakapan dan memori pribadi tidak disertakan.", Toast.LENGTH_LONG).show()
-            }.onFailure {
-                Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+            REQUEST_EXPORT_LEARNING -> {
+                val password = pendingExportPassword
+                pendingExportPassword = null
+                runCatching {
+                    val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
+                    val json = LearningLabTransfer.encode(knowledgeStore.getLearningRecords())
+                    val encrypted = KnowledgeBackupCrypto.encrypt(json, secret)
+                    contentResolver.openOutputStream(uri)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Tidak dapat menyimpan file.")
+                }.onSuccess {
+                    Toast.makeText(this, "Cadangan Learning Lab terenkripsi berhasil disimpan. Simpan kata sandi secara terpisah.", Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+                password?.fill('\\u0000')
             }
             REQUEST_IMPORT_LEARNING -> performImportLearningLab(uri)
             REQUEST_IMPORT_JSON -> readKnowledgeBackup(uri)
@@ -897,12 +904,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun exportLearningLab() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "application/json"
-            putExtra(Intent.EXTRA_TITLE, "tata-learning-lab.json")
+        showKnowledgeBackupPasswordDialog("Buat cadangan Learning Lab terenkripsi", confirmPassword = true) { password ->
+            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword = password
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, "tata-learning-lab-terenskripsi.json")
+            }
+            startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
         }
-        startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
     }
 
     private fun importLearningLab() {
@@ -924,44 +935,72 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    require(total <= LearningLabTransfer.MAX_FILE_BYTES) {
-                        "Ukuran file maksimal 5 MB."
+                    require(total <= KnowledgeBackupCrypto.MAX_ENVELOPE_BYTES) {
+                        "Ukuran cadangan Learning Lab maksimal 7,2 MB."
                     }
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
             } ?: error("Tidak dapat membaca file.")
-            LearningLabTransfer.decode(String(bytes, Charsets.UTF_8))
-        }.onSuccess { incoming ->
-            val preview = LearningLabTransfer.preview(incoming, knowledgeStore.getLearningRecords())
-            val message = "Isi file: ${incoming.size} catatan\\n" +
-                "Data baru: ${preview.newRecords.size}\\n" +
-                "Konflik (pertanyaan sama, koreksi berbeda): ${preview.conflictCount}\\n" +
-                "Duplikat identik: ${preview.duplicateCount}\\n\\n" +
-                "Data baru dan konflik akan ditambahkan sebagai catatan 'Perlu ditinjau'. " +
-                "Data lama tidak ditimpa. Duplikat identik dilewati. " +
-                "Percakapan, memori pribadi, dan pengetahuan aktif tidak diimpor."
-            if (preview.importCount == 0) {
-                AlertDialog.Builder(this).setTitle("Tidak ada data baru")
-                    .setMessage(message).setPositiveButton("Mengerti", null).show()
-            } else {
-                AlertDialog.Builder(this).setTitle("Periksa sebelum menggabungkan")
-                    .setMessage(message)
-                    .setPositiveButton("Gabungkan catatan") { _, _ ->
-                        runCatching {
-                            knowledgeStore.mergeLearningRecords(preview.newRecords + preview.conflictRecords)
-                        }.onSuccess { count ->
-                            Toast.makeText(this, "$count catatan ditambahkan ke Learning Lab untuk ditinjau.", Toast.LENGTH_LONG).show()
-                            showLearningLab("perlu_ditinjau")
-                        }.onFailure {
-                            Toast.makeText(this, "Gagal menggabungkan: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+            String(bytes, Charsets.UTF_8).also { bytes.fill(0) }
+        }.onSuccess { fileText ->
+            if (KnowledgeBackupCrypto.isEncryptedBackup(fileText)) {
+                showKnowledgeBackupPasswordDialog("Buka cadangan Learning Lab", confirmPassword = false) { password ->
+                    runCatching { KnowledgeBackupCrypto.decrypt(fileText, password) }
+                        .onSuccess { json ->
+                            runCatching { LearningLabTransfer.decode(json) }
+                                .onSuccess { showLearningLabImportPreview(it, encrypted = true) }
+                                .onFailure { showBackupError(it.localizedMessage ?: "Format Learning Lab tidak valid.") }
                         }
-                    }.setNegativeButton("Batal", null).show()
+                        .onFailure { showBackupError(it.localizedMessage ?: "Kata sandi salah atau file rusak.") }
+                    password.fill('\\u0000')
+                }
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("Cadangan Learning Lab tidak terenkripsi")
+                    .setMessage("File ini merupakan format lama tanpa enkripsi. Isinya dapat dibaca oleh pihak yang memperoleh file tersebut. Lanjutkan hanya jika Anda mempercayai sumbernya.")
+                    .setPositiveButton("Lanjutkan pemeriksaan") { _, _ ->
+                        runCatching { LearningLabTransfer.decode(fileText) }
+                            .onSuccess { showLearningLabImportPreview(it, encrypted = false) }
+                            .onFailure { showBackupError(it.localizedMessage ?: "Format Learning Lab tidak valid.") }
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
             }
         }.onFailure {
-            AlertDialog.Builder(this).setTitle("File tidak dapat diimpor")
-                .setMessage(it.localizedMessage ?: "Format file tidak valid.")
-                .setPositiveButton("Tutup", null).show()
+            showBackupError(it.localizedMessage ?: "File Learning Lab tidak dapat dibaca.")
+        }
+    }
+
+    private fun showLearningLabImportPreview(
+        incoming: List<TransferLearningRecord>,
+        encrypted: Boolean
+    ) {
+        val preview = LearningLabTransfer.preview(incoming, knowledgeStore.getLearningRecords())
+        val message = "Isi file: ${incoming.size} catatan\\n" +
+            "Data baru: ${preview.newRecords.size}\\n" +
+            "Konflik (pertanyaan sama, koreksi berbeda): ${preview.conflictCount}\\n" +
+            "Duplikat identik: ${preview.duplicateCount}\\n\\n" +
+            (if (encrypted) "Cadangan berhasil dibuka. " else "PERINGATAN: sumber file lama tidak terenkripsi. ") +
+            "Data baru dan konflik akan ditambahkan sebagai catatan 'Perlu ditinjau'. " +
+            "Data lama tidak ditimpa. Duplikat identik dilewati. " +
+            "Percakapan, memori pribadi, dan pengetahuan aktif tidak diimpor."
+        if (preview.importCount == 0) {
+            AlertDialog.Builder(this).setTitle("Tidak ada data baru")
+                .setMessage(message).setPositiveButton("Mengerti", null).show()
+        } else {
+            AlertDialog.Builder(this).setTitle("Periksa sebelum menggabungkan")
+                .setMessage(message)
+                .setPositiveButton("Gabungkan catatan") { _, _ ->
+                    runCatching {
+                        knowledgeStore.mergeLearningRecords(preview.newRecords + preview.conflictRecords)
+                    }.onSuccess { count ->
+                        Toast.makeText(this, "$count catatan ditambahkan ke Learning Lab untuk ditinjau.", Toast.LENGTH_LONG).show()
+                        showLearningLab("perlu_ditinjau")
+                    }.onFailure {
+                        Toast.makeText(this, "Gagal menggabungkan: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }.setNegativeButton("Batal", null).show()
         }
     }
 

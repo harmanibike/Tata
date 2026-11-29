@@ -159,16 +159,16 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(Date()))
             append(". Ditemukan ")
             append(latest.size)
-            append(" berita terbaru.\\n\\n")
+            append(" berita terbaru.\n\n")
             latest.forEachIndexed { index, item ->
-                append(index + 1).append(". ").append(item.title).append("\\n")
+                append(index + 1).append(". ").append(item.title).append("\n")
                 if (item.description.isNotBlank()) {
-                    append(item.description.take(260)).append(if (item.description.length > 260) "…" else "").append("\\n")
+                    append(item.description.take(260)).append(if (item.description.length > 260) "…" else "").append("\n")
                 }
                 append("Sumber: ").append(item.source)
-                    .append(" • ").append(timeFormat.format(item.publishedAt)).append(" WIB\\n")
+                    .append(" • ").append(timeFormat.format(item.publishedAt)).append(" WIB\n")
                 append("Tautan: ").append(item.link)
-                if (index != latest.lastIndex) append("\\n\\n")
+                if (index != latest.lastIndex) append("\n\n")
             }
         }
     }

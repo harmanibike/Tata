@@ -266,6 +266,8 @@ class LocalReasoningEngineTest {
         assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita tentang emas"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Tolong cari berita terbaru tentang emas"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita di internet tentang teknologi AI"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan berita tentang inflasi"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Tolong carikan berita ekonomi Indonesia"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Jelaskan sejarah Kediri"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Apa itu kecerdasan buatan"))
     }
@@ -277,6 +279,17 @@ class LocalReasoningEngineTest {
         assertEquals("emas", ResearchIntent.cleanQuery("Cari berita tentang emas"))
         assertEquals("emas", ResearchIntent.cleanQuery("Tolong cari berita terbaru tentang emas"))
         assertEquals("teknologi AI", ResearchIntent.cleanQuery("Cari berita di internet tentang teknologi AI"))
+        assertEquals("inflasi", ResearchIntent.cleanQuery("Carikan berita tentang inflasi"))
+        assertEquals("ekonomi Indonesia", ResearchIntent.cleanQuery("Tolong carikan berita ekonomi Indonesia"))
+    }
+
+    @Test
+    fun topicMatcherAcceptsDifferentRequestedTopicsAndRejectsGenericHeadlines() {
+        assertTrue(NewsTopicMatcher.matches("emas", "Harga emas dunia menguat", "Pasar logam mulia bergerak naik"))
+        assertTrue(NewsTopicMatcher.matches("inflasi", "Inflasi Indonesia melandai", "Data harga konsumen terbaru"))
+        assertTrue(NewsTopicMatcher.matches("teknologi AI", "Perusahaan teknologi meluncurkan AI baru", ""))
+        assertFalse(NewsTopicMatcher.matches("inflasi", "Berita politik nasional terbaru", "Pembahasan kabinet dan pemilu"))
+        assertTrue(NewsTopicMatcher.matches("berita terbaru", "Berita utama hari ini", ""))
     }
 
     @Test

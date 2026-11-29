@@ -888,12 +888,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (requestCode == REQUEST_EXPORT_JSON || requestCode == REQUEST_EXPORT_LEARNING) {
                 pendingExportPassword?.fill('\u0000')
                 pendingExportPassword = null
+                pendingExportPayload = null
             }
             return
         }
         val uri = data?.data ?: run {
             pendingExportPassword?.fill('\u0000')
             pendingExportPassword = null
+            pendingExportPayload = null
             return
         }
         when (requestCode) {
@@ -903,6 +905,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 runCatching {
                     val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
                     val payload = pendingExportPayload ?: error("Data ekspor tidak tersedia.")
+                    pendingExportPayload = null
                     val encrypted = KnowledgeBackupCrypto.encrypt(payload, secret)
                     contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(encrypted.toByteArray(Charsets.UTF_8))
@@ -921,6 +924,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 runCatching {
                     val secret = password ?: error("Kata sandi cadangan tidak tersedia.")
                     val json = pendingExportPayload ?: error("Data ekspor Learning Lab tidak tersedia.")
+                    pendingExportPayload = null
                     val encrypted = KnowledgeBackupCrypto.encrypt(json, secret)
                     contentResolver.openOutputStream(uri)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) }
                         ?: error("Tidak dapat menyimpan file.")

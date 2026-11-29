@@ -93,7 +93,11 @@ class CommandRouter(
                 else {
                     val relevantKnowledge = knowledgeStore.searchRelevant(contextualQuery, 3)
                     val localAnswer = KnowledgeAnswerComposer.compose(contextualQuery, relevantKnowledge)
+                    val builtInAnswer = if (localAnswer == null) {
+                        BuiltInKnowledge.answer(contextualQuery)
+                    } else null
                     if (localAnswer != null) localAnswer
+                    else if (builtInAnswer != null) builtInAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()

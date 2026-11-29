@@ -22,7 +22,11 @@ class CommandRouter(
     private val offlineConversation = OfflineConversationEngine()
     private val reasoningCoordinator = TataReasoningCoordinator()
 
-    suspend fun handle(\n        rawCommand: String,\n        contextualQuery: String = rawCommand,\n        contextualPrompt: String = rawCommand\n    ): String = withContext(Dispatchers.Main) {
+    suspend fun handle(
+        rawCommand: String,
+        contextualQuery: String = rawCommand,
+        contextualPrompt: String = rawCommand
+    ): String = withContext(Dispatchers.Main) {
         val command = rawCommand.lowercase(Locale("id", "ID")).trim()
         when {
             command.contains("hapus semua pengetahuan") ||

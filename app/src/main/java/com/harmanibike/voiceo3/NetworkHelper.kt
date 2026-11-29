@@ -141,6 +141,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\n\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->
+                    val untrustedWarning = UntrustedContentGuard.displayWarning(item.title + "\n" + item.snippet + "\n" + item.content)
+                    if (untrustedWarning != null) append(untrustedWarning).append("\n")
                     append(i + 1).append(". ").append(item.title).append("\n")
                     if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\n")
                     if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\n")

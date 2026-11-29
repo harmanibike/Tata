@@ -38,19 +38,49 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
 
     /**
-     * Pencarian web langsung tanpa API AI atau API key.
-     * Mengambil hasil DuckDuckGo HTML, lalu membaca maksimal tiga halaman publik.
+     * Pencarian web tanpa API AI atau API key.
+     * Google News RSS menjadi jalur utama/cadangan ringan; DuckDuckGo HTML
+     * digunakan untuk hasil web umum jika RSS tidak memberikan hasil.
+     * Kegagalan jaringan selalu dikembalikan sebagai pesan yang terlihat,
+     * bukan null yang membuat pertanyaan masuk lagi ke dialog belum terjawab.
      */
     suspend fun searchWeb(query: String): String? = withContext(Dispatchers.IO) {
-        if (!hasInternetConnection()) return@withContext null
         val cleanQuery = query.trim().take(300)
-        if (cleanQuery.isBlank()) return@withContext null
+        if (cleanQuery.isBlank()) return@withContext "Tulis kata kunci yang ingin dicari."
+        if (!runCatching { hasInternetConnection() }.getOrDefault(false)) {
+            return@withContext "Internet belum terhubung atau belum tervalidasi. Periksa Wi-Fi/data seluler lalu coba lagi."
+        }
 
+        // Jalur RSS berita independen dari struktur HTML mesin pencari.
+        val rssUrl = "https://news.google.com/rss/search?q=" +
+            android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
+        val rssResults = runCatching { readFeed(rssUrl, "Google News") }
+            .getOrDefault(emptyList())
+            .distinctBy { it.link }
+            .take(5)
+
+        if (rssResults.isNotEmpty()) {
+            return@withContext buildString {
+                append("Hasil pencarian berita untuk: ").append(cleanQuery).append("\\n")
+                append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\\n\\n")
+                val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
+                rssResults.forEachIndexed { index, item ->
+                    append(index + 1).append(". ").append(item.title).append("\\n")
+                    if (item.description.isNotBlank()) append(item.description.take(300)).append("\\n")
+                    append("Tanggal: ").append(dateFormat.format(item.publishedAt)).append(" WIB\\n")
+                    append("Sumber: ").append(item.source).append("\\n")
+                    append("Tautan: ").append(item.link)
+                    if (index != rssResults.lastIndex) append("\\n\\n")
+                }
+            }.take(5000)
+        }
+
+        // Fallback untuk pencarian web umum.
         try {
             val searchDoc = Jsoup.connect("https://html.duckduckgo.com/html/")
                 .data("q", cleanQuery)
                 .userAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                .timeout(12_000)
+                .timeout(15_000)
                 .maxBodySize(1_500_000)
                 .get()
 
@@ -61,37 +91,31 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 val snippet = link.parent()?.parent()?.selectFirst(".result__snippet")?.text()?.trim().orEmpty()
                 if (title.isBlank() || !resolved.startsWith("https://")) null
                 else WebResult(title, resolved, snippet)
-            }.distinctBy { it.url }.take(4)
+            }.distinctBy { it.url }.take(5)
 
-            if (results.isEmpty()) return@withContext "Saya belum menemukan hasil web yang dapat dibaca untuk: $cleanQuery. Coba gunakan kata kunci yang lebih spesifik."
+            if (results.isEmpty()) {
+                return@withContext "Pencarian sudah dicoba melalui Google News RSS dan DuckDuckGo, tetapi keduanya tidak memberikan hasil yang dapat dibaca. Coba lagi atau gunakan kata kunci berbeda."
+            }
 
             val pages = results.take(3).map { result ->
                 val body = runCatching { readWebPage(result.url) }.getOrDefault("")
                 result.copy(content = body)
             }
             val usable = pages.filter { it.snippet.isNotBlank() || it.content.isNotBlank() }
-            if (usable.isEmpty()) {
-                return@withContext buildString {
-                    append("Saya menemukan hasil pencarian, tetapi halaman sumber tidak dapat dibaca otomatis.\n\n")
-                    results.forEachIndexed { i, item ->
-                        append(i + 1).append(". ").append(item.title).append("\n").append(item.url).append("\n")
-                    }
-                }
-            }
-
             buildString {
-                append("Hasil pencarian web untuk: ").append(cleanQuery).append("\n")
-                append("Diambil langsung dari web; periksa tanggal dan konteks sumber sebelum mengambil keputusan.\n\n")
-                usable.forEachIndexed { i, item ->
-                    append(i + 1).append(". ").append(item.title).append("\n")
-                    if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\n")
-                    if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1400)).append("\n")
+                append("Hasil pencarian web untuk: ").append(cleanQuery).append("\\n")
+                append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\\n\\n")
+                val display = if (usable.isNotEmpty()) usable else results
+                display.forEachIndexed { i, item ->
+                    append(i + 1).append(". ").append(item.title).append("\\n")
+                    if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\\n")
+                    if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\\n")
                     append("Sumber: ").append(item.url)
-                    if (i != usable.lastIndex) append("\n\n")
+                    if (i != display.lastIndex) append("\\n\\n")
                 }
             }.take(6000)
-        } catch (_: Exception) {
-            null
+        } catch (error: Exception) {
+            "Pencarian internet gagal diproses. Periksa koneksi atau coba lagi beberapa saat. Detail teknis: ${error.javaClass.simpleName}."
         }
     }
 

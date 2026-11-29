@@ -63,8 +63,7 @@ class KnowledgeStore private constructor(
     )
 
     init {
-        // Legacy JSON is never imported automatically.
-        context.applicationContext.deleteFile("knowledge.json")
+        // Keep any legacy JSON file untouched; never import or delete user data automatically.
         val db = writableDatabase
         migrateLegacyDatabaseIfNeeded(db, securityBootstrap.legacyDatabase)
         ensureDefaultCapabilities()

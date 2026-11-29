@@ -43,7 +43,9 @@ object TataIdentity {
             "apa yang bisa kamu kerjakan", "apa yang dapat kamu kerjakan", "apa tugasmu",
             "bagaimana pembuatan", "pembuatan tata", "pembuatan nya",
             "pembuat tata", "siapa yang membuat tata ai", "bagaimana tata dibuat",
-            "kapan tata dibuat", "kapan aplikasi tata dibuat", "sejak kapan tata ai dibuat"
+            "tata dibuat pakai apa", "tata dibuat dengan apa", "dibuat pakai apa",
+            "dibuat dengan apa", "menggunakan apa tata", "kapan tata dibuat",
+            "kapan aplikasi tata dibuat", "sejak kapan tata ai dibuat"
         )
         val padded = " $text "
         return phrases.any { padded.contains(" $it ") } ||
@@ -53,7 +55,9 @@ object TataIdentity {
             text.startsWith("tata ai siapa") ||
             text.startsWith("tata ai versi") ||
             text.startsWith("tata ai dapat") ||
-            text.startsWith("tata ai bisa")
+            text.startsWith("tata ai bisa") ||
+            text.startsWith("tata dibuat pakai") ||
+            text.startsWith("tata dibuat dengan")
     }
 
     fun answer(
@@ -116,7 +120,9 @@ object TataIdentity {
         return phrases.any { padded.contains(" $it ") } ||
             text.startsWith("bagaimana pembuatan") ||
             text.startsWith("cara pembuatan tata") ||
-            text.startsWith("siapa yang membuat tata")
+            text.startsWith("siapa yang membuat tata") ||
+            text.startsWith("tata dibuat pakai") ||
+            text.startsWith("tata dibuat dengan")
     }
 
     private fun isCapabilityQuestion(text: String): Boolean {

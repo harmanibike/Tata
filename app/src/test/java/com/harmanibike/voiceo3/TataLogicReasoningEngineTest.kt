@@ -114,6 +114,18 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("alternatif"))
     }
 
+    @Test fun classifiesOpinionWithoutTreatingItAsUniversalFact() {
+        val answer = engine.analyze("Uji logika: menurut saya motor merah lebih bagus")!!
+        assertTrue(answer.contains("OPINI/PENDAPAT"))
+        assertTrue(answer.contains("subjektif"))
+    }
+
+    @Test fun classifiesFactualClaimWithoutAssumingItIsTrue() {
+        val answer = engine.analyze("Uji logika: fakta bahwa jalan ini selalu aman")!!
+        assertTrue(answer.contains("KLAIM FAKTUAL"))
+        assertTrue(answer.contains("belum memverifikasi"))
+    }
+
     @Test fun leavesUnrecognizedQuestionsToOtherEngines() {
         assertNull(engine.analyze("Siapa presiden Indonesia?"))
     }

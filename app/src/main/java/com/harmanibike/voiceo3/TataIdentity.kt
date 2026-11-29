@@ -108,7 +108,7 @@ object TataIdentity {
         val padded = " $text "
         return phrases.any { padded.contains(" $it ") } ||
             text.startsWith("bagaimana pembuatan") ||
-            text.startsWith("cara pembuatan tata")
+            text.startsWith("cara pembuatan tata") ||\n            text.startsWith("siapa yang membuat tata")
     }
 
     private fun isCapabilityQuestion(text: String): Boolean {

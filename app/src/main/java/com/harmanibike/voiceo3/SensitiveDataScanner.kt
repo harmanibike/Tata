@@ -2,10 +2,7 @@ package com.harmanibike.voiceo3
 
 /**
  * Detektor lokal untuk membantu mencegah data sensitif ikut diekspor.
- *
- * Scanner hanya mengembalikan kategori dan lokasi field; tidak menyalin nilai rahasia
- * ke log atau pesan diagnostik. Pemanggil wajib menampilkan temuan kepada pengguna
- * dan meminta keputusan sebelum ekspor. Ini bukan pengganti enkripsi.
+ * Scanner hanya mengembalikan kategori dan lokasi field, bukan nilai rahasia.
  */
 object SensitiveDataScanner {
     enum class Kind { EMAIL, INDONESIAN_PHONE, INDONESIAN_NIK, PAYMENT_CARD, CREDENTIAL }
@@ -14,15 +11,15 @@ object SensitiveDataScanner {
     data class Finding(val fieldName: String, val kind: Kind, val start: Int, val endExclusive: Int)
 
     private val email = Regex(
-        "(?i)(?<![A-Z0-9._%+-])[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]+\\\\.[A-Z]{2,}(?![A-Z0-9-])"
+        "(?i)(?<![A-Z0-9._%+-])[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]+\\.[A-Z]{2,}(?![A-Z0-9-])"
     )
     private val phone = Regex(
-        "(?<!\\\\d)(?:\\\\+62|62|0)8[1-9]\\\\d{7,11}(?!\\\\d)"
+        "(?<!\\d)(?:\\+62|62|0)8[1-9]\\d{7,11}(?!\\d)"
     )
-    private val nik = Regex("(?<!\\\\d)\\\\d{16}(?!\\\\d)")
-    private val cardCandidate = Regex("(?<!\\\\d)(?:\\\\d[ -]?){12,18}\\\\d(?!\\\\d)")
+    private val nik = Regex("(?<!\\d)\\d{16}(?!\\d)")
+    private val cardCandidate = Regex("(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)")
     private val credential = Regex(
-        """(?i)\\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)\\b\\s*[:=]\\s*['"]?[^\\s,'"]{6,}"""
+        """(?i)\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|passwd|secret)\b\s*[:=]\s*['"]?[^\s,'"]{6,}"""
     )
 
     fun scan(fields: List<Field>): List<Finding> {

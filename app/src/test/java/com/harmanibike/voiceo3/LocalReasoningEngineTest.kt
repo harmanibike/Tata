@@ -247,6 +247,8 @@ class LocalReasoningEngineTest {
         context.remember("Apa manfaatnya?", "Membantu proses kehidupan tumbuhan.")
         assertTrue(context.resolveQuestion("Berikan contoh lainnya.")
             .contains("Topik percakapan: fotosintesis"))
+        assertTrue(context.resolveQuestion("Beri contoh lain.")
+            .contains("Topik percakapan: fotosintesis"))
         context.clear()
         assertEquals(0, context.size())
         assertFalse(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan:"))

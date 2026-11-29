@@ -117,7 +117,14 @@ class CommandRouter(
                                 // Code-based generative fallback: structured language composition,
                                 // not a pretrained neural language model and not a source of facts.
                                 val composedAnswer = reasoningCoordinator.compose(rawCommand)
-                                composedAnswer?.answer ?: if (!localLlmEngine.isLoaded) {
+                                val autoResearch = if (
+                                    composedAnswer == null &&
+                                    ResearchIntent.isFactualQuestion(contextualQuery) &&
+                                    networkHelper.hasInternetConnection()
+                                ) {
+                                    networkHelper.searchWeb(contextualQuery, maxResults = 5)
+                                } else null
+                                composedAnswer?.answer ?: autoResearch ?: if (!localLlmEngine.isLoaded) {
                                     "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
                                 } else {
                                     "Model AI lokal belum berhasil menyusun jawaban. Coba gunakan kalimat yang lebih sederhana atau periksa kecocokan model."

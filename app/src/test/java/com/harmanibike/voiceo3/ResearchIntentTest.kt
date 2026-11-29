@@ -13,6 +13,13 @@ class ResearchIntentTest {
     }
 
     @Test
+    fun identifiesHealthQuestionsForSaferResearch() {
+        assertTrue(ResearchIntent.isHealthQuestion("Apa penyebab diabetes?"))
+        assertTrue(ResearchIntent.isHealthQuestion("Apakah antibiotik untuk flu?"))
+        assertFalse(ResearchIntent.isHealthQuestion("Apa fungsi freehub sepeda?"))
+    }
+
+    @Test
     fun excludesCasualConversationAndDeviceCommands() {
         assertFalse(ResearchIntent.isFactualQuestion("Halo Tata"))
         assertFalse(ResearchIntent.isFactualQuestion("Terima kasih"))

@@ -11,13 +11,14 @@ class LocalConversationContext(
     private val maxTurns: Int = 2,
     private val promptLimit: Int = 1400
 ) {
-    private val turns = ArrayDeque<Pair<String, String>>()
+    private val turns = ArrayDeque<Pair<String, String>>()\n    private var activeTopic: String = ""
 
     fun resolveQuestion(rawQuestion: String): String {
         val question = rawQuestion.trim()
         if (question.isBlank() || !isFollowUp(question)) return question
-        val previousQuestion = turns.lastOrNull()?.first.orEmpty()
-        val topic = extractTopic(previousQuestion)
+        val topic = activeTopic.ifBlank {
+            extractTopic(turns.lastOrNull()?.first.orEmpty())
+        }
         return if (topic.isBlank()) question else "$question\nTopik percakapan: $topic"
     }
 
@@ -52,12 +53,15 @@ class LocalConversationContext(
         val cleanQuestion = question.trim().take(180)
         val cleanAnswer = answer.trim().take(260)
         if (cleanQuestion.isBlank() || cleanAnswer.isBlank()) return
+        val detectedTopic = extractTopic(cleanQuestion)
+        if (detectedTopic.isNotBlank()) activeTopic = detectedTopic
         turns.addLast(cleanQuestion to cleanAnswer)
         while (turns.size > maxTurns.coerceAtLeast(1)) turns.removeFirst()
     }
 
     fun clear() {
         turns.clear()
+        activeTopic = ""
     }
 
     fun size(): Int = turns.size

@@ -243,6 +243,13 @@ class LocalReasoningEngineTest {
         val followUp = context.buildPrompt("Contohnya bagaimana?")
         assertTrue(followUp.contains("fotosintesis"))
         assertTrue(followUp.contains("Contohnya bagaimana?"))
+
+        context.remember("Apa manfaatnya?", "Membantu proses kehidupan tumbuhan.")
+        assertTrue(context.resolveQuestion("Berikan contoh lainnya.")
+            .contains("Topik percakapan: fotosintesis"))
+        context.clear()
+        assertEquals(0, context.size())
+        assertFalse(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan:"))
     }
 
     @Test

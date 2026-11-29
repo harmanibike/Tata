@@ -458,3 +458,48 @@ class LocalReasoningEngineTest {
         assertEquals("AI adalah kecerdasan buatan.", matches.first().entry.answer)
     }
 }
+
+
+class LogicContextEngineTest {
+    private val engine = LogicContextEngine()
+
+    @Test
+    fun identifiesLiteralDeathAndSpeechAsARealWorldContradiction() {
+        val answer = engine.analyze("Jika saya mati, saya berbicara")!!
+        assertTrue(answer.contains("bertentangan"))
+        assertTrue(answer.contains("cerita fiksi"))
+    }
+
+    @Test
+    fun separatesAnimalTransformationFantasyFromRealWorldClaim() {
+        val answer = engine.analyze("Ayam bisa berubah jadi batu")!!
+        assertTrue(answer.contains("kondisi nyata"))
+        assertTrue(answer.contains("fiksi"))
+    }
+
+    @Test
+    fun recognizesFictionAsASeparateStoryContext() {
+        val answer = engine.analyze("Ini fiksi atau fakta: naga menjaga kerajaan")!!
+        assertTrue(answer.contains("FIKSI/FANTASI"))
+        assertTrue(answer.contains("dunia rekaan"))
+    }
+
+    @Test
+    fun recognizesHypotheticalPremises() {
+        val answer = engine.analyze("Andaikan manusia bisa terbang, apa akibatnya?")!!
+        assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
+        assertTrue(answer.contains("bukan pernyataan"))
+    }
+
+    @Test
+    fun asksForTextWhenClassificationRequestHasNoStatement() {
+        val answer = engine.analyze("Tolong bedakan fakta dan fiksi")!!
+        assertTrue(answer.contains("perlu kalimat atau cerita"))
+    }
+
+    @Test
+    fun leavesOrdinaryQuestionsForOtherEngines() {
+        assertEquals(null, engine.analyze("Berapa 2 tambah 3?"))
+        assertEquals(null, engine.analyze("Siapa presiden Indonesia?"))
+    }
+}

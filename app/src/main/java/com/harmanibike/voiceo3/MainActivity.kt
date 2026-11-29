@@ -781,7 +781,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun exportKnowledgeJson() {
         showKnowledgeBackupPasswordDialog("Buat cadangan terenkripsi", confirmPassword = true) { password ->
-            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword?.fill('\u0000')
             pendingExportPassword = password
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -854,13 +854,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) {
             if (requestCode == REQUEST_EXPORT_JSON) {
-                pendingExportPassword?.fill('\\u0000')
+                pendingExportPassword?.fill('\u0000')
                 pendingExportPassword = null
             }
             return
         }
         val uri = data?.data ?: run {
-            pendingExportPassword?.fill('\\u0000')
+            pendingExportPassword?.fill('\u0000')
             pendingExportPassword = null
             return
         }
@@ -879,7 +879,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }.onFailure {
                     Toast.makeText(this, "Gagal mengekspor: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
-                password?.fill('\\u0000')
+                password?.fill('\u0000')
             }
             REQUEST_IMPORT_MODEL -> importLocalModel(uri)
             REQUEST_EXPORT_LEARNING -> runCatching {
@@ -989,7 +989,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     runCatching { KnowledgeBackupCrypto.decrypt(fileText, password) }
                         .onSuccess { showKnowledgeImportPreview(it, encrypted = true) }
                         .onFailure { showBackupError(it.localizedMessage ?: "Kata sandi salah atau file rusak.") }
-                    password.fill('\\u0000')
+                    password.fill('\u0000')
                 }
             } else {
                 // Legacy JSON remains importable only after a clear unencrypted-file warning and approval.

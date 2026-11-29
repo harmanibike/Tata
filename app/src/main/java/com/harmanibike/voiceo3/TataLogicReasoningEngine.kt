@@ -183,6 +183,24 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
+        // Keep supporting and counter-evidence separate; conflicting evidence means the claim needs review.
+        val conflictingEvidence = Regex(
+            "^(.+?), bukti pendukung (.+?) mendukung (.+?), tetapi bukti penyangkal (.+?) melemahkan (.+)$"
+        ).matchEntire(premise)
+        if (conflictingEvidence != null) {
+            val issue = conflictingEvidence.groupValues[1]
+            val support = conflictingEvidence.groupValues[2]
+            val claim = conflictingEvidence.groupValues[3]
+            val counter = conflictingEvidence.groupValues[4]
+            val alternative = conflictingEvidence.groupValues[5]
+            return "Pemeriksaan bukti yang bertentangan:\n" +
+                "Masalah/klaim: $issue — $claim.\n" +
+                "Bukti pendukung yang disebutkan: $support.\n" +
+                "Bukti yang melemahkan klaim: $counter.\n" +
+                "Penjelasan pembanding: $alternative.\n" +
+                "Kesimpulan sementara: bukti yang disebutkan belum searah. Jangan memilih satu kesimpulan dahulu. Periksa keandalan, waktu, konteks, dan sumber setiap bukti; cari apakah keduanya dapat dijelaskan bersama atau apakah salah satunya lebih kuat. Tata belum memverifikasi bukti tersebut."
+        }
+
         // Compare hypotheses when the user explicitly describes evidence.
         // This reports the stated support; it does not independently verify the evidence.
         val evidenceComparison = Regex(

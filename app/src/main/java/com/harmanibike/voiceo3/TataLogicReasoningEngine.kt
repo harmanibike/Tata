@@ -279,6 +279,11 @@ internal class TataLogicReasoningEngine {
 
         // Check explicit causal wording before the generic observation-to-conclusion pattern.
         // This prevents a valid causal discussion from being swallowed as a generic inference.
+        val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)
+        if (causal && Regex("\\b(pasti|tentu|maka)\\b").containsMatchIn(premise)) {
+            return "Pemeriksaan sebab-akibat: kata 'karena' atau 'akibat' menunjukkan dugaan hubungan sebab. Namun, urutan kejadian atau dua hal yang muncul bersamaan belum cukup membuktikan sebab-akibat. Perlu bukti mekanisme, pembanding, dan kemungkinan penyebab lain sebelum menyimpulkan 'pasti'."
+        }
+
         // Flag a common hidden assumption in observation-to-conclusion arguments.
         val observationInference = Regex("^(.+?), (?:berarti|jadi|maka|pasti|tentu) (.+)$").matchEntire(premise)
         if (explicit && observationInference != null) {
@@ -296,11 +301,6 @@ internal class TataLogicReasoningEngine {
                 "Asumsi tersembunyi: $hiddenAssumption.\n" +
                 "Bukti tersedia: kalimat belum memberikan bukti pembeda atau premis penghubung yang cukup.\n" +
                 "Kesimpulan sementara: '$conclusion' belum pasti dan belum dapat dipastikan dari pengamatan saja. Periksa kemungkinan penjelasan lain atau tambahkan bukti yang relevan."
-        }
-
-        val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)
-        if (causal && Regex("\\b(pasti|tentu|maka)\\b").containsMatchIn(premise)) {
-            return "Pemeriksaan sebab-akibat: kata 'karena' atau 'akibat' menunjukkan dugaan hubungan sebab. Namun, urutan kejadian atau dua hal yang muncul bersamaan belum cukup membuktikan sebab-akibat. Perlu bukti mekanisme, pembanding, dan kemungkinan penyebab lain sebelum menyimpulkan 'pasti'."
         }
 
         if (fiction) return "Klasifikasi: FIKSI/FANTASI. Pernyataan ditempatkan dalam dunia rekaan. Penilaiannya mengikuti aturan cerita dan tidak otomatis menjadi fakta dunia nyata."

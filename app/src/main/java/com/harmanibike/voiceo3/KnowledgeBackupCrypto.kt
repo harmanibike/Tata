@@ -23,8 +23,8 @@ object KnowledgeBackupCrypto {
     private const val IV_BYTES = 12
     private const val KEY_BITS = 256
     private const val TAG_BITS = 128
-    const val MAX_PLAINTEXT_BYTES = 1_500_000
-    const val MAX_ENVELOPE_BYTES = 2_100_000
+    const val MAX_PLAINTEXT_BYTES = 5_000_000
+    const val MAX_ENVELOPE_BYTES = 7_200_000
     private val AAD = "$FORMAT:$VERSION".toByteArray(StandardCharsets.UTF_8)
     private val random = SecureRandom()
 

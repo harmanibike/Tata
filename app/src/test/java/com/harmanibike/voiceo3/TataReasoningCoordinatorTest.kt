@@ -32,7 +32,7 @@ class TataReasoningCoordinatorTest {
 
     @Test
     fun compositionIsExplicitlyMarkedAsNonFactualFallback() {
-        val result = coordinator.compose("Buatkan rencana belajar Kotlin")
+        val result = coordinator.compose("Buatkan rencana untuk belajar Kotlin")
         assertNotNull(result)
         assertEquals(TataReasoningCoordinator.Kind.COMPOSITION, result!!.kind)
         assertTrue(result.answer.contains("belajar Kotlin"))

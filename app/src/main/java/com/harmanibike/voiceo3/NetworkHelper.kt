@@ -44,7 +44,12 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
      * Kegagalan jaringan selalu dikembalikan sebagai pesan yang terlihat,
      * bukan null yang membuat pertanyaan masuk lagi ke dialog belum terjawab.
      */
-    suspend fun searchWeb(query: String, maxResults: Int = 5): String? = withContext(Dispatchers.IO) {
+    suspend fun searchWeb(
+        query: String,
+        maxResults: Int = 5,
+        newsSearch: Boolean = false,
+        dateWindowDays: Int? = null
+    ): String? = withContext(Dispatchers.IO) {
         val resultLimit = maxResults.coerceIn(1, 10)
         val cleanQuery = query.trim().take(300)
         if (cleanQuery.isBlank()) return@withContext "Tulis kata kunci yang ingin dicari."
@@ -52,14 +57,22 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             return@withContext "Internet belum terhubung atau belum tervalidasi. Periksa Wi-Fi/data seluler lalu coba lagi."
         }
 
-        // Jalur RSS berita independen dari struktur HTML mesin pencari.
+        // RSS berita hanya dipakai untuk permintaan berita. Pencarian layanan,
+        // produk, dan web umum langsung menuju mesin pencari web.
         val rssUrl = "https://news.google.com/rss/search?q=" +
             android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
-        val rssResults = runCatching { readFeed(rssUrl, "Google News") }
-            .getOrDefault(emptyList())
-            .distinctBy { it.link }
-            .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
-            .take(resultLimit)
+        val cutoff = dateWindowDays?.let { days ->
+            Date(System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L)
+        }
+        val rssResults = if (newsSearch) {
+            runCatching { readFeed(rssUrl, "Google News") }
+                .getOrDefault(emptyList())
+                .distinctBy { it.link }
+                .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
+                .filter { cutoff == null || !it.publishedAt.before(cutoff) }
+                .sortedByDescending { it.publishedAt }
+                .take(resultLimit)
+        } else emptyList()
 
         if (rssResults.isNotEmpty()) {
             return@withContext buildString {
@@ -106,7 +119,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val usable = pages.filter { it.snippet.isNotBlank() || it.content.isNotBlank() }
             buildString {
-                append("Hasil pencarian (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
+                append(if (newsSearch) "Hasil pencarian berita" else "Hasil pencarian web")
+                    .append(" (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
                 append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\n\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->

@@ -99,7 +99,7 @@ object TataIdentity {
             "pembuatan tata", "pembuatan nya", "pembuat tata", "siapa yang membuat tata",
             "siapa pembuat tata", "siapa pengembang tata", "siapa yang mengembangkan tata",
             "bagaimana tata dibuat", "bagaimana cara membuat tata", "bagaimana proses pembuatan",
-            "tata dibuat dengan apa", "dibuat pakai apa", "dibangun dengan apa",
+            "tata dibuat dengan apa", "tata dibuat pakai apa", "dibuat pakai apa", "dibangun dengan apa",
             "menggunakan bahasa pemrograman apa", "bahasa pemrograman tata",
             "teknologi apa yang digunakan", "apakah tata dibuat sendiri",
             "apakah tata menggunakan api", "kapan tata dibuat", "sejak kapan tata dibuat",

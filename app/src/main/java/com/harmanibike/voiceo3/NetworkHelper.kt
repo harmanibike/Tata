@@ -192,14 +192,14 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\n")
             }
             if (statementMatches.isNotEmpty()) {
-                append("Pernyataan yang memiliki kemiripan lintas sumber:\\n")
-                statementMatches.forEach { append("- ").append(it).append("\\n") }
+                append("Pernyataan yang memiliki kemiripan lintas sumber:\n")
+                statementMatches.forEach { append("- ").append(it).append("\n") }
             } else {
-                append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\\n")
+                append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\n")
             }
             items.forEachIndexed { index, item ->
                 append(index + 1).append(". ").append(item.title).append("\n")
-                append("   Penilaian domain: ").append(ResearchEvidenceAnalyzer.sourceLabel(item.url)).append("\\n")
+                append("   Penilaian domain: ").append(ResearchEvidenceAnalyzer.sourceLabel(item.url)).append("\n")
                 val detail = item.snippet.ifBlank { item.content }.take(260)
                 if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\n")
             }

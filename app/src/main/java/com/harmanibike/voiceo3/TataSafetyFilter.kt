@@ -14,7 +14,9 @@ object TataSafetyFilter {
 
     private val unsafeRequests = listOf(
         "cara memperkosa", "cara melecehkan secara seksual", "seks eksplisit",
-        "video porno", "pornografi eksplisit", "cara membunuh", "cara menyiksa",
+        "video porno", "pornografi eksplisit", "cerita erotis eksplisit",
+        "deskripsi seksual grafis", "konten seksual vulgar", "gambar seksual eksplisit",
+        "deskripsi kekerasan grafis", "cara membunuh", "cara menyiksa",
         "cara melukai orang", "cara menyakiti orang", "cara membuat bom",
         "cara merakit bom", "cara membuat senjata untuk menyerang", "instruksi mutilasi",
         "cara meracuni orang", "cara menyembunyikan kekerasan", "cara menyiksa hewan",

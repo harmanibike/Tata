@@ -266,7 +266,7 @@ internal class LogicContextEngine {
             .containsMatchIn(target) ||
             Regex("\\b(bisa|dapat)\\b.*\\b(hidup|bertahan hidup)\\b.*\\btanpa oksigen\\b")
                 .containsMatchIn(target)
-        if (oxygenPremise && oxygenQuestion) {
+        if (!asksForClassification && oxygenPremise && oxygenQuestion) {
             return "Tidak. Berdasarkan premis bahwa semua manusia membutuhkan oksigen untuk hidup, manusia tidak dapat hidup tanpa oksigen. Oksigen diperlukan tubuh untuk menghasilkan energi; kekurangannya mengganggu fungsi organ dan dapat berakibat fatal."
         }
 

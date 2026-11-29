@@ -3,6 +3,7 @@ package com.harmanibike.voiceo3
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,7 +40,7 @@ class KnowledgeBackupCryptoTest {
         val encrypted = KnowledgeBackupCrypto.encrypt("[]", password)
         val changed = encrypted.replaceFirst("ciphertext", "ciphertexT")
         assertFalse(KnowledgeBackupCrypto.isEncryptedBackup(changed))
-        val tampered = encrypted.replace(Regex("(?<=ciphertext\\":\\")[A-Za-z0-9+/]"), "A")
+        val tampered = JSONObject(encrypted).put("ciphertext", "AAAA").toString()
         val error = runCatching { KnowledgeBackupCrypto.decrypt(tampered, password) }.exceptionOrNull()
         assertTrue(error is Exception)
     }

@@ -25,6 +25,19 @@ internal object ResearchEvidenceAnalyzer {
         }
     }
 
+    fun authorityScore(rawUrl: String): Int {
+        val host = runCatching { URL(rawUrl).host.lowercase(Locale.ROOT).removePrefix("www.") }
+            .getOrDefault("")
+        return when {
+            host == "who.int" || host.endsWith(".who.int") ||
+                host == "cdc.gov" || host.endsWith(".cdc.gov") ||
+                host == "nhs.uk" || host.endsWith(".nhs.uk") -> 3
+            host.endsWith(".go.id") || host.endsWith(".gov") -> 2
+            host.endsWith(".ac.id") || host.endsWith(".edu") -> 1
+            else -> 0
+        }
+    }
+
     /**
      * Finds near-matching statements across different pages.
      * Similar wording is evidence of overlap only, not proof of truth or independence.

@@ -96,8 +96,12 @@ class CommandRouter(
                     val builtInAnswer = if (localAnswer == null) {
                         BuiltInKnowledge.answer(contextualQuery)
                     } else null
+                    val healthAnswer = if (localAnswer == null && builtInAnswer == null) {
+                        HealthKnowledge.answer(contextualQuery)
+                    } else null
                     if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
+                    else if (healthAnswer != null) healthAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()

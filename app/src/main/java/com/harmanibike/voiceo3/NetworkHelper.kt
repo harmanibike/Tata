@@ -218,7 +218,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
             }
 
-            val pages = results.take(3).map { result ->
+            // Satu host/penerbit hanya dihitung sekali agar beberapa artikel Wikipedia
+            // tidak disajikan seolah-olah merupakan sumber independen.
+            val independentResults = results.distinctBy { sourceHost(it.url) }.take(4)
+            val pages = independentResults.map { result ->
                 val body = runCatching { readWebPage(result.url) }.getOrDefault("")
                 result.copy(content = body)
             }
@@ -227,7 +230,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 append(if (newsSearch) "Analisis informasi dari web" else "Hasil riset Tata")
                     .append(" untuk: ").append(cleanQuery).append("\n")
                 append("Tata menggunakan hasil pencarian sebagai bahan analisis, bukan menampilkan artikel sebagai jawaban.\n\n")
-                append(buildCrossSourceAnalysis(usable)).append("\n\n")
+                append(buildCrossSourceAnalysis(usable, cleanQuery)).append("\n\n")
                 if (ResearchIntent.isHealthQuestion(cleanQuery)) {
                     val authorityCount = usable.count { ResearchEvidenceAnalyzer.authorityScore(it.url) >= 2 }
                     if (authorityCount < 2) {
@@ -260,55 +263,77 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
     }
 
     /**
-     * A transparent, lightweight comparison: reports recurring terms and each
-     * source's own coverage without claiming semantic fact verification.
+     * Extracts query-relevant statements and counts distinct publisher hosts,
+     * not the number of URLs or repeated keywords. This is evidence extraction,
+     * not generative reasoning or automatic fact verification.
      */
-    private fun buildCrossSourceAnalysis(items: List<WebResult>): String {
-        if (items.isEmpty()) return "Analisis: belum ada isi halaman yang cukup untuk dibandingkan."
+    private fun sourceHost(value: String): String =
+        runCatching {
+            URL(value).host.lowercase(Locale.ROOT).removePrefix("www.")
+        }.getOrDefault(value.substringBefore('/').lowercase(Locale.ROOT))
+
+    private fun buildCrossSourceAnalysis(items: List<WebResult>, query: String): String {
+        if (items.isEmpty()) return "Tata belum berhasil membaca isi sumber yang cukup relevan untuk menjawab pertanyaan ini."
+
         val ignored = setOf(
             "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah",
             "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena",
-            "apa", "bagaimana", "mengapa", "kenapa", "the", "and", "for", "with", "from",
-            "this", "that", "are", "was", "were", "have", "has"
+            "apa", "bagaimana", "mengapa", "kenapa", "tentang", "the", "and", "for",
+            "with", "from", "this", "that", "are", "was", "were", "have", "has"
         )
-        val sourceTerms = items.map { item ->
-            Regex("[\\p{L}\\p{N}]{4,}")
-                .findAll("${item.title} ${item.snippet} ${item.content}")
-                .map { it.value.lowercase(Locale.ROOT) }
-                .filterNot { it in ignored }
-                .toSet()
+        val queryTokens = Regex("[\\p{L}\\p{N}]{3,}")
+            .findAll(query.lowercase(Locale.ROOT))
+            .map { it.value }
+            .filterNot { it in ignored }
+            .toSet()
+
+        val distinctSources = items.distinctBy { sourceHost(it.url) }
+        val findings = distinctSources.mapNotNull { item ->
+            val text = listOf(item.title, item.snippet, item.content)
+                .filter { it.isNotBlank() }
+                .joinToString(". ")
+            val candidates = Regex("(?<=[.!?])\\s+|\\n+")
+                .split(text)
+                .map { it.replace(Regex("\\s+"), " ").trim() }
+                .filter { it.length in 45..420 }
+                .distinct()
+                .map { sentence ->
+                    val tokens = Regex("[\\p{L}\\p{N}]{3,}")
+                        .findAll(sentence.lowercase(Locale.ROOT))
+                        .map { it.value }
+                        .filterNot { it in ignored }
+                        .toSet()
+                    sentence to tokens.intersect(queryTokens).size
+                }
+                .filter { it.second > 0 }
+                .sortedByDescending { it.second }
+                .take(2)
+                .map { it.first }
+            if (candidates.isEmpty()) null else item to candidates
         }
-        val recurring = sourceTerms.flatten().groupingBy { it }.eachCount()
-            .filter { it.value >= 2 }
-            .keys.sortedByDescending { it.length }.take(8)
-        val sourceTexts = items.map { "${it.title}. ${it.snippet} ${it.content}" }
-        val statementMatches = ResearchEvidenceAnalyzer.compareStatements(sourceTexts)
-        val numericStatements = ResearchEvidenceAnalyzer.extractNumericStatements(sourceTexts)
+
         return buildString {
-            append("Analisis perbandingan awal:\n")
-            if (recurring.isNotEmpty()) {
-                append("Topik/kata kunci yang muncul pada beberapa sumber: ")
-                append(recurring.joinToString(", "))
-                append(". Ini menunjukkan kesamaan cakupan, bukan bukti otomatis bahwa semua klaim benar.\n")
-            } else {
-                append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\n")
+            append("Ringkasan berdasarkan isi halaman yang berhasil dibaca: ")
+            append(findings.size).append(" dari ").append(distinctSources.size)
+                .append(" penerbit memuat kalimat yang cocok dengan kata kunci pertanyaan.")
+            if (distinctSources.size < 2) {
+                append("\\n\\nCatatan: baru ada satu penerbit independen yang dapat diperiksa. ")
+                append("Karena itu Tata belum dapat membandingkan atau mengonfirmasi klaim lintas sumber.")
             }
-            if (statementMatches.isNotEmpty()) {
-                append("Pernyataan yang memiliki kemiripan lintas sumber:\n")
-                statementMatches.forEach { append("- ").append(it).append("\n") }
+            if (findings.isEmpty()) {
+                append("\\n\\nTata belum menemukan kalimat yang cukup relevan untuk dirangkum. ")
+                append("Judul atau kemiripan kata saja tidak cukup untuk menyusun jawaban.")
             } else {
-                append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\n")
+                append("\\n\\nTemuan yang relevan:")
+                findings.forEach { (item, sentences) ->
+                    append("\\n\\n• ").append(item.title)
+                    sentences.forEach { sentence ->
+                        append("\\n  ").append(sentence)
+                    }
+                    append("\\n  Penerbit: ").append(sourceHost(item.url))
+                }
             }
-            if (numericStatements.isNotEmpty()) {
-                append("Data angka/tanggal yang tercantum (kutipan konteks, belum diverifikasi):\n")
-                numericStatements.forEach { append("- ").append(it).append("\n") }
-            } else {
-                append("Belum ditemukan pernyataan angka/tanggal dengan satuan atau konteks yang dikenali.\n")
-            }
-            append("Cakupan sumber: ")
-            append(items.map { ResearchEvidenceAnalyzer.sourceLabel(it.url) }.distinct().joinToString("; "))
-            append(". Label domain hanya petunjuk awal, bukan jaminan mutu isi.\n")
-            append("Kesimpulan sementara: klaim penting tetap perlu pemeriksaan bukti isi. Kemiripan kata dan jumlah situs bukan jaminan kebenaran.")
+            append("\\n\\nBatasan: ini ekstraksi informasi dari halaman, bukan verifikasi otomatis bahwa setiap klaim benar.")
         }
     }
 

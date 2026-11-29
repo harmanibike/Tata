@@ -13,6 +13,28 @@ class LocalConversationContext(
 ) {
     private val turns = ArrayDeque<Pair<String, String>>()
 
+    fun resolveQuestion(rawQuestion: String): String {
+        val question = rawQuestion.trim()
+        if (question.isBlank() || !isFollowUp(question)) return question
+        val previousQuestion = turns.lastOrNull()?.first.orEmpty()
+        val topic = extractTopic(previousQuestion)
+        return if (topic.isBlank()) question else "$question\nTopik percakapan: $topic"
+    }
+
+    private fun extractTopic(question: String): String {
+        val clean = question.trim().trimEnd('?', '!', '.', ',')
+        val lower = clean.lowercase(Locale("id", "ID"))
+        val markers = listOf(
+            "tentang ", "mengenai ", "apa itu ", "jelaskan ", "terangkan ",
+            "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
+        )
+        val marker = markers.firstOrNull { lower.startsWith(it) }
+        if (marker != null) return clean.drop(marker.length).trim().take(100)
+        val adalah = lower.indexOf(" adalah ")
+        if (adalah > 0) return clean.substring(0, adalah).trim().take(100)
+        return ""
+    }
+
     fun buildPrompt(rawQuestion: String): String {
         val question = rawQuestion.trim().take(700)
         if (question.isBlank()) return ""

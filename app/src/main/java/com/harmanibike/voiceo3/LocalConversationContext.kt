@@ -33,7 +33,7 @@ class LocalConversationContext(
         val marker = markers.firstOrNull { lower.startsWith(it) }
         if (marker != null) return clean.drop(marker.length).trim().take(100)
         val aboutIndex = maxOf(lower.lastIndexOf(" tentang "), lower.lastIndexOf(" mengenai "))
-        if (aboutIndex >= 0) return clean.substring(aboutIndex).substringAfter(' ').trim().take(100)
+        if (aboutIndex >= 0) return clean.substring(aboutIndex).trim().substringAfter(' ').trim().take(100)
         val adalah = lower.indexOf(" adalah ")
         if (adalah > 0) return clean.substring(0, adalah).trim().take(100)
         return ""

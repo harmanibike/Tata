@@ -163,7 +163,13 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 }
             }.take(6000)
         } catch (error: Exception) {
-            "Pencarian internet gagal diproses. Periksa koneksi atau coba lagi beberapa saat. Detail teknis: ${error.javaClass.simpleName}."
+            val sslFailure = generateSequence(error as Throwable?) { it.cause }
+                .any { it is javax.net.ssl.SSLPeerUnverifiedException || it is javax.net.ssl.SSLHandshakeException }
+            if (sslFailure) {
+                "Tata belum dapat memverifikasi sambungan aman ke mesin pencari. Periksa tanggal dan waktu HP, koneksi, atau pengaturan jaringan, lalu coba lagi. Verifikasi keamanan tidak dimatikan."
+            } else {
+                "Pencarian internet belum berhasil. Periksa koneksi lalu coba lagi beberapa saat."
+            }
         }
     }
 

@@ -804,7 +804,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val categories = findings.groupingBy { it.kind }.eachCount()
-            .entries.joinToString("\n") { (kind, count) -> "• \${kind.name}: $count temuan" }
+            .entries.joinToString("\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
         AlertDialog.Builder(this)
             .setTitle("Data sensitif terdeteksi")
             .setMessage(

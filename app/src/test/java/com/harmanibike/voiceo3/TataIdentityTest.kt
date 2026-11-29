@@ -34,7 +34,10 @@ class TataIdentityTest {
             "Apa kemampuanmu?",
             "Apa saja yang bisa kamu lakukan?",
             "Kamu dapat membantu apa?",
-            "Fitur apa yang kamu punya?"
+            "Fitur apa yang kamu punya?",
+            "Apa kemampuan Tata AI?",
+            "Tata AI bisa apa?",
+            "Apa yang bisa kamu kerjakan?"
         )
 
         prompts.forEach { prompt ->

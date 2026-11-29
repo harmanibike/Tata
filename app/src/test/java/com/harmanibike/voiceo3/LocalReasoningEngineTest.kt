@@ -10,6 +10,21 @@ class LocalReasoningEngineTest {
     private val engine = LocalReasoningEngine()
 
     @Test
+    fun calculatesDirectExpressionsWithoutACommandWordOrTrailingEquals() {
+        assertEquals("Hasil perhitungannya adalah 150.", engine.calculate("125 + 25"))
+        assertEquals("Hasil perhitungannya adalah 150.", engine.calculate("125+25="))
+        assertEquals("Hasil perhitungannya adalah 4.", engine.calculate("2+2="))
+        assertEquals("Hasil perhitungannya adalah 3.", engine.calculate("12/4"))
+        assertEquals("Hasil perhitungannya adalah 180.", engine.calculate("12×15="))
+        assertEquals("Hasil perhitungannya adalah 5.", engine.calculate("(8+2)/2="))
+    }
+
+    @Test
+    fun rejectsEqualsSignInsideAnExpression() {
+        assertEquals(null, engine.calculate("125=25+100"))
+    }
+
+    @Test
     fun calculatesIndonesianAdditionAndMultiplicationPrecedence() {
         assertEquals("Hasil perhitungannya adalah 200.", engine.calculate("berapa 125 tambah 75"))
         assertEquals("Hasil perhitungannya adalah 40.", engine.calculate("hitung 20 tambah 5 kali 4"))

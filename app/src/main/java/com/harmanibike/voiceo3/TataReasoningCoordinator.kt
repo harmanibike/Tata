@@ -13,12 +13,14 @@ package com.harmanibike.voiceo3
 internal class TataReasoningCoordinator(
     private val logic: LogicContextEngine = LogicContextEngine(),
     private val calculator: LocalReasoningEngine = LocalReasoningEngine(),
+    private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine()
 ) {
     enum class Kind {
         LOGIC,
         CALCULATION,
+        MATH_EXPLANATION,
         STORY_PROBLEM,
         COMPOSITION
     }
@@ -31,6 +33,9 @@ internal class TataReasoningCoordinator(
     fun solveDeterministic(rawText: String): Result? {
         logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.LOGIC, it)
+        }
+        mathExplainer.explain(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return Result(Kind.MATH_EXPLANATION, it)
         }
         calculator.calculate(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.CALCULATION, it)

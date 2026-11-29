@@ -61,7 +61,7 @@ internal class MathExplanationEngine {
                 append("Soal: $expression\n")
                 append("Aturan: kerjakan tanda kurung terlebih dahulu, kemudian pangkat, perkalian/pembagian, lalu penjumlahan/pengurangan. Operasi dengan tingkat prioritas sama dikerjakan dari kiri ke kanan.\n")
                 append("Langkah penyelesaian:\n")
-                steps.forEachIndexed { index, step -> append("\${index + 1}. $step\n") }
+                steps.forEachIndexed { index, step -> append("${index + 1}. $step\n") }
                 val repeated = Regex("^\\s*(\\d+)\\s*[x×*]\\s*(\\d+)\\s*$").matchEntire(rawExpression)
                 if (repeated != null) {
                     val multiplicand = repeated.groupValues[1].toIntOrNull()
@@ -70,10 +70,10 @@ internal class MathExplanationEngine {
                         append("Makna perkalian: $multiplicand × $count berarti angka $multiplicand dijumlahkan sebanyak $count kali.\n")
                         append("Penjumlahan berulang: ")
                         append(List(count) { multiplicand.toString() }.joinToString(" + "))
-                        append(" = \${format(result)}.\n")
+                        append(" = ${format(result)}.\n")
                     }
                 }
-                append("Kesimpulan: hasil akhirnya adalah \${format(result)}.")
+                append("Kesimpulan: hasil akhirnya adalah ${format(result)}.")
             }
         }.getOrNull()
     }

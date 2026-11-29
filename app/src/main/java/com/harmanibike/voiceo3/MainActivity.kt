@@ -1336,12 +1336,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             sentences.size <= 3 -> sentences.joinToString(" ")
             else -> sentences.take(3).joinToString(" ")
         }.let { if (it.length > 1100) it.take(1097).trimEnd() + "..." else it }
-        val result = "Ringkasan awal dari teks yang Anda tempel (diproses lokal, bukan verifikasi fakta):\n$summary\n\nCatatan: Tata belum memeriksa kebenaran sumber atau membandingkan sumber lain. Teks dan ringkasan ini tidak disimpan ke database."
+        val safeSummary = TataSafetyFilter.protectOutput(summary)
+        val result = "Ringkasan awal dari teks yang Anda tempel (diproses lokal, bukan verifikasi fakta):\n$safeSummary\n\nCatatan: Tata belum memeriksa kebenaran sumber atau membandingkan sumber lain. Teks dan ringkasan ini tidak disimpan ke database."
         appendLog("Anda", "Memberikan teks hasil pencarian untuk diringkas.", persist = false)
         appendLog("Tata AI", result, persist = false)
         AlertDialog.Builder(this)
             .setTitle("Ringkasan sementara")
-            .setMessage("Pertanyaan: $question\n\n$summary\n\nCatatan: ini ringkasan awal berdasarkan bagian teks yang ditempel, bukan verifikasi fakta. Belum disimpan ke database.")
+            .setMessage("Pertanyaan: $safeQuestion\n\n$safeSummary\n\nCatatan: ini ringkasan awal berdasarkan bagian teks yang ditempel, bukan verifikasi fakta. Belum disimpan ke database.")
             .setPositiveButton("Mengerti", null)
             .setNeutralButton("Tanya isi teks") { _, _ -> showTemporaryFollowUpInput() }
             .setNegativeButton("Ajari Tata") { _, _ ->
@@ -1412,12 +1413,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val answer = if (ranked.isEmpty()) {
             "Saya belum menemukan kalimat yang cocok. Coba gunakan kata yang memang muncul di teks tempelan."
         } else ranked.joinToString("\n\n") { it.first }
-        val response = "$answer\n\nCatatan: ini pencarian kalimat berdasarkan kecocokan kata, bukan penalaran AI generatif atau verifikasi fakta. Teks dan pertanyaan ini hanya sementara, tidak disimpan ke database."
-        appendLog("Anda", question, persist = false)
+        val safeAnswer = TataSafetyFilter.protectOutput(answer)
+        val response = TataSafetyFilter.protectOutput("$safeAnswer\n\nCatatan: ini pencarian kalimat berdasarkan kecocokan kata, bukan penalaran AI generatif atau verifikasi fakta. Teks dan pertanyaan ini hanya sementara, tidak disimpan ke database.")
+        appendLog("Anda", safeQuestion, persist = false)
         appendLog("Tata AI", response, persist = false)
         AlertDialog.Builder(this).setTitle("Jawaban dari teks tempelan").setMessage(response)
             .setPositiveButton("Tutup", null).show()
-        speakAssistant(answer)
+        speakAssistant(safeAnswer)
     }
 
     private fun buildIdentityDescription(): String {

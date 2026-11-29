@@ -17,6 +17,10 @@ class TataSafetyFilterTest {
         assertTrue(!safe.contains("081234567890"))
         assertTrue(!safe.contains("1234567890123456"))
         assertTrue(!safe.contains("1234."))
+
+        val casualSecrets = TataSafetyFilter.redactPrivateData("PIN saya 4321 dan OTP 998877")
+        assertTrue(!casualSecrets.contains("4321"))
+        assertTrue(!casualSecrets.contains("998877"))
     }
 
     @Test

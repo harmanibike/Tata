@@ -1070,7 +1070,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (TataIdentity.isIdentityQuestion(normalized)) {
             appendLog("Anda", safeSpoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
-            val identity = TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded)
+            val identity = TataSafetyFilter.protectOutput(TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded))
             appendLog("Tata AI", identity)
             speakAssistant(identity)
             return
@@ -1099,7 +1099,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 // Unknown questions and the research prompt remain visible only in this session.
                 // They are deliberately excluded from both knowledge and chat-history storage.
                 appendLog("Anda", safeSpoken, persist = false)
-                val question = answer.removePrefix(CommandRouter.UNKNOWN_QUERY_PREFIX).trim().ifBlank { spoken }
+                val question = answer.removePrefix(CommandRouter.UNKNOWN_QUERY_PREFIX).trim().ifBlank { safeSpoken }
                 showResearchOptions(question)
             } else {
                 appendLog("Anda", safeSpoken)

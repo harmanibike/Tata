@@ -76,6 +76,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val googleItems = runCatching { readFeed(googleUrl, "Google News") }
                 .getOrDefault(emptyList())
+                .sortedByDescending { it.publishedAt }
+                .take(10)
                 .map { normalizeGoogleNewsItem(it) }
             val candidates = (customItems + googleItems)
                 .distinctBy { newsDeduplicationKey(it) }
@@ -186,14 +188,19 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         if (feeds.isEmpty()) {
             return@withContext "Belum ada sumber berita aktif di database Tata. Aktifkan sumber berita terlebih dahulu."
         }
-        val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+        val jakartaZone = TimeZone.getTimeZone("Asia/Jakarta")
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+            timeZone = jakartaZone
+        }.format(Date())
         val allNews = mutableListOf<NewsItem>()
         val errors = mutableListOf<String>()
 
         feeds.forEach { (source, feedUrl) ->
             try {
                 allNews += readFeed(feedUrl, feedDisplayName(source, feedUrl)).filter { item ->
-                    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(item.publishedAt) == today
+                    SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply {
+                        timeZone = jakartaZone
+                    }.format(item.publishedAt) == today
                 }
             } catch (error: Exception) {
                 errors += source
@@ -212,7 +219,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
         }
 
-        val timeFormat = SimpleDateFormat("HH:mm", Locale("id", "ID"))
+        val timeFormat = SimpleDateFormat("HH:mm", Locale("id", "ID")).apply {
+            timeZone = jakartaZone
+        }
         buildString {
             append("Berita hari ini, ")
             append(SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("id", "ID")).format(Date()))
@@ -306,6 +315,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         items: List<NewsItem>,
         timeFormat: SimpleDateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
     ): String = buildString {
+        timeFormat.timeZone = TimeZone.getTimeZone("Asia/Jakarta")
         var number = 1
         items.groupBy { it.source }.forEach { (source, articles) ->
             append("【").append(source).append("】\n")

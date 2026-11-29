@@ -250,10 +250,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\n")
             }
             if (numericStatements.isNotEmpty()) {
-                append("Data angka/tanggal yang tercantum (kutipan konteks, belum diverifikasi):\\n")
-                numericStatements.forEach { append("- ").append(it).append("\\n") }
+                append("Data angka/tanggal yang tercantum (kutipan konteks, belum diverifikasi):\n")
+                numericStatements.forEach { append("- ").append(it).append("\n") }
             } else {
-                append("Belum ditemukan pernyataan angka/tanggal dengan satuan atau konteks yang dikenali.\\n")
+                append("Belum ditemukan pernyataan angka/tanggal dengan satuan atau konteks yang dikenali.\n")
             }
             append("Cakupan sumber: ")
             append(items.map { ResearchEvidenceAnalyzer.sourceLabel(it.url) }.distinct().joinToString("; "))

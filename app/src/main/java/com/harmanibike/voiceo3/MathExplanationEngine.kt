@@ -16,12 +16,16 @@ internal class MathExplanationEngine {
         ).containsMatchIn(normalizedText)
         if (!requestsExplanation) return null
 
-        val expression = normalizedText
+        val rawExpression = normalizedText
             .replace(Regex("^(?:tolong\\s+)?(?:jelaskan|terangkan|uraikan)(?:\\s+(?:cara|langkah|proses)\\s+(?:penyelesaian|perhitungannya?))?\\s*[:：]?\\s*"), "")
             .replace(Regex("^(?:bagaimana\\s+)?cara\\s+(?:menyelesaikan|menghitung)\\s*"), "")
             .trim().removeSuffix("=").trim()
-        if (expression.length !in 3..120 || !expression.any { it in "+-*/^" }) return null
-        if (!expression.matches(Regex("[0-9.,+*/^()\\s-]+"))) return null
+        if (rawExpression.length !in 3..120 || !rawExpression.any { it in "+-*/^×x" }) return null
+        if (!rawExpression.matches(Regex("[0-9.,+*/^()\\s×x-]+"))) return null
+        // x and × are multiplication signs only between numeric/grouped operands.
+        val expression = Regex("(?<=[0-9)])\\s*[x×]\\s*(?=[0-9(])")
+            .replace(rawExpression) { "*" }
+        if (Regex("[x×]").containsMatchIn(expression)) return null
 
         return runCatching {
             val rpn = toRpn(expression.replace(',', '.'))
@@ -57,8 +61,19 @@ internal class MathExplanationEngine {
                 append("Soal: $expression\n")
                 append("Aturan: kerjakan tanda kurung terlebih dahulu, kemudian pangkat, perkalian/pembagian, lalu penjumlahan/pengurangan. Operasi dengan tingkat prioritas sama dikerjakan dari kiri ke kanan.\n")
                 append("Langkah penyelesaian:\n")
-                steps.forEachIndexed { index, step -> append("${index + 1}. $step\n") }
-                append("Kesimpulan: hasil akhirnya adalah ${format(result)}.")
+                steps.forEachIndexed { index, step -> append("\${index + 1}. $step\n") }
+                val repeated = Regex("^\\s*(\\d+)\\s*[x×*]\\s*(\\d+)\\s*$").matchEntire(rawExpression)
+                if (repeated != null) {
+                    val multiplicand = repeated.groupValues[1].toIntOrNull()
+                    val count = repeated.groupValues[2].toIntOrNull()
+                    if (multiplicand != null && count != null && count in 1..20) {
+                        append("Makna perkalian: $multiplicand × $count berarti angka $multiplicand dijumlahkan sebanyak $count kali.\n")
+                        append("Penjumlahan berulang: ")
+                        append(List(count) { multiplicand.toString() }.joinToString(" + "))
+                        append(" = \${format(result)}.\n")
+                    }
+                }
+                append("Kesimpulan: hasil akhirnya adalah \${format(result)}.")
             }
         }.getOrNull()
     }

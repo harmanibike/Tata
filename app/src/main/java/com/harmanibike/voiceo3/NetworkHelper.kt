@@ -168,12 +168,22 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val rssFallbackResults = rssFallbackAttempt.getOrDefault(emptyList())
 
-            val providerFailures = listOf(
-                "DuckDuckGo" to duckAttempt.exceptionOrNull(),
-                "Bing" to bingAttempt.exceptionOrNull(),
-                "Google" to googleAttempt.exceptionOrNull(),
-                "Google News RSS" to rssFallbackAttempt.exceptionOrNull()
-            ).mapNotNull { (provider, error) -> error?.let { provider + ": " + describeSearchFailure(it) } }
+            // Report transport errors separately from successful requests whose HTML
+            // no longer matches our parser. An empty parsed list is not proof of an outage.
+            fun providerStatus(name: String, attempt: Result<*>, count: Int): String {
+                val error = attempt.exceptionOrNull()
+                return when {
+                    error != null -> "$name: ${describeSearchFailure(error)}"
+                    count == 0 -> "$name: respons diterima, tetapi hasil tidak terbaca atau kosong"
+                    else -> "$name: $count hasil terbaca"
+                }
+            }
+            val providerDiagnostics = listOf(
+                providerStatus("DuckDuckGo", duckAttempt, duckResults.size),
+                providerStatus("Bing", bingAttempt, bingResults.size),
+                providerStatus("Google", googleAttempt, googleResults.size),
+                providerStatus("Google News RSS", rssFallbackAttempt, rssFallbackResults.size)
+            )
 
             val providerCount = listOf(duckResults, bingResults, googleResults, rssFallbackResults).count { it.isNotEmpty() }
             val results = (duckResults + bingResults + googleResults + rssFallbackResults)
@@ -189,12 +199,13 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     .thenByDescending { it.snippet.length })
                 .take(resultLimit)
             if (providerCount == 0) {
-                val details = providerFailures.take(4).joinToString("; ")
                 return@withContext buildString {
-                    append("Pencarian Tata gagal pada semua jalur. ")
-                    if (details.isNotBlank()) append("Pemeriksaan: ").append(details).append(". ")
-                    append("Koneksi HP terdeteksi, tetapi akses mesin pencari dari aplikasi belum berhasil. Coba lagi nanti.")
-                }.take(900)
+                    append("Belum ada hasil pencarian yang berhasil dibaca Tata. ")
+                    append("Pemeriksaan jalur: ")
+                    append(providerDiagnostics.joinToString("; "))
+                    append(". Koneksi internet HP terdeteksi, tetapi itu belum memastikan mesin pencari dapat diakses. ")
+                    append("Verifikasi SSL tetap aktif; coba lagi atau ganti jaringan jika masalah berlanjut.")
+                }.take(1100)
             }
 
             if (results.isEmpty()) {

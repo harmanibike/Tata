@@ -47,6 +47,11 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan valid secara bentuk: semua ${syllogism.groupValues[1]} termasuk ${syllogism.groupValues[2]}; ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[1]}; maka ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[2]}. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
         }
 
+        // Same syllogism shape, but terms do not connect: explain the missing link.
+        if (syllogism != null) {
+            return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
+        }
+
         // Multi-step categorical chain:
         // all A are B; all B are C; X is A; therefore X is C.
         val chainParts = premise.split(",").map { it.trim() }
@@ -78,6 +83,20 @@ internal class TataLogicReasoningEngine {
                 } else {
                     "Kesimpulan belum terbukti dari premis yang diberikan. Tata tidak menemukan jalur hubungan kategori dari ${individual.second} menuju ${target}. Diperlukan premis tambahan atau kesimpulan yang diperbaiki."
                 }
+            }
+        }
+
+        // Flag a common hidden assumption in observation-to-conclusion arguments.
+        val observationInference = Regex("^(.+?), (?:berarti|jadi|maka|pasti|tentu) (.+)$").matchEntire(premise)
+        if (explicit && observationInference != null) {
+            val observation = observationInference.groupValues[1]
+            val conclusion = observationInference.groupValues[2]
+            val umbrellaExample = Regex("\\b(payung|jas hujan)\\b").containsMatchIn(observation) &&
+                Regex("\\b(hujan|sedang hujan)\\b").containsMatchIn(conclusion)
+            return if (umbrellaExample) {
+                "Ada asumsi tersembunyi: orang memakai payung atau jas hujan hanya ketika hujan. Kesimpulan itu belum pasti, karena payung dapat dipakai untuk melindungi diri dari matahari atau alasan lain. Perlu informasi tambahan tentang kondisi cuaca."
+            } else {
+                "Kesimpulan belum dapat dipastikan hanya dari pengamatan tersebut. Ada kemungkinan asumsi tersembunyi yang menghubungkan pengamatan '$observation' dengan kesimpulan '$conclusion'. Tata memerlukan premis penghubung atau bukti tambahan."
             }
         }
 

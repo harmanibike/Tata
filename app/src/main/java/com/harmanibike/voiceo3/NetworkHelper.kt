@@ -124,7 +124,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 if (title.isBlank() || !resolved.startsWith("https://") ||
                     !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                 else WebResult(title, resolved, snippet)
-            }.distinctBy { it.url }.take(resultLimit)
+            }.distinctBy { it.url }
+                .sortedByDescending { ResearchEvidenceAnalyzer.authorityScore(it.url) }
+                .take(resultLimit)
 
             if (results.isEmpty()) {
                 return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
@@ -140,6 +142,14 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     .append(" (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
                 append("Tata membaca hingga tiga halaman relevan dan membandingkan cakupan sumber.\n\n")
                 append(buildCrossSourceAnalysis(usable)).append("\n\n")
+                if (ResearchIntent.isHealthQuestion(cleanQuery)) {
+                    val authorityCount = usable.count { ResearchEvidenceAnalyzer.authorityScore(it.url) >= 2 }
+                    if (authorityCount < 2) {
+                        append("Peringatan kesehatan: Tata belum menemukan sedikitnya dua sumber pemerintah/otoritas kesehatan yang dapat dikenali. Jangan jadikan hasil ini dasar diagnosis atau keputusan obat; konfirmasikan kepada tenaga kesehatan.\\n\\n")
+                    } else {
+                        append("Catatan kesehatan: sumber pemerintah/otoritas yang dikenali diprioritaskan, tetapi isi tetap perlu diperiksa dan jawaban ini bukan diagnosis atau resep.\\n\\n")
+                    }
+                }
                 append("Rujukan yang diperiksa:\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->

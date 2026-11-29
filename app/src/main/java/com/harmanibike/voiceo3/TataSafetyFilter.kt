@@ -23,28 +23,18 @@ object TataSafetyFilter {
         var safe = text
         safe = email.replace(safe, "[EMAIL DISAMARKAN]")
         safe = phone.replace(safe) { match ->
-            val digits = match.value.filter(Char::isDigit)
+            val digits = match.value.filter { it.isDigit() }
             if (digits.length >= 8) digits.take(2) + "******" + digits.takeLast(2)
             else "[NOMOR DISAMARKAN]"
         }
         safe = nik.replace(safe, "[NIK DISAMARKAN]")
-        safe = longSecret.replace(safe) { match ->
-            val prefix = match.value.substringBefore(Regex("(?i)(adalah|:|=)"))
-            "$prefix: [RAHASIA DISAMARKAN]"
-        }
-        safe = address.replace(safe) { match ->
-            match.value.substringBefore(Regex("(?i)(adalah|:)")) + ": [ALAMAT DISAMARKAN]"
-        }
+        safe = longSecret.replace(safe, "[RAHASIA DISAMARKAN]")
+        safe = address.replace(safe, "[ALAMAT DISAMARKAN]")
         return safe
     }
 
     fun refusalFor(text: String): String? {
         val normalized = text.lowercase()
-        val educationalContext = listOf(
-            "edukasi", "pendidikan", "sejarah", "berita", "pencegahan",
-            "kesehatan", "hukum", "pertolongan", "keselamatan", "analisis"
-        ).any(normalized::contains)
-        if (educationalContext) return null
         return if (unsafeRequests.any(normalized::contains)) {
             "Maaf, saya tidak dapat membantu membuat konten seksual eksplisit atau memberi petunjuk untuk melakukan kekerasan. Saya tetap bisa membantu dengan informasi edukatif, pencegahan, keselamatan, atau bantuan yang tidak membahayakan."
         } else null

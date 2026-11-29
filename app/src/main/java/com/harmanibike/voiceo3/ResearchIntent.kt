@@ -1,6 +1,6 @@
 package com.harmanibike.voiceo3
 
-/** Detects deliberate user requests to search the public web. */
+/** Parses explicit user intent for public web research. */
 object ResearchIntent {
     private val prefix = Regex(
         "(?i)^\\s*(?:tolong\\s+)?(?:cari(?:kan)?|telusuri|search)\\s+" +
@@ -11,19 +11,36 @@ object ResearchIntent {
     private val requestedCount = Regex(
         "(?i)^\\s*(?:tolong\\s+)?(?:cari(?:kan)?|telusuri|search)\\s+(\\d+)\\s+"
     )
+    private val datePhrases = listOf(
+        Regex("(?i)\\b(?:dalam\\s+)?24\\s+jam\\s+terakhir\\b") to 1,
+        Regex("(?i)\\b(?:dalam\\s+)?7\\s+hari\\s+terakhir\\b") to 7,
+        Regex("(?i)\\b(?:dalam\\s+)?30\\s+hari\\s+terakhir\\b") to 30,
+        Regex("(?i)\\bminggu\\s+ini\\b") to 7,
+        Regex("(?i)\\bbulan\\s+ini\\b") to 30,
+        Regex("(?i)\\bhari\\s+ini\\b") to 1
+    )
 
     fun isExplicitWebSearch(rawText: String): Boolean = prefix.containsMatchIn(rawText)
+
+    fun isNewsSearch(rawText: String): Boolean =
+        Regex("(?i)\\b(?:berita|kabar|headline)\\b").containsMatchIn(rawText)
 
     fun resultLimit(rawText: String, default: Int = 5): Int {
         val requested = requestedCount.find(rawText)?.groupValues?.getOrNull(1)?.toIntOrNull()
         return (requested ?: default).coerceIn(1, 10)
     }
 
-    fun cleanQuery(rawText: String): String =
-        rawText.replaceFirst(prefix, "").trim().ifBlank { rawText.trim() }
+    fun dateWindowDays(rawText: String): Int? =
+        datePhrases.firstOrNull { (pattern, _) -> pattern.containsMatchIn(rawText) }?.second
+
+    fun cleanQuery(rawText: String): String {
+        var query = rawText.replaceFirst(prefix, "").trim()
+        datePhrases.forEach { (pattern, _) -> query = query.replace(pattern, " ") }
+        return query.replace(Regex("\\s+"), " ").trim().ifBlank { rawText.trim() }
+    }
 }
 
-/** Conservative topic check so unrelated headlines are not presented as requested news. */
+/** Conservative topic relevance scoring shared by news and general web results. */
 internal object NewsTopicMatcher {
     private val ignoredTerms = setOf(
         "cari", "carikan", "berita", "kabar", "terbaru", "terkini",
@@ -32,10 +49,13 @@ internal object NewsTopicMatcher {
     )
 
     fun matches(query: String, title: String, description: String): Boolean {
-        val terms = tokens(query).filterNot { it in ignoredTerms }
+        val terms = tokens(query).filterNot { it in ignoredTerms }.distinct()
         if (terms.isEmpty()) return true
         val haystack = tokens("$title $description").toSet()
-        return terms.any { it in haystack }
+        val matched = terms.count { it in haystack }
+        // For multi-word queries, accept one strong matching term; single-term
+        // queries must match exactly as a token to avoid unrelated results.
+        return matched >= if (terms.size == 1) 1 else 1
     }
 
     private fun tokens(value: String): List<String> =

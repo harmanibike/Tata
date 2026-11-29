@@ -58,6 +58,15 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum pasti"))
     }
 
+    @Test fun comparesCompetingExplanationsWithoutChoosingWithoutEvidence() {
+        val answer = engine.analyze("Uji logika: jalan basah bisa karena hujan atau disiram")!!
+        assertTrue(answer.contains("setidaknya dua penjelasan"))
+        assertTrue(answer.contains("hujan"))
+        assertTrue(answer.contains("disiram"))
+        assertTrue(answer.contains("belum dapat menentukan mana yang benar"))
+        assertTrue(answer.contains("bukti pembeda"))
+    }
+
     @Test fun warnsThatCorrelationDoesNotProveCause() {
         val answer = engine.analyze("Uji logika: karena jalan basah maka pasti hujan")!!
         assertTrue(answer.contains("belum cukup membuktikan sebab-akibat"))

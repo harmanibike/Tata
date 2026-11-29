@@ -501,7 +501,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val dialog = AlertDialog.Builder(this).setTitle(if (editingRecord == null) "Koreksi jawaban Tata" else "Edit catatan pembelajaran")
             .setMessage(explanation)
-            .setView(form).setPositiveButton("Simpan lokal", null).setNegativeButton("Batal", null).create()        dialog.setOnShowListener {
+            .setView(form).setPositiveButton("Simpan lokal", null).setNegativeButton("Batal", null).create()
+        dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val q = question.text.toString().trim(); val a = correction.text.toString().trim()
                 if (q.isBlank() || a.isBlank()) { Toast.makeText(this, "Konteks dan koreksi wajib diisi.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
@@ -1000,7 +1001,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!recognizerReady) {
             Toast.makeText(this, "Pengenal suara belum tersedia di perangkat.", Toast.LENGTH_LONG).show()
             return
-        }        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestAudioPermission()
             return
         }

@@ -22,7 +22,7 @@ class CommandRouter(
     private val offlineConversation = OfflineConversationEngine()
     private val reasoningCoordinator = TataReasoningCoordinator()
 
-    suspend fun handle(rawCommand: String): String = withContext(Dispatchers.Main) {
+    suspend fun handle(\n        rawCommand: String,\n        contextualQuery: String = rawCommand,\n        contextualPrompt: String = rawCommand\n    ): String = withContext(Dispatchers.Main) {
         val command = rawCommand.lowercase(Locale("id", "ID")).trim()
         when {
             command.contains("hapus semua pengetahuan") ||
@@ -87,8 +87,8 @@ class CommandRouter(
                 val deterministicReasoning = reasoningCoordinator.solveDeterministic(rawCommand)
                 if (deterministicReasoning != null) deterministicReasoning.answer
                 else {
-                    val relevantKnowledge = knowledgeStore.searchRelevant(rawCommand, 3)
-                    val localAnswer = KnowledgeAnswerComposer.compose(rawCommand, relevantKnowledge)
+                    val relevantKnowledge = knowledgeStore.searchRelevant(contextualQuery, 3)
+                    val localAnswer = KnowledgeAnswerComposer.compose(contextualQuery, relevantKnowledge)
                     if (localAnswer != null) localAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
@@ -98,7 +98,7 @@ class CommandRouter(
                         if (conversationalAnswer != null) conversationalAnswer
                         else {
                             val modelAnswer = withContext(Dispatchers.IO) {
-                                localLlmEngine.generate(rawCommand)
+                                localLlmEngine.generate(contextualPrompt)
                             }?.takeIf { it.isNotBlank() }
                             if (modelAnswer != null) modelAnswer
                             else {

@@ -101,6 +101,7 @@ class CommandRouter(
                     } else null
                     val autoResearch = if (
                         localAnswer == null && builtInAnswer == null && healthAnswer == null &&
+                        !ResearchIntent.isNewsSearch(rawCommand) &&
                         ResearchIntent.isFactualQuestion(contextualQuery) &&
                         networkHelper.hasInternetConnection()
                     ) {

@@ -1061,7 +1061,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (TataIdentity.isIdentityQuestion(normalized)) {
             appendLog("Anda", spoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
-            val identity = TataIdentity.answer(normalized, versionName)
+            val identity = TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded)
             appendLog("Tata AI", identity)
             speakAssistant(identity)
             return

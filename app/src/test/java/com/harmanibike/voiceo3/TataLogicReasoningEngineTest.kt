@@ -67,6 +67,15 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum dapat dipastikan"))
     }
 
+    @Test fun comparesHypothesesUsingExplicitlyDescribedEvidenceWithoutClaimingVerification() {
+        val answer = engine.analyze("Uji logika: jalan basah, bukti saluran irigasi bocor lebih mendukung disiram daripada hujan")!!
+        assertTrue(answer.contains("Perbandingan bukti:"))
+        assertTrue(answer.contains("saluran irigasi bocor"))
+        assertTrue(answer.contains("lebih didukung: disiram"))
+        assertTrue(answer.contains("belum memverifikasi"))
+        assertTrue(answer.contains("hipotesis pembanding"))
+    }
+
     @Test fun comparesCompetingExplanationsWithoutChoosingWithoutEvidence() {
         val answer = engine.analyze("Uji logika: jalan basah bisa karena hujan atau disiram")!!
         assertTrue(answer.contains("setidaknya dua penjelasan"))

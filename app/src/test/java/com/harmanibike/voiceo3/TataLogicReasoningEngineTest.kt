@@ -126,6 +126,24 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum memverifikasi"))
     }
 
+    @Test fun flagsAppealToPopularity() {
+        val answer = engine.analyze("Uji logika: semua orang percaya bahwa ramuan itu manjur, berarti pasti benar")!!
+        assertTrue(answer.contains("ikut mayoritas"))
+        assertTrue(answer.contains("bukti langsung"))
+    }
+
+    @Test fun flagsAppealToAuthorityWithoutDismissingExpertise() {
+        val answer = engine.analyze("Uji logika: artis itu mengatakan produk ini terbaik, jadi pasti terbukti")!!
+        assertTrue(answer.contains("banding kepada otoritas"))
+        assertTrue(answer.contains("ahli pada bidang yang tepat"))
+    }
+
+    @Test fun flagsReversedBurdenOfProof() {
+        val answer = engine.analyze("Uji logika: kalau kamu tidak bisa membuktikan bahwa makhluk itu tidak ada, berarti pasti benar")!!
+        assertTrue(answer.contains("pembalikan beban pembuktian"))
+        assertTrue(answer.contains("belum terbukti"))
+    }
+
     @Test fun leavesUnrecognizedQuestionsToOtherEngines() {
         assertNull(engine.analyze("Siapa presiden Indonesia?"))
     }

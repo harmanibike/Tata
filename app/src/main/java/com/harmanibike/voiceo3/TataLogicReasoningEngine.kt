@@ -202,11 +202,16 @@ internal class TataLogicReasoningEngine {
             val conclusion = observationInference.groupValues[2]
             val umbrellaExample = Regex("\\b(payung|jas hujan)\\b").containsMatchIn(observation) &&
                 Regex("\\b(hujan|sedang hujan)\\b").containsMatchIn(conclusion)
-            return if (umbrellaExample) {
-                "Ada asumsi tersembunyi: orang memakai payung atau jas hujan hanya ketika hujan. Kesimpulan itu belum pasti, karena payung dapat dipakai untuk melindungi diri dari matahari atau alasan lain. Perlu informasi tambahan tentang kondisi cuaca."
+            val hiddenAssumption = if (umbrellaExample) {
+                "orang memakai payung atau jas hujan hanya ketika hujan; padahal payung juga dapat dipakai untuk melindungi diri dari matahari atau alasan lain"
             } else {
-                "Kesimpulan belum dapat dipastikan hanya dari pengamatan tersebut. Ada kemungkinan asumsi tersembunyi yang menghubungkan pengamatan '$observation' dengan kesimpulan '$conclusion'. Tata memerlukan premis penghubung atau bukti tambahan."
+                "pengamatan '$observation' hanya dapat terjadi jika kesimpulan '$conclusion' benar; hubungan itu belum dibuktikan"
             }
+            return "Penguraian argumen:\\n" +
+                "Premis/pengamatan: $observation.\\n" +
+                "Asumsi tersembunyi: $hiddenAssumption.\\n" +
+                "Bukti tersedia: kalimat belum memberikan bukti pembeda atau premis penghubung yang cukup.\\n" +
+                "Kesimpulan sementara: '$conclusion' belum dapat dipastikan dari pengamatan saja. Periksa kemungkinan penjelasan lain atau tambahkan bukti yang relevan."
         }
 
         val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)

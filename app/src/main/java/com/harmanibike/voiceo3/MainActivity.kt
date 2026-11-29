@@ -1309,8 +1309,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
     }
 
+    /**
+     * Removes navigation-only material from spoken output while leaving the original
+     * message untouched in chat, so article links remain visible and tappable.
+     */
+    private fun prepareSpeechText(message: String): String {
+        val withoutLinkLines = message.lineSequence()
+            .filterNot { line ->
+                val normalized = line.trim().lowercase(Locale.ROOT)
+                normalized.startsWith("tautan:") ||
+                    normalized.startsWith("sumber:") ||
+                    normalized.matches(Regex("https?://\\\\S+", RegexOption.IGNORE_CASE))
+            }
+            .joinToString("\\n")
+        return withoutLinkLines
+            .replace(Regex("https?://[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("www\\\\.[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("[ \\t]{2,}"), " ")
+            .replace(Regex("\\\\n{3,}"), "\\n\\n")
+            .trim()
+    }
+
     private fun speakAssistant(message: String) {
-        val safeMessage = TataSafetyFilter.protectOutput(message)
+        val safeMessage = prepareSpeechText(TataSafetyFilter.protectOutput(message))
         if (isVoiceMuted || !ttsReady) {
             assistantSpeaking = false
             if (conversationModeActive) conversationHandler.postDelayed({

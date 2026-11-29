@@ -81,6 +81,7 @@ class TataLogicReasoningEngineTest {
     @Test fun rejectsDenyingTheAntecedent() {
         val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, tidak hujan, maka jalan tidak basah")!!
         assertTrue(answer.contains("tidak valid (menyangkal syarat)"))
+        assertTrue(answer.contains("belum membuktikan"))
     }
 
     @Test fun validatesModusTollens() {

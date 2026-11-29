@@ -372,13 +372,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }, prominent = true)
 
         addSection("Ruang kerja")
-        addItem("Mode suara", "🎙") { toggleConversationMode() }
-        addItem("Privasi dan data", "🔒") { showDataPrivacySettings() }
+        addItem("Mode suara", "🎙", { toggleConversationMode() })
+        addItem("Privasi dan data", "🔒", { showDataPrivacySettings() })
 
         addSection("Alat Tata")
-        addItem("Pengetahuan", "📚") { showKnowledgeManager() }
-        addItem("Learning Lab", "✧") { showLearningLab() }
-        addItem("Model AI lokal", "◇") { showLocalModelsManager() }
+        addItem("Pengetahuan", "📚", { showKnowledgeManager() })
+        addItem("Learning Lab", "✧", { showLearningLab() })
+        addItem("Model AI lokal", "◇", { showLocalModelsManager() })
 
         scroll.addView(menuContent)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))

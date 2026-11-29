@@ -21,6 +21,36 @@ internal class TataLogicReasoningEngine {
         val hypothetical = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b").containsMatchIn(premise)
         val fiction = Regex("\\b(dalam cerita|di dunia cerita|cerita fiksi|fiksi|fantasi|dongeng|khayalan|sihir|tokoh rekaan)\\b").containsMatchIn(premise)
 
+
+
+        // Detect common informal fallacies without claiming to verify the underlying facts.
+        val sampleToUniversal = Regex(
+            "^(?:saya pernah melihat|saya melihat|saya kenal|saya bertemu|satu orang|seorang) (.+?),? (?:jadi|berarti|maka) (?:semua|seluruh|setiap) (.+)$"
+        ).matchEntire(premise)
+        if (sampleToUniversal != null) {
+            return "Kemungkinan sesat pikir generalisasi tergesa-gesa: contoh yang terbatas ('${sampleToUniversal.groupValues[1]}') belum cukup untuk menyimpulkan sesuatu tentang seluruh kelompok ('${sampleToUniversal.groupValues[2]}'). Perlu sampel yang lebih banyak, beragam, dan representatif."
+        }
+
+        val stereotype = Regex(
+            "^(?:karena )?(.+?) (?:berasal dari|termasuk|adalah) (.+?),? (?:pasti|tentu|sudah pasti) (.+)$"
+        ).matchEntire(premise)
+        if (stereotype != null && Regex("\\b(buruk|jahat|malas|bodoh|curang|tidak jujur|berbahaya|tidak mampu)\\b")
+                .containsMatchIn(stereotype.groupValues[3])) {
+            return "Kemungkinan prasangka atau generalisasi berdasarkan kelompok: keanggotaan atau asal seseorang tidak cukup untuk membuktikan sifat/perilaku pribadinya. Nilai klaim berdasarkan tindakan dan bukti individual yang relevan, bukan label kelompok."
+        }
+
+        val falseDilemma = Regex(
+            "^(?:hanya ada dua pilihan|cuma ada dua pilihan|pilih salah satu):? (.+?) atau (.+)$"
+        ).matchEntire(premise)
+        val forcedBinary = Regex(
+            "^(?:kalau|jika) (?:tidak )?(.+?) (?:maka|berarti) (?:harus )?(.+)$"
+        ).matchEntire(premise)
+        if (falseDilemma != null || (forcedBinary != null &&
+                Regex("\\b(berarti hanya|tidak ada pilihan lain|satu satunya pilihan)\\b").containsMatchIn(premise))) {
+            val options = falseDilemma?.let { "'${it.groupValues[1]}' atau '${it.groupValues[2]}'" } ?: "dua keadaan yang dipaksakan oleh kalimat"
+            return "Kemungkinan sesat pikir dikotomi palsu: argumen membatasi keadaan menjadi $options seolah-olah tidak ada alternatif lain. Periksa apakah pilihan tambahan, jalan tengah, atau kondisi lain mungkin ada."
+        }
+
         val contradiction = Regex("^(.+?) adalah (.+?) dan (.+?) bukan (.+?)$").matchEntire(premise)
         if (contradiction != null && contradiction.groupValues[1] == contradiction.groupValues[3] && contradiction.groupValues[2] == contradiction.groupValues[4]) {
             return "Ditemukan kontradiksi internal: subjek yang sama dinyatakan termasuk dan tidak termasuk kategori yang sama pada saat/konteks yang sama. Kedua klaim tidak dapat sekaligus benar dalam arti yang sama. Jika waktunya atau konteksnya berbeda, informasi itu perlu dijelaskan."

@@ -676,8 +676,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .map { it.value.trimEnd('.', ',', ')', ']') }
             .distinct()
             .take(10)
-            .joinToString("\n")
-        AlertDialog.Builder(this)
+            .joinToString(" ; ")
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Tinjau hasil riset Tata")
             .setMessage(
                 "Hasil pencarian ini masih berupa bahan riset sementara dan belum disimpan ke Learning Lab. " +
@@ -695,7 +695,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 )
             }
             .setNegativeButton("Jangan simpan", null)
-            .show()
+            .create()
+        dialog.setOnDismissListener { temporaryResearchText = null }
+        dialog.show()
     }
 
     private fun showLearningLab(filterStatus: String? = null) {

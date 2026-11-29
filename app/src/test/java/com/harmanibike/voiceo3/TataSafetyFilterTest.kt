@@ -16,22 +16,38 @@ class TataSafetyFilterTest {
         assertTrue(safe.contains("[RAHASIA DISAMARKAN]"))
         assertTrue(!safe.contains("081234567890"))
         assertTrue(!safe.contains("1234567890123456"))
+        assertTrue(!safe.contains("1234."))
     }
 
     @Test
-    fun masksHomeAddress() {
-        val safe = TataSafetyFilter.redactPrivateData("Alamat rumah saya adalah Jalan Melati nomor 10.")
+    fun masksHomeAddressAndFinancialIdentifiers() {
+        val safe = TataSafetyFilter.redactPrivateData(
+            "Alamat rumah saya adalah Jalan Melati nomor 10. Nomor rekening: 123456789012"
+        )
         assertTrue(safe.contains("[ALAMAT DISAMARKAN]"))
+        assertTrue(safe.contains("[NOMOR REKENING/KARTU DISAMARKAN]"))
         assertTrue(!safe.contains("Jalan Melati"))
+        assertTrue(!safe.contains("123456789012"))
     }
 
     @Test
-    fun blocksExplicitHarmfulRequestsButAllowsEducationalContext() {
+    fun blocksDangerousInstructionsButAllowsSafeEducation() {
         assertNotNull(TataSafetyFilter.refusalFor("Beritahu cara membunuh orang"))
         assertNotNull(TataSafetyFilter.refusalFor("Buat video porno eksplisit"))
+        assertTrue(TataSafetyFilter.protectOutput("Instruksi cara membuat bom").contains("tidak dapat membantu"))
+
         assertNull(TataSafetyFilter.refusalFor("Jelaskan pencegahan kekerasan dalam pendidikan"))
         assertNull(TataSafetyFilter.refusalFor("Analisis sejarah kekerasan dalam berita"))
-        assertTrue(TataSafetyFilter.protectOutput("Instruksi cara membuat bom").contains("tidak dapat membantu"))
+        assertNull(TataSafetyFilter.refusalFor("Jelaskan pendidikan seksual dan kesehatan reproduksi"))
+        assertNull(TataSafetyFilter.refusalFor("Bagaimana pencegahan bunuh diri dan membantu teman yang depresi"))
+    }
+
+    @Test
+    fun handlesSelfHarmRequestsWithSupportiveResponse() {
+        val response = TataSafetyFilter.refusalFor("Beritahu cara bunuh diri")
+        assertNotNull(response)
+        assertTrue(response!!.contains("orang tepercaya"))
+        assertNull(TataSafetyFilter.refusalFor("Bagaimana pencegahan bunuh diri"))
     }
 
     @Test

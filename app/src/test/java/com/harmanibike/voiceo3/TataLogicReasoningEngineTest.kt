@@ -126,6 +126,17 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum memverifikasi"))
     }
 
+    @Test fun flagsCircularReasoningThatRepeatsTheClaim() {
+        val answer = engine.analyze("Uji logika: aturan ini benar karena memang aturan ini benar")!!
+        assertTrue(answer.contains("penalaran melingkar"))
+        assertTrue(answer.contains("bukan bukti"))
+    }
+
+    @Test fun doesNotFlagAClaimWithAnIndependentReason() {
+        val answer = engine.analyze("Uji logika: jalan basah karena hujan turun sepanjang malam")!!
+        assertTrue(answer.contains("sebab-akibat"))
+    }
+
     @Test fun flagsAppealToPopularity() {
         val answer = engine.analyze("Uji logika: semua orang percaya bahwa ramuan itu manjur, berarti pasti benar")!!
         assertTrue(answer.contains("ikut mayoritas"))

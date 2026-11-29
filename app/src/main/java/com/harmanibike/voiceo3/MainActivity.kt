@@ -1982,7 +1982,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 line.startsWith("Tanggal:", ignoreCase = true) -> {
                     published = line.substringAfter(":").trim()
                 }
-                line.startsWith("Tautan:", ignoreCase = true) -> {
+                (line.startsWith("Tautan:", ignoreCase = true) || line.startsWith("Sumber:", ignoreCase = true)) -> {
                     url = line.substringAfter(":").trim()
                 }
                 title.isNotBlank() && line.isNotBlank() &&
@@ -2008,7 +2008,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val intro = if (firstArticleLine > 0) {
             originalMessage.lineSequence().take(firstArticleLine)
                 .filter { it.isNotBlank() && !it.trim().startsWith("【") }
-                .joinToString("\\n").trim()
+                .joinToString("\n").trim()
         } else "Berikut berita yang ditemukan."
 
         if (intro.isNotBlank()) {

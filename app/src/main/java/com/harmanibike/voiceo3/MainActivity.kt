@@ -813,9 +813,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             )
             .setPositiveButton("Samarkan dan lanjutkan") { _, _ ->
                 val sanitized = StringBuilder(raw)
+                var previousStart = Int.MAX_VALUE
                 findings.sortedByDescending { it.start }.forEach { finding ->
-                    if (finding.start >= 0 && finding.endExclusive <= sanitized.length) {
+                    // Findings may overlap (for example, a 16-digit value can resemble
+                    // both a NIK and a payment card). Replace each original range once.
+                    if (finding.start >= 0 &&
+                        finding.endExclusive <= previousStart &&
+                        finding.endExclusive <= sanitized.length
+                    ) {
                         sanitized.replace(finding.start, finding.endExclusive, "[DISAMARKAN]")
+                        previousStart = finding.start
                     }
                 }
                 onReady(sanitized.toString())

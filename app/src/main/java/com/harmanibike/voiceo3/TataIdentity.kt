@@ -61,6 +61,7 @@ object TataIdentity {
             "yang berarti kecerdasan buatan. Versi aplikasi yang terpasang saat ini $installedVersion."
 
         return when {
+            isCreationQuestion(text) -> creationAnswer(introduction)
             isCapabilityQuestion(text) -> {
                 val modelStatus = if (localModelActive) {
                     "Model bahasa lokal sedang aktif untuk membantu menyusun jawaban terbuka."
@@ -84,6 +85,30 @@ object TataIdentity {
                 "Benar, ini Tata AI. $introduction"
             else -> introduction
         }
+    }
+
+    private fun creationAnswer(introduction: String): String =
+        "$introduction Saya dikembangkan sebagai aplikasi Android menggunakan Kotlin. " +
+            "Rancangannya mengutamakan penggunaan offline, dengan mesin lokal untuk perhitungan matematika, " +
+            "penalaran logika, dan pengelolaan pengetahuan. Saat internet tersedia, Tata dapat mengambil " +
+            "informasi melalui sumber RSS yang dikonfigurasi. Tata dirancang tanpa bergantung pada API AI eksternal. " +
+            "Saya tidak akan mengarang nama pengembang, tanggal mulai, atau rincian proses yang belum tercatat di aplikasi."
+
+    private fun isCreationQuestion(text: String): Boolean {
+        val phrases = listOf(
+            "pembuatan tata", "pembuatan nya", "pembuat tata", "siapa yang membuat tata",
+            "siapa pembuat tata", "siapa pengembang tata", "siapa yang mengembangkan tata",
+            "bagaimana tata dibuat", "bagaimana cara membuat tata", "bagaimana proses pembuatan",
+            "tata dibuat dengan apa", "dibuat pakai apa", "dibangun dengan apa",
+            "menggunakan bahasa pemrograman apa", "bahasa pemrograman tata",
+            "teknologi apa yang digunakan", "apakah tata dibuat sendiri",
+            "apakah tata menggunakan api", "kapan tata dibuat", "sejak kapan tata dibuat",
+            "asal usul tata", "riwayat pengembangan tata"
+        )
+        val padded = " $text "
+        return phrases.any { padded.contains(" $it ") } ||
+            text.startsWith("bagaimana pembuatan") ||
+            text.startsWith("cara pembuatan tata")
     }
 
     private fun isCapabilityQuestion(text: String): Boolean {

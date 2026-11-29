@@ -87,6 +87,18 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
+        // Compare competing explanations without pretending the engine can choose
+        // a winner when the input does not provide discriminating evidence.
+        val competing = Regex(
+            "^(.+?) (?:bisa terjadi karena|bisa karena|mungkin karena|kemungkinan karena|dapat disebabkan oleh|bisa disebabkan oleh) (.+?) atau (.+)$"
+        ).matchEntire(premise)
+        if (competing != null) {
+            val observation = competing.groupValues[1]
+            val first = competing.groupValues[2]
+            val second = competing.groupValues[3]
+            return "Ada setidaknya dua penjelasan yang perlu dibandingkan untuk '$observation': (1) $first; (2) $second. Dari kalimat ini saja Tata belum dapat menentukan mana yang benar. Cari bukti pembeda yang relevan—misalnya catatan waktu, kondisi sekitar, pengamatan langsung, atau sumber independen—lalu periksa apakah bukti itu lebih sesuai dengan salah satu penjelasan. Kemungkinan lain juga masih dapat ada."
+        }
+
         // Flag a common hidden assumption in observation-to-conclusion arguments.
         val observationInference = Regex("^(.+?), (?:berarti|jadi|maka|pasti|tentu) (.+)$").matchEntire(premise)
         if (explicit && observationInference != null) {

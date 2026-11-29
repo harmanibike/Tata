@@ -138,7 +138,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             buildString {
                 append(if (newsSearch) "Hasil pencarian berita" else "Hasil pencarian web")
                     .append(" (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
-                append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\n\n")
+                append("Tata membaca hingga tiga halaman relevan dan membandingkan cakupan sumber.\n\n")
+                append(buildCrossSourceAnalysis(usable)).append("\n\n")
+                append("Rujukan yang diperiksa:\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->
                     val untrustedWarning = UntrustedContentGuard.displayWarning(item.title + "\n" + item.snippet + "\n" + item.content)
@@ -168,7 +170,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             "this", "that", "are", "was", "were", "have", "has"
         )
         val sourceTerms = items.map { item ->
-            Regex("[\\\\p{L}\\\\p{N}]{4,}")
+            Regex("[\\p{L}\\p{N}]{4,}")
                 .findAll("${item.title} ${item.snippet} ${item.content}")
                 .map { it.value.lowercase(Locale.ROOT) }
                 .filterNot { it in ignored }
@@ -178,18 +180,18 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             .filter { it.value >= 2 }
             .keys.sortedByDescending { it.length }.take(8)
         return buildString {
-            append("Analisis perbandingan awal:\\n")
+            append("Analisis perbandingan awal:\n")
             if (recurring.isNotEmpty()) {
                 append("Topik/kata kunci yang muncul pada beberapa sumber: ")
                 append(recurring.joinToString(", "))
-                append(". Ini menunjukkan kesamaan cakupan, bukan bukti otomatis bahwa semua klaim benar.\\n")
+                append(". Ini menunjukkan kesamaan cakupan, bukan bukti otomatis bahwa semua klaim benar.\n")
             } else {
-                append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\\n")
+                append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\n")
             }
             items.forEachIndexed { index, item ->
-                append(index + 1).append(". ").append(item.title).append("\\n")
+                append(index + 1).append(". ").append(item.title).append("\n")
                 val detail = item.snippet.ifBlank { item.content }.take(260)
-                if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\\n")
+                if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\n")
             }
             append("Kesimpulan: gunakan bagian yang didukung beberapa sumber; perbedaan atau klaim penting perlu verifikasi lebih lanjut. Tata tidak menganggap jumlah situs sebagai jaminan kebenaran.")
         }

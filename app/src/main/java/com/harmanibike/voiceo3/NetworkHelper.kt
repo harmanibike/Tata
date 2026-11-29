@@ -44,7 +44,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
      * Kegagalan jaringan selalu dikembalikan sebagai pesan yang terlihat,
      * bukan null yang membuat pertanyaan masuk lagi ke dialog belum terjawab.
      */
-    suspend fun searchWeb(query: String): String? = withContext(Dispatchers.IO) {
+    suspend fun searchWeb(query: String, maxResults: Int = 5): String? = withContext(Dispatchers.IO) {
+        val resultLimit = maxResults.coerceIn(1, 10)
         val cleanQuery = query.trim().take(300)
         if (cleanQuery.isBlank()) return@withContext "Tulis kata kunci yang ingin dicari."
         if (!runCatching { hasInternetConnection() }.getOrDefault(false)) {
@@ -58,11 +59,11 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             .getOrDefault(emptyList())
             .distinctBy { it.link }
             .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
-            .take(5)
+            .take(resultLimit)
 
         if (rssResults.isNotEmpty()) {
             return@withContext buildString {
-                append("Hasil pencarian berita untuk: ").append(cleanQuery).append("\n")
+                append("Hasil pencarian (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
                 append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
                 val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
                 rssResults.forEachIndexed { index, item ->
@@ -93,7 +94,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 if (title.isBlank() || !resolved.startsWith("https://") ||
                     !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                 else WebResult(title, resolved, snippet)
-            }.distinctBy { it.url }.take(5)
+            }.distinctBy { it.url }.take(resultLimit)
 
             if (results.isEmpty()) {
                 return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
@@ -105,7 +106,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val usable = pages.filter { it.snippet.isNotBlank() || it.content.isNotBlank() }
             buildString {
-                append("Hasil pencarian web untuk: ").append(cleanQuery).append("\n")
+                append("Hasil pencarian (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
                 append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\n\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->

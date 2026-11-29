@@ -250,29 +250,32 @@ internal class LogicContextEngine {
                 ""
             )
         )
+        val hypotheticalCue = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b")
+            .containsMatchIn(target)
 
         val death = Regex("\\b(mati|meninggal|tewas)\\b").containsMatchIn(target)
         val speech = Regex("\\b(bicara|berbicara|ngomong|berkata|bersuara)\\b").containsMatchIn(target)
         if (death && speech) {
-            return "Analisis logika: pernyataan ini bertentangan jika dimaksudkan secara harfiah. Dalam kondisi nyata, orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, jika ini premis cerita fiksi—misalnya tokoh menjadi hantu atau berbicara melalui rekaman—hal itu dapat berlaku di dalam cerita. Jadi, konteksnya menentukan: kontradiksi untuk kenyataan biasa, tetapi bisa menjadi aturan fiksi."
+            val framing = if (hypotheticalCue) "Bentuk kalimatnya adalah HIPOTESIS/PENGANDAIAN karena menggunakan kondisi “jika”. " else ""
+            return framing + "Analisis logika: pernyataan ini bertentangan jika dimaksudkan secara harfiah. Dalam kondisi nyata, orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, jika ini premis cerita fiksi—misalnya tokoh menjadi hantu atau berbicara melalui rekaman—hal itu dapat berlaku di dalam cerita. Jadi, konteksnya menentukan: kontradiksi untuk kenyataan biasa, tetapi bisa menjadi aturan fiksi."
         }
 
         val animal = Regex("\\b(ayam|hewan|kucing|anjing)\\b").containsMatchIn(target)
         val change = Regex("\\b(berubah|bertransformasi|menjadi|disulap)\\b").containsMatchIn(target)
         val stone = Regex("\\b(batu|patung batu|batuan)\\b").containsMatchIn(target)
         if (animal && change && stone) {
-            return "Analisis konteks: ayam yang berubah menjadi batu bukan kejadian yang dikenal mungkin terjadi secara biologis dalam kondisi nyata. Jika dimaksudkan sebagai dongeng, fantasi, sihir, atau cerita fiksi, perubahan itu boleh terjadi sebagai aturan dunia cerita. Kesimpulan: klaim nyata tidak didukung; sebagai premis fiksi, boleh digunakan."
+            val framing = if (hypotheticalCue) "Bentuk kalimatnya adalah HIPOTESIS/PENGANDAIAN. " else ""
+            return framing + "Analisis konteks: ayam yang berubah menjadi batu bukan kejadian yang dikenal mungkin terjadi secara biologis dalam kondisi nyata. Jika dimaksudkan sebagai dongeng, fantasi, sihir, atau cerita fiksi, perubahan itu boleh terjadi sebagai aturan dunia cerita. Kesimpulan: klaim nyata tidak didukung; sebagai premis fiksi, boleh digunakan."
         }
 
-        val fiction = Regex("\\b(fiksi|fantasi|dongeng|khayalan|cerita rekaan|dalam cerita|di dunia cerita|sihir|tokoh cerita)\\b")
-            .containsMatchIn(text)
+        val fiction = Regex("\\b(fiksi|fantasi|dongeng|khayalan|cerita rekaan|dalam cerita|di dunia cerita|sihir|tokoh cerita|buat cerita|ceritakan kisah)\\b")
+            .containsMatchIn(text) ||
+            (explicitClassification && Regex("\\b(naga|peri|unicorn|manusia bersayap)\\b").containsMatchIn(target))
         if (fiction) {
             return "Klasifikasi: FIKSI/FANTASI. Pernyataan ini ditempatkan dalam dunia rekaan. Peristiwanya boleh terjadi sesuai aturan cerita, tetapi tidak otomatis menjadi fakta di dunia nyata. Saya akan memeriksa konsistensi ceritanya berdasarkan aturan yang diberikan."
         }
 
-        val hypothetical = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b")
-            .containsMatchIn(text)
-        if (hypothetical) {
+        if (hypotheticalCue) {
             return "Klasifikasi: HIPOTESIS/PENGANDAIAN. Ini adalah kondisi yang diminta untuk dibayangkan atau diuji, bukan pernyataan bahwa peristiwa tersebut benar-benar terjadi. Saya akan menerima premisnya sementara, lalu memeriksa apakah kesimpulannya mengikuti premis dan membedakannya dari kondisi nyata."
         }
 

@@ -3,8 +3,8 @@ package com.harmanibike.voiceo3
 import java.util.Locale
 
 /**
- * Identitas inti Tata AI. Jawaban selalu menyebut nama, arti AI, dan versi
- * aplikasi yang benar-benar terpasang; tidak menebak versi.
+ * Identitas inti Tata AI. Jawaban menyebut nama, arti AI, dan versi aplikasi
+ * yang benar-benar terpasang, serta membatasi klaim pada kemampuan yang tersedia.
  */
 object TataIdentity {
     private fun normalize(command: String): String =
@@ -18,16 +18,9 @@ object TataIdentity {
         if (text.isBlank()) return false
 
         val exactIdentityStatements = setOf(
-            "tata ai",
-            "saya tata ai",
-            "aku tata ai",
-            "kamu tata ai",
-            "anda tata ai",
-            "dirimu tata ai",
-            "saya adalah tata ai",
-            "aku adalah tata ai",
-            "kamu adalah tata ai",
-            "dirimu adalah tata ai"
+            "tata ai", "saya tata ai", "aku tata ai", "kamu tata ai",
+            "anda tata ai", "dirimu tata ai", "saya adalah tata ai",
+            "aku adalah tata ai", "kamu adalah tata ai", "dirimu adalah tata ai"
         )
         if (text in exactIdentityStatements) return true
 
@@ -40,8 +33,11 @@ object TataIdentity {
             "ceritakan tentang dirimu", "ceritakan dirimu", "perkenalkan dirimu",
             "perkenalkan diri", "apa arti ai", "apa itu ai", "jelaskan ai",
             "versi berapa", "versi tata", "versi tata ai", "kamu versi apa",
-            "versi aplikasi", "apa kemampuanmu", "kemampuan kamu",
-            "kamu bisa apa", "fitur apa yang kamu punya"
+            "versi aplikasi", "apa kemampuanmu", "kemampuan kamu", "kemampuanmu apa",
+            "kamu bisa apa", "bisa apa kamu", "biasa apa kamu", "apa yang bisa kamu lakukan",
+            "apa saja yang bisa kamu lakukan", "apa yang dapat kamu lakukan",
+            "kegunaan tata", "kegunaan tata ai", "fitur apa yang kamu punya",
+            "apa saja fitur kamu", "bisa bantu apa", "kamu dapat membantu apa"
         )
         val padded = " $text "
         return phrases.any { padded.contains(" $it ") } ||
@@ -51,19 +47,30 @@ object TataIdentity {
             text.startsWith("tata ai bisa")
     }
 
-    fun answer(command: String, versionName: String = ""): String {
+    fun answer(
+        command: String,
+        versionName: String = "",
+        localModelActive: Boolean = false
+    ): String {
         val text = normalize(command)
         val installedVersion = versionName.takeIf { it.isNotBlank() } ?: "belum dapat dibaca"
-
         val introduction = "Saya Tata AI. AI adalah singkatan dari Artificial Intelligence, " +
             "yang berarti kecerdasan buatan. Versi aplikasi yang terpasang saat ini $installedVersion."
 
         return when {
-            text.contains("kemampuan") || text.contains("bisa apa") ||
-                text.contains("fitur apa") || text.contains("dapat melakukan") ->
-                "$introduction Saya membantu menjawab berdasarkan pengetahuan yang tersedia, " +
-                    "melakukan perhitungan dan penalaran, serta mencari informasi di internet " +
-                    "ketika perangkat terhubung. Kemampuan tertentu bergantung pada fitur yang aktif."
+            isCapabilityQuestion(text) -> {
+                val modelStatus = if (localModelActive) {
+                    "Model bahasa lokal sedang aktif untuk membantu menyusun jawaban terbuka."
+                } else {
+                    "Model bahasa generatif lokal belum aktif, jadi saya belum dapat menjamin percakapan terbuka seperti AI generatif penuh."
+                }
+                "$introduction Kemampuan saya saat ini: melakukan perhitungan matematika dengan aturan operasi yang benar; " +
+                    "menjelaskan langkah perhitungan; membantu penalaran logika dan memeriksa kesimpulan; " +
+                    "menjawab dari pengetahuan lokal yang tersedia; mencari informasi dan berita RSS ketika Anda meminta pencarian dan internet tersedia; " +
+                    "serta menjalankan beberapa perintah dasar Android seperti membuka aplikasi, memeriksa baterai, dan memberi informasi waktu. " +
+                    "Saya juga mendukung percakapan suara sesuai layanan suara yang tersedia di perangkat. $modelStatus " +
+                    "Saya tidak memakai API AI eksternal."
+            }
             text.contains("arti ai") || text == "apa itu ai" || text == "jelaskan ai" ->
                 "AI adalah singkatan dari Artificial Intelligence, yaitu kecerdasan buatan. " +
                     "Saya Tata AI, dan versi aplikasi yang terpasang saat ini $installedVersion."
@@ -74,5 +81,14 @@ object TataIdentity {
                 "Benar, ini Tata AI. $introduction"
             else -> introduction
         }
+    }
+
+    private fun isCapabilityQuestion(text: String): Boolean {
+        val terms = listOf(
+            "kemampuan", "bisa apa", "biasa apa", "dapat melakukan",
+            "bisa bantu", "dapat membantu", "kegunaan", "fitur apa",
+            "fitur kamu", "yang bisa kamu lakukan"
+        )
+        return terms.any { text.contains(it) }
     }
 }

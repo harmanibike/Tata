@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
-    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)\n    private val conversationContext = LocalConversationContext()
+    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer
     private lateinit var textToSpeech: TextToSpeech
     private lateinit var router: CommandRouter
@@ -1076,8 +1077,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateListenButton("▶  Mulai ngobrol otomatis")
             return
         }
+        val contextualQuery = conversationContext.resolveQuestion(spoken)
+        val contextualPrompt = conversationContext.buildPrompt(spoken)
         activityScope.launch {
-            val answer = runCatching { router.handle(spoken) }.getOrElse {
+            val answer = runCatching { router.handle(spoken, contextualQuery, contextualPrompt) }.getOrElse {
                 "Maaf, terjadi kendala saat memproses pertanyaan ini. Coba kirim ulang dengan kalimat lebih singkat."
             }
             if (answer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) {
@@ -1092,6 +1095,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             } else {
                 appendLog("Anda", spoken)
                 appendLog("Tata AI", answer)
+                conversationContext.remember(spoken, answer)
                 speakAssistant(answer)
             }
         }

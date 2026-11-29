@@ -1034,6 +1034,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun speakAssistant(message: String) {
+        val safeMessage = TataSafetyFilter.protectOutput(message)
         if (isVoiceMuted || !ttsReady) {
             assistantSpeaking = false
             if (conversationModeActive) conversationHandler.postDelayed({
@@ -1045,9 +1046,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // masuk kembali sebagai input mikrofon (echo/feedback loop).
         assistantSpeaking = true
         if (recognizerReady) runCatching { speechRecognizer.cancel() }
-        lastSpeechText = message
+        lastSpeechText = safeMessage
         val result = textToSpeech.speak(
-            message, TextToSpeech.QUEUE_FLUSH, null, "tata-conversation-" + System.nanoTime()
+            safeMessage, TextToSpeech.QUEUE_FLUSH, null, "tata-conversation-" + System.nanoTime()
         )
         if (result == TextToSpeech.ERROR) {
             assistantSpeaking = false
@@ -1707,6 +1708,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!::logView.isInitialized) return
         val isUser = speaker == "Anda"
         val isAssistant = speaker == "Tata AI" || speaker == "Tata"
+        val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(message) else TataSafetyFilter.protectOutput(message)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (isUser) Gravity.END else Gravity.START
@@ -1728,7 +1730,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             column.addView(label)
         }
         val body = TextView(this).apply {
-            text = message
+            text = safeMessage
             textSize = 15f
             setTextColor(if (isUser) Color.WHITE else Color.rgb(32, 33, 36))
             setPadding(0, dp(2), 0, dp(2))
@@ -1736,7 +1738,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextIsSelectable(true)
         }
         column.addView(body, LinearLayout.LayoutParams(-1, -2))
-        if (isUser) lastUserQuestionForCorrection = message
+        if (isUser) lastUserQuestionForCorrection = safeMessage
 
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1756,13 +1758,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             actions.addView(item)
         }
-        addAction("Salin", "Salin teks pesan") { copyMessage(message) }
-        addAction("Bagikan", "Bagikan teks pesan") { shareMessage(message) }
+        addAction("Salin", "Salin teks pesan") { copyMessage(safeMessage) }
+        addAction("Bagikan", "Bagikan teks pesan") { shareMessage(safeMessage) }
         if (isAssistant) {
-            addAction("Bacakan", "Bacakan jawaban") { speakAssistant(message) }
+            addAction("Bacakan", "Bacakan jawaban") { speakAssistant(safeMessage) }
             if (speaker == "Tata AI" && lastUserQuestionForCorrection.isNotBlank()) {
                 addAction("Koreksi", "Koreksi jawaban Tata") {
-                    showLearningRecordEditor(lastUserQuestionForCorrection, message)
+                    showLearningRecordEditor(lastUserQuestionForCorrection, safeMessage)
                 }
             }
         }
@@ -1772,7 +1774,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ))
         logView.addView(row)
         if (persist && ::knowledgeStore.isInitialized && knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
-            knowledgeStore.saveChat(speaker, message)
+            knowledgeStore.saveChat(speaker, safeMessage)
         }
         if (::chatScrollView.isInitialized) {
             chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }

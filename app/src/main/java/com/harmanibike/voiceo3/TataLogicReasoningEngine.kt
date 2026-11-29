@@ -18,6 +18,18 @@ internal class TataLogicReasoningEngine {
         ).trim()
         if (premise.isBlank() && explicit) return requestClaim()
 
+        // Separate subjective opinions from factual claims; neither label alone proves truth.
+        val opinion = Regex("^(?:menurut saya|menurut pendapat saya|opini saya|pendapat saya|saya suka|saya tidak suka) (.+)$")
+            .matchEntire(premise)
+        if (explicit && opinion != null) {
+            return "Klasifikasi: OPINI/PENDAPAT. Kalimat ini menyampaikan penilaian atau preferensi subjektif ('${opinion.groupValues[1]}'), bukan fakta yang otomatis berlaku untuk semua orang. Jika ingin menguatkan alasannya, Tata dapat memisahkan alasan pribadi, kriteria penilaian, dan bukti yang bisa diperiksa."
+        }
+
+        val factualClaim = Regex("^(?:fakta bahwa|klaim faktual bahwa|klaim bahwa) (.+)$").matchEntire(premise)
+        if (explicit && factualClaim != null) {
+            return "Klasifikasi: KLAIM FAKTUAL. Kalimat ini menyatakan sesuatu yang pada prinsipnya dapat diperiksa dengan bukti. Label 'fakta' dari penutur belum membuktikan kebenarannya; perlu sumber tepercaya, waktu/konteks yang jelas, dan bukti yang relevan. Tata belum memverifikasi isi klaim hanya dari kalimat ini."
+        }
+
         val hypothetical = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b").containsMatchIn(premise)
         val fiction = Regex("\\b(dalam cerita|di dunia cerita|cerita fiksi|fiksi|fantasi|dongeng|khayalan|sihir|tokoh rekaan)\\b").containsMatchIn(premise)
 

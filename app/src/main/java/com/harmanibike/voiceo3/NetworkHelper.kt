@@ -233,7 +233,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
     }
 
     /** Feeds from the same publisher stay under one heading, even when they cover different sections. */
-    private fun feedDisplayName(name: String, feedUrl: String): String = name.trim()
+    private fun feedDisplayName(name: String, feedUrl: String): String =
+        canonicalPublisher(name, feedUrl).ifBlank { name.trim() }
 
     private fun normalizeGoogleNewsItem(item: NewsItem): NewsItem {
         // Google News appends the publisher after the final " - " in most RSS headlines.
@@ -245,13 +246,14 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         return item.copy(title = cleanTitle.ifBlank { item.title }, source = source, link = resolvedLink)
     }
 
-    private fun canonicalPublisher(value: String): String {
+    private fun canonicalPublisher(value: String, feedUrl: String = ""): String {
         val normalized = value.trim()
         val lower = normalized.lowercase(Locale.ROOT)
+        val host = runCatching { URL(feedUrl).host.lowercase(Locale.ROOT) }.getOrDefault("")
         return when {
-            lower.contains("antara") -> "ANTARA"
-            lower.contains("cnn indonesia") || lower == "cnn" -> "CNN Indonesia"
-            lower.contains("cna indonesia") || lower == "cna" -> "CNA Indonesia"
+            lower.contains("antara") || host.contains("antaranews.com") -> "ANTARA"
+            lower.contains("cnn") || host.contains("cnnindonesia.com") -> "CNN Indonesia"
+            lower.contains("cna") || host.contains("cna.id") -> "CNA Indonesia"
             else -> normalized
         }
     }
@@ -348,8 +350,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 val result = mutableListOf<NewsItem>()
                 var event = parser.eventType
                 while (event != XmlPullParser.END_DOCUMENT) {
-                    if (event == XmlPullParser.START_TAG && parser.name.equals("item", true)) {
-                        parseItem(parser, source)?.let(result::add)
+                    if (event == XmlPullParser.START_TAG &&
+                        (parser.name.equals("item", true) || parser.name.equals("entry", true))
+                    ) {
+                        parseItem(parser, source, parser.name)?.let(result::add)
                     }
                     event = parser.next()
                 }
@@ -360,7 +364,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
     }
 
-    private fun parseItem(parser: XmlPullParser, source: String): NewsItem? {
+    private fun parseItem(parser: XmlPullParser, source: String, itemTag: String): NewsItem? {
         var title = ""
         var description = ""
         var link = ""
@@ -368,12 +372,23 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val depth = parser.depth
         while (true) {
             val event = parser.next()
-            if (event == XmlPullParser.END_TAG && parser.depth == depth && parser.name.equals("item", true)) break
+            if (event == XmlPullParser.END_TAG && parser.depth == depth && parser.name.equals(itemTag, true)) break
             if (event == XmlPullParser.START_TAG) {
                 when (parser.name.lowercase(Locale.ROOT)) {
                     "title" -> title = parser.nextText().trim()
-                    "link" -> link = parser.nextText().trim()
-                    "description", "summary" -> description = parser.nextText().trim()
+                    "link" -> {
+                        val href = parser.getAttributeValue(null, "href").orEmpty().trim()
+                        if (href.isNotBlank()) {
+                            link = href
+                        } else {
+                            val textValue = runCatching { parser.nextText().trim() }.getOrDefault("")
+                            if (textValue.isNotBlank()) link = textValue
+                        }
+                    }
+                    "description", "summary", "content" -> {
+                        val textValue = runCatching { parser.nextText().trim() }.getOrDefault("")
+                        if (textValue.isNotBlank()) description = textValue
+                    }
                     "pubdate", "published", "updated" -> if (published.isBlank()) published = parser.nextText().trim()
                 }
             }

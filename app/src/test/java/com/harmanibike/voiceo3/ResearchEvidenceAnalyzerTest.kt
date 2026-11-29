@@ -12,6 +12,13 @@ class ResearchEvidenceAnalyzerTest {
     }
 
     @Test
+    fun prioritizesRecognizedAuthorityDomainsOverGeneralSites() {
+        assertTrue(ResearchEvidenceAnalyzer.authorityScore("https://www.kemkes.go.id") >
+            ResearchEvidenceAnalyzer.authorityScore("https://example.com"))
+        assertTrue(ResearchEvidenceAnalyzer.authorityScore("https://www.who.int") >= 3)
+    }
+
+    @Test
     fun findsSimilarStatementsAcrossDifferentSources() {
         val one = "Influenza adalah infeksi saluran pernapasan yang disebabkan oleh virus influenza. Gejala dapat berupa demam dan batuk."
         val two = "Influenza merupakan infeksi saluran pernapasan yang disebabkan oleh virus influenza. Penularan terjadi melalui percikan."

@@ -2,8 +2,8 @@ package com.harmanibike.voiceo3
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,16 +43,30 @@ data class AssistantCapability(
  * Penyimpanan lokal baru Tata AI.
  * Database dibuat bersih pada instalasi baru; data contoh/JSON lama tidak dimigrasikan.
  */
-class KnowledgeStore(context: Context) : SQLiteOpenHelper(
+class KnowledgeStore private constructor(
+    context: Context,
+    private val securityBootstrap: DatabaseSecurityBootstrap
+) : SQLiteOpenHelper(
     context.applicationContext,
     DATABASE_NAME,
+    securityBootstrap.passphrase,
     null,
-    DATABASE_VERSION
+    DATABASE_VERSION,
+    0,
+    null,
+    null,
+    true
 ) {
+    constructor(context: Context) : this(
+        context.applicationContext,
+        DatabaseSecurity.prepare(context.applicationContext)
+    )
+
     init {
-        // Reset penyimpanan lama sesuai permintaan: tidak mengimpor data knowledge.json.
+        // Legacy JSON is never imported automatically.
         context.applicationContext.deleteFile("knowledge.json")
-        writableDatabase
+        val db = writableDatabase
+        migrateLegacyDatabaseIfNeeded(db, securityBootstrap.legacyDatabase)
         ensureDefaultCapabilities()
     }
 
@@ -85,6 +99,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         createDynamicCapabilityTables(db)
         createLearningTable(db)
         createKnowledgeRevisionTable(db)
+        createSecurityMetaTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -93,6 +108,77 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 3) createLearningTable(db)
         if (oldVersion < 4) createKnowledgeRevisionTable(db)
         if (oldVersion < 5) insertDefaultNewsSources(db)
+        if (oldVersion < 6) createSecurityMetaTable(db)
+    }
+
+    private fun createSecurityMetaTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS security_meta (meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL)")
+    }
+
+    /** Copy old plain SQLite rows into the encrypted database in one transaction. */
+    private fun migrateLegacyDatabaseIfNeeded(db: SQLiteDatabase, legacyFile: java.io.File?) {
+        if (legacyFile == null || !legacyFile.exists()) return
+
+        val completed = db.rawQuery(
+            "SELECT meta_value FROM security_meta WHERE meta_key=?",
+            arrayOf("plaintext_migration_v1")
+        ).use { it.moveToFirst() && it.getString(0) == "complete" }
+        if (completed) {
+            deleteLegacyDatabaseFiles(legacyFile)
+            return
+        }
+
+        val path = legacyFile.absolutePath.replace("'", "''")
+        db.execSQL("ATTACH DATABASE '$path' AS legacy KEY ''")
+        try {
+            db.beginTransaction()
+            try {
+                val tables = listOf(
+                    "knowledge", "chat_messages", "app_settings",
+                    "assistant_capabilities", "news_sources",
+                    "learning_records", "knowledge_revisions"
+                )
+                tables.forEach { table ->
+                    val sourceColumns = tableColumns(db, "legacy", table)
+                    val targetColumns = tableColumns(db, "main", table)
+                    val common = sourceColumns.filter { it in targetColumns }
+                    if (common.isNotEmpty()) {
+                        val columns = common.joinToString(", ") { "\"$it\"" }
+                        db.execSQL(
+                            "INSERT OR REPLACE INTO main.\"$table\" ($columns) " +
+                                "SELECT $columns FROM legacy.\"$table\""
+                        )
+                    }
+                }
+                db.execSQL(
+                    "INSERT OR REPLACE INTO security_meta(meta_key, meta_value) VALUES(?, ?)",
+                    arrayOf("plaintext_migration_v1", "complete")
+                )
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            db.execSQL("DETACH DATABASE legacy")
+        }
+        deleteLegacyDatabaseFiles(legacyFile)
+    }
+
+    private fun tableColumns(db: SQLiteDatabase, schema: String, table: String): Set<String> {
+        val columns = linkedSetOf<String>()
+        db.rawQuery("PRAGMA $schema.table_info('$table')", null).use { cursor ->
+            while (cursor.moveToNext()) columns += cursor.getString(1)
+        }
+        return columns
+    }
+
+    private fun deleteLegacyDatabaseFiles(legacyFile: java.io.File) {
+        listOf(legacyFile, java.io.File(legacyFile.path + "-wal"), java.io.File(legacyFile.path + "-shm"))
+            .forEach { file ->
+                check(!file.exists() || file.delete()) {
+                    "Migrasi selesai, tetapi salinan database lama belum dapat dihapus."
+                }
+            }
     }
 
     private fun createKnowledgeRevisionTable(db: SQLiteDatabase) {
@@ -655,6 +741,6 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
     }
 }

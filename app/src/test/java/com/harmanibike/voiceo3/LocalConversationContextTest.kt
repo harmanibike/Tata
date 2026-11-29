@@ -1,0 +1,50 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LocalConversationContextTest {
+    @Test
+    fun attachesCurrentTopicToShortFollowUp() {
+        val context = LocalConversationContext()
+        context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")
+
+        assertEquals(
+            "contohnya\nTopik percakapan: fotosintesis",
+            context.resolveQuestion("contohnya")
+        )
+    }
+
+    @Test
+    fun newStandaloneQuestionClearsPreviousTopic() {
+        val context = LocalConversationContext()
+        context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")
+        context.remember("Hitung 12 + 8", "Hasilnya 20.")
+
+        assertEquals("contohnya", context.resolveQuestion("contohnya"))
+    }
+
+    @Test
+    fun followUpKeepsTopicUntilAnotherStandaloneQuestion() {
+        val context = LocalConversationContext()
+        context.remember("Jelaskan manfaat olahraga", "Olahraga membantu kebugaran.")
+        context.remember("Apa manfaatnya?", "Membantu kesehatan tubuh.")
+
+        assertTrue(context.resolveQuestion("jelaskan lagi").contains("Topik percakapan: manfaat olahraga"))
+        context.remember("Berapa 5 dikali 6?", "Hasilnya 30.")
+        assertFalse(context.resolveQuestion("contohnya").contains("manfaat olahraga"))
+    }
+
+    @Test
+    fun clearRemovesConversationHistoryAndTopic() {
+        val context = LocalConversationContext()
+        context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")
+        context.clear()
+
+        assertEquals(0, context.size())
+        assertEquals("lanjutkan", context.resolveQuestion("lanjutkan"))
+        assertEquals("Pertanyaan pengguna: lanjutkan", context.buildPrompt("lanjutkan"))
+    }
+}

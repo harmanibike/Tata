@@ -1673,7 +1673,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else {
             "Tata akan menghapus $count data pengetahuan yang tersimpan. Riwayat percakapan, pengaturan aplikasi, dan konfigurasi sumber berita tidak ikut dihapus. Tindakan ini tidak dapat dibatalkan."
         }
-        if (ttsReady) textToSpeech.speak(message, TextToSpeech.QUEUE_FLUSH, null, "tata-confirm-clear-knowledge")
+        speakAssistant(message)
         AlertDialog.Builder(this)
             .setTitle("Konfirmasi hapus seluruh pengetahuan")
             .setMessage(message)
@@ -1682,7 +1682,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     val deleted = knowledgeStore.clearAllLearnedKnowledge()
                     val result = "Pengetahuan tersimpan berhasil dihapus sebanyak $deleted data. Riwayat percakapan dan pengaturan tetap dipertahankan."
                     appendLog("Tata AI", result)
-                    if (ttsReady) textToSpeech.speak(result, TextToSpeech.QUEUE_FLUSH, null, "tata-clear-knowledge")
+                    speakAssistant(result)
                 }
                 dialog.dismiss()
             }

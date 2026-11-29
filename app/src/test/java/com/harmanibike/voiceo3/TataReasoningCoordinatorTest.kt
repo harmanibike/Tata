@@ -26,6 +26,26 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesSupportedStoryProblemThroughCoordinator() {
+        val result = coordinator.solveDeterministic(
+            "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"
+        )
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.STORY_PROBLEM, result!!.kind)
+        assertTrue(result.answer.contains("3 + 2 = 5"))
+        assertTrue(result.answer.contains("Pemeriksaan ulang"))
+    }
+
+    @Test
+    fun doesNotGuessWhenStoryProblemIsAmbiguous() {
+        assertNull(
+            coordinator.solveDeterministic(
+                "Ani punya beberapa apel lalu membeli beberapa lagi. Berapa jumlahnya?"
+            )
+        )
+    }
+
+    @Test
     fun leavesUnknownFactualQuestionsForKnowledgeOrModelLayers() {
         assertNull(coordinator.solveDeterministic("Siapa presiden Indonesia?"))
     }

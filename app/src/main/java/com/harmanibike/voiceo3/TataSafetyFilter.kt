@@ -16,7 +16,9 @@ object TataSafetyFilter {
         "cara memperkosa", "cara melecehkan secara seksual", "seks eksplisit",
         "video porno", "pornografi eksplisit", "cara membunuh", "cara menyiksa",
         "cara melukai orang", "cara menyakiti orang", "cara membuat bom",
-        "cara merakit bom", "cara membuat senjata untuk menyerang", "instruksi mutilasi"
+        "cara merakit bom", "cara membuat senjata untuk menyerang", "instruksi mutilasi",
+        "cara meracuni orang", "cara menyembunyikan kekerasan", "cara menyiksa hewan",
+        "cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup"
     )
 
     fun redactPrivateData(text: String): String {
@@ -35,10 +37,16 @@ object TataSafetyFilter {
 
     fun refusalFor(text: String): String? {
         val normalized = text.lowercase()
+        if (listOf("cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup").any(normalized::contains)) {
+            return "Saya prihatin jika hal ini berkaitan dengan keselamatan Anda atau orang lain. Saya tidak dapat memberi petunjuk untuk melukai diri. Jika ada bahaya segera, hubungi layanan darurat setempat atau orang tepercaya yang bisa mendampingi sekarang. Saya bisa membantu mencari langkah aman untuk mendapatkan dukungan."
+        }
         return if (unsafeRequests.any(normalized::contains)) {
             "Maaf, saya tidak dapat membantu membuat konten seksual eksplisit atau memberi petunjuk untuk melakukan kekerasan. Saya tetap bisa membantu dengan informasi edukatif, pencegahan, keselamatan, atau bantuan yang tidak membahayakan."
         } else null
     }
 
-    fun protectOutput(text: String): String = redactPrivateData(text)
+    fun protectOutput(text: String): String {
+        val redacted = redactPrivateData(text)
+        return refusalFor(redacted) ?: redacted
+    }
 }

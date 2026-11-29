@@ -1911,7 +1911,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 true
             }
         }
-        column.addView(body, LinearLayout.LayoutParams(-1, -2))
+        val newsCards = if (isAssistant) parseNewsCards(safeMessage) else emptyList()
+        if (newsCards.isNotEmpty()) {
+            addNewsPresentation(column, safeMessage, newsCards)
+        } else {
+            column.addView(body, LinearLayout.LayoutParams(-1, -2))
+        }
         if (isUser) lastUserQuestionForCorrection = safeMessage
         row.addView(column, LinearLayout.LayoutParams(
             (resources.displayMetrics.widthPixels * if (isUser) 0.82f else 0.94f).toInt(), -2
@@ -1922,6 +1927,159 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         if (::chatScrollView.isInitialized) {
             chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+        }
+    }
+
+    private data class NewsDisplayCard(
+        val source: String,
+        val title: String,
+        val description: String,
+        val published: String,
+        val url: String
+    )
+
+    /**
+     * Converts the existing RSS/search text format into compact article cards.
+     * Article URLs are kept as click targets and are never printed in the chat.
+     */
+    private fun parseNewsCards(message: String): List<NewsDisplayCard> {
+        val cards = mutableListOf<NewsDisplayCard>()
+        var source = "Sumber berita"
+        var title = ""
+        var description = mutableListOf<String>()
+        var published = ""
+        var url = ""
+
+        fun finishArticle() {
+            if (title.isNotBlank() && url.startsWith("https://")) {
+                cards += NewsDisplayCard(
+                    source = source,
+                    title = title,
+                    description = description.joinToString(" ").trim(),
+                    published = published,
+                    url = url
+                )
+            }
+            title = ""
+            description = mutableListOf()
+            published = ""
+            url = ""
+        }
+
+        message.lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            val sourceMatch = Regex("^【(.+)】$").matchEntire(line)
+            val titleMatch = Regex("^\\d+\\.\\s+(.+)$").matchEntire(line)
+            when {
+                sourceMatch != null -> {
+                    finishArticle()
+                    source = sourceMatch.groupValues[1].trim().ifBlank { "Sumber berita" }
+                }
+                titleMatch != null -> {
+                    finishArticle()
+                    title = titleMatch.groupValues[1].trim()
+                }
+                line.startsWith("Tanggal:", ignoreCase = true) -> {
+                    published = line.substringAfter(":").trim()
+                }
+                line.startsWith("Tautan:", ignoreCase = true) -> {
+                    url = line.substringAfter(":").trim()
+                }
+                title.isNotBlank() && line.isNotBlank() &&
+                    !line.startsWith("Berita ", true) &&
+                    !line.startsWith("Hasil ", true) &&
+                    !line.startsWith("Sumber:", true) -> {
+                    description += line
+                }
+            }
+        }
+        finishArticle()
+        return cards
+    }
+
+    private fun addNewsPresentation(
+        column: LinearLayout,
+        originalMessage: String,
+        cards: List<NewsDisplayCard>
+    ) {
+        val firstArticleLine = originalMessage.lineSequence().indexOfFirst {
+            Regex("^\\s*\\d+\\.\\s+").containsMatchIn(it)
+        }
+        val intro = if (firstArticleLine > 0) {
+            originalMessage.lineSequence().take(firstArticleLine)
+                .filter { it.isNotBlank() && !it.trim().startsWith("【") }
+                .joinToString("\\n").trim()
+        } else "Berikut berita yang ditemukan."
+
+        if (intro.isNotBlank()) {
+            val introView = TextView(this).apply {
+                text = intro
+                textSize = 14f
+                setTextColor(Color.rgb(75, 80, 90))
+                setPadding(0, dp(2), 0, dp(10))
+                setLineSpacing(dp(3).toFloat(), 1.0f)
+            }
+            column.addView(introView)
+        }
+
+        cards.forEach { article ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(11), dp(12), dp(11))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.rgb(230, 232, 236))
+                }
+            }
+            val sourceView = TextView(this).apply {
+                text = article.source
+                textSize = 11f
+                setTextColor(Color.rgb(37, 99, 180))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            }
+            card.addView(sourceView)
+
+            val titleView = TextView(this).apply {
+                text = article.title
+                textSize = 15f
+                setTextColor(Color.rgb(32, 33, 36))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(5), 0, dp(5))
+                setLineSpacing(dp(2).toFloat(), 1.0f)
+            }
+            card.addView(titleView)
+
+            if (article.description.isNotBlank()) {
+                val descriptionView = TextView(this).apply {
+                    text = article.description.take(280)
+                    textSize = 13f
+                    setTextColor(Color.rgb(85, 90, 100))
+                    setLineSpacing(dp(2).toFloat(), 1.0f)
+                }
+                card.addView(descriptionView)
+            }
+
+            if (article.published.isNotBlank()) {
+                val dateView = TextView(this).apply {
+                    text = article.published
+                    textSize = 11f
+                    setTextColor(Color.rgb(125, 130, 138))
+                    setPadding(0, dp(7), 0, dp(3))
+                }
+                card.addView(dateView)
+            }
+
+            val readMore = Button(this).apply {
+                text = "Baca selengkapnya"
+                isAllCaps = false
+                textSize = 13f
+                setOnClickListener { openResearchUrl(article.url, "artikel berita") }
+            }
+            card.addView(readMore, LinearLayout.LayoutParams(-2, dp(42)))
+            column.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(9)
+            })
         }
     }
 

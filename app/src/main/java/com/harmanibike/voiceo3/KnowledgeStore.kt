@@ -10,7 +10,8 @@ import org.json.JSONObject
 data class KnowledgeEntry(
     val question: String,
     val keywords: List<String>,
-    val answer: String
+    val answer: String,
+    val source: String = ""
 )
 
 data class KnowledgeRevision(val id: Long, val knowledgeId: Long, val question: String, val keywords: String, val answer: String, val revisionType: String, val createdAt: Long)
@@ -85,6 +86,7 @@ class KnowledgeStore private constructor(
                 question TEXT NOT NULL,
                 keywords TEXT NOT NULL DEFAULT '',
                 answer TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             )""".trimIndent()
         )
@@ -117,6 +119,7 @@ class KnowledgeStore private constructor(
         if (oldVersion < 4) createKnowledgeRevisionTable(db)
         if (oldVersion < 5) insertDefaultNewsSources(db)
         if (oldVersion < 6) createSecurityMetaTable(db)
+        if (oldVersion < 7) db.execSQL("ALTER TABLE knowledge ADD COLUMN source TEXT NOT NULL DEFAULT ''")
     }
 
     private fun createSecurityMetaTable(db: SQLiteDatabase) {
@@ -318,13 +321,14 @@ class KnowledgeStore private constructor(
     fun getAll(): List<KnowledgeEntry> {
         val result = mutableListOf<KnowledgeEntry>()
         readableDatabase.rawQuery(
-            "SELECT question, keywords, answer FROM knowledge ORDER BY id ASC", null
+            "SELECT question, keywords, answer, source FROM knowledge ORDER BY id ASC", null
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 result += KnowledgeEntry(
                     cursor.getString(0),
                     cursor.getString(1).split("|").filter { it.isNotBlank() },
-                    cursor.getString(2)
+                    cursor.getString(2),
+                    cursor.getString(3)
                 )
             }
         }
@@ -351,11 +355,12 @@ class KnowledgeStore private constructor(
     }
 
     @Synchronized
-    fun add(question: String, keywords: List<String>, answer: String) {
+    fun add(question: String, keywords: List<String>, answer: String, source: String = "") {
         val values = ContentValues().apply {
             put("question", question.trim())
             put("keywords", keywords.joinToString("|") { it.trim() }.trim('|'))
             put("answer", answer.trim())
+            put("source", source.trim().take(1000))
             put("created_at", System.currentTimeMillis())
         }
         writableDatabase.insertOrThrow("knowledge", null, values)
@@ -704,7 +709,7 @@ class KnowledgeStore private constructor(
     @Synchronized
     fun exportJson(): String {
         val array = JSONArray()
-        getAll().forEach { array.put(toJson(it.question, it.keywords, it.answer)) }
+        getAll().forEach { array.put(toJson(it.question, it.keywords, it.answer, it.source)) }
         return array.toString(2)
     }
 
@@ -722,7 +727,7 @@ class KnowledgeStore private constructor(
             }
             val raw = item.optJSONArray("keywords") ?: JSONArray()
             val keywords = (0 until raw.length()).map { raw.optString(it).trim() }.filter { it.isNotBlank() }
-            validated += KnowledgeEntry(question, keywords, answer)
+            validated += KnowledgeEntry(question, keywords, answer, item.optString("source").trim().take(1000))
         }
         val db = writableDatabase
         db.beginTransaction()
@@ -733,6 +738,7 @@ class KnowledgeStore private constructor(
                     put("question", entry.question)
                     put("keywords", entry.keywords.joinToString("|"))
                     put("answer", entry.answer)
+                    put("source", entry.source)
                     put("created_at", System.currentTimeMillis())
                 }
                 db.insertOrThrow("knowledge", null, values)
@@ -753,14 +759,14 @@ class KnowledgeStore private constructor(
         }
     }
 
-    private fun toJson(question: String, keywords: List<String>, answer: String) =
-        JSONObject().put("question", question).put("keywords", JSONArray(keywords)).put("answer", answer)
+    private fun toJson(question: String, keywords: List<String>, answer: String, source: String) =
+        JSONObject().put("question", question).put("keywords", JSONArray(keywords)).put("answer", answer).put("source", source)
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 6
+        private const val DATABASE_VERSION = 7
     }
 }

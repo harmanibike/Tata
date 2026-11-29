@@ -502,4 +502,38 @@ class LogicContextEngineTest {
         assertEquals(null, engine.analyze("Berapa 2 tambah 3?"))
         assertEquals(null, engine.analyze("Siapa presiden Indonesia?"))
     }
+
+    @Test
+    fun reasonsFromAnOxygenPremiseInsteadOfReturningOnlyHypothesisLabel() {
+        val answer = engine.analyze(
+            "Jika semua manusia membutuhkan oksigen, apakah manusia bisa hidup tanpa oksigen?"
+        )!!
+        assertTrue(answer.startsWith("Tidak."))
+        assertTrue(answer.contains("Berdasarkan premis"))
+        assertFalse(answer.contains("Klasifikasi: HIPOTESIS"))
+    }
+
+    @Test
+    fun followsDirectAnswerInstructionForOxygenReasoningQuestion() {
+        val answer = engine.analyze(
+            "Jawab langsung: Jika semua manusia membutuhkan oksigen, apakah manusia dapat hidup tanpa oksigen? Jelaskan alasannya dalam 2 kalimat. Jangan mengklasifikasikan pertanyaan."
+        )!!
+        assertTrue(answer.startsWith("Tidak."))
+        assertTrue(answer.contains("Oksigen diperlukan tubuh"))
+        assertFalse(answer.contains("Klasifikasi: HIPOTESIS"))
+    }
+
+    @Test
+    fun explicitClassificationRequestIsNotReplacedByPremiseEvaluation() {
+        val answer = engine.analyze(
+            "Klasifikasikan: Jika semua manusia membutuhkan oksigen, apakah manusia bisa hidup tanpa oksigen?"
+        )!!
+        assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
+    }
+
+    @Test
+    fun keepsDeathAndSpeechContradictionDetection() {
+        val answer = engine.analyze("Jika saya mati, saya berbicara")!!
+        assertTrue(answer.contains("bertentangan"))
+    }
 }

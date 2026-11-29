@@ -58,6 +58,15 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum pasti"))
     }
 
+    @Test fun separatesObservationAssumptionEvidenceAndProvisionalConclusion() {
+        val answer = engine.analyze("Uji logika: lampu menyala, berarti ada orang di rumah")!!
+        assertTrue(answer.contains("Premis/pengamatan:"))
+        assertTrue(answer.contains("Asumsi tersembunyi:"))
+        assertTrue(answer.contains("Bukti tersedia:"))
+        assertTrue(answer.contains("Kesimpulan sementara:"))
+        assertTrue(answer.contains("belum dapat dipastikan"))
+    }
+
     @Test fun comparesCompetingExplanationsWithoutChoosingWithoutEvidence() {
         val answer = engine.analyze("Uji logika: jalan basah bisa karena hujan atau disiram")!!
         assertTrue(answer.contains("setidaknya dua penjelasan"))

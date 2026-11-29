@@ -22,8 +22,8 @@ internal class TataLogicReasoningEngine {
         val fiction = Regex("\\b(dalam cerita|di dunia cerita|cerita fiksi|fiksi|fantasi|dongeng|khayalan|sihir|tokoh rekaan)\\b").containsMatchIn(premise)
 
         // Explicit same-subject positive/negative claim.
-        val contradiction = Regex("^(.+?) adalah (.+?) dan \\1 bukan \\2$").find(premise)
-        if (contradiction != null) {
+        val contradiction = Regex("^(.+?) adalah (.+?) dan (.+?) bukan (.+?)$").matchEntire(premise)
+        if (contradiction != null && contradiction.groupValues[1] == contradiction.groupValues[3] && contradiction.groupValues[2] == contradiction.groupValues[4]) {
             return "Ditemukan kontradiksi internal: subjek yang sama dinyatakan termasuk dan tidak termasuk kategori yang sama pada saat/konteks yang sama. Kedua klaim tidak dapat sekaligus benar dalam arti yang sama. Jika waktunya atau konteksnya berbeda, informasi itu perlu dijelaskan."
         }
 
@@ -43,8 +43,8 @@ internal class TataLogicReasoningEngine {
         }
 
         // Categorical syllogism: all A are B; X is A; therefore X is B.
-        val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah \\1, maka \\3 adalah \\2$").matchEntire(premise)
-        if (syllogism != null) {
+        val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah (.+?), maka (.+?) adalah (.+?)$").matchEntire(premise)
+        if (syllogism != null && syllogism.groupValues[1] == syllogism.groupValues[4] && syllogism.groupValues[3] == syllogism.groupValues[5] && syllogism.groupValues[2] == syllogism.groupValues[6]) {
             val a = syllogism.groupValues[1]
             val b = syllogism.groupValues[2]
             val x = syllogism.groupValues[3]

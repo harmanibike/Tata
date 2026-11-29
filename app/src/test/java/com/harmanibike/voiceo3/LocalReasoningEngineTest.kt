@@ -263,6 +263,9 @@ class LocalReasoningEngineTest {
     fun webSearchRequiresAnExplicitRequest() {
         assertTrue(ResearchIntent.isExplicitWebSearch("Cari di internet tentang sejarah Kediri"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Tolong telusuri web harga sepeda"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Tolong cari berita terbaru tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita teknologi AI di internet"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Jelaskan sejarah Kediri"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Apa itu kecerdasan buatan"))
     }
@@ -271,6 +274,9 @@ class LocalReasoningEngineTest {
     fun webSearchPrefixIsRemovedFromQuery() {
         assertEquals("sejarah Kediri", ResearchIntent.cleanQuery("Cari di internet tentang sejarah Kediri"))
         assertEquals("harga sepeda", ResearchIntent.cleanQuery("tolong telusuri web harga sepeda"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Cari berita tentang emas"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Tolong cari berita terbaru tentang emas"))
+        assertEquals("teknologi AI", ResearchIntent.cleanQuery("Cari berita teknologi AI di internet"))
     }
 
     @Test

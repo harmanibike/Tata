@@ -207,10 +207,10 @@ internal class TataLogicReasoningEngine {
             } else {
                 "pengamatan '$observation' hanya dapat terjadi jika kesimpulan '$conclusion' benar; hubungan itu belum dibuktikan"
             }
-            return "Penguraian argumen:\\n" +
-                "Premis/pengamatan: $observation.\\n" +
-                "Asumsi tersembunyi: $hiddenAssumption.\\n" +
-                "Bukti tersedia: kalimat belum memberikan bukti pembeda atau premis penghubung yang cukup.\\n" +
+            return "Penguraian argumen:\n" +
+                "Premis/pengamatan: $observation.\n" +
+                "Asumsi tersembunyi: $hiddenAssumption.\n" +
+                "Bukti tersedia: kalimat belum memberikan bukti pembeda atau premis penghubung yang cukup.\n" +
                 "Kesimpulan sementara: '$conclusion' belum dapat dipastikan dari pengamatan saja. Periksa kemungkinan penjelasan lain atau tambahkan bukti yang relevan."
         }
 

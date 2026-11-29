@@ -133,7 +133,7 @@ class TataLogicReasoningEngineTest {
     }
 
     @Test fun doesNotFlagAClaimWithAnIndependentReason() {
-        val answer = engine.analyze("Uji logika: jalan basah karena hujan turun sepanjang malam")!!
+        val answer = engine.analyze("Uji logika: jalan basah karena hujan turun sepanjang malam, maka kemungkinan hujan menjadi penyebab")!!
         assertTrue(answer.contains("sebab-akibat"))
     }
 

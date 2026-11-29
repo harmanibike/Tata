@@ -127,8 +127,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     else WebResult(title, resolved, snippet)
                 }
             }.recoverCatching {
-                // A host-specific TLS failure should not disable all web search.
-                // Retry through a second public search host without weakening TLS checks.
+                // Fallback 2: Bing. Keep normal HTTPS certificate and hostname validation.
                 val searchDoc = Jsoup.connect("https://www.bing.com/search")
                     .data("q", cleanQuery)
                     .userAgent(browserAgent)
@@ -143,6 +142,28 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     if (title.isBlank() || !resolved.startsWith("https://") ||
                         !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                     else WebResult(title, resolved, snippet)
+                }
+            }.recoverCatching {
+                // Fallback 3: Google Search. Unwrap its redirect URL and accept only HTTPS destinations.
+                val searchDoc = Jsoup.connect("https://www.google.com/search")
+                    .data("q", cleanQuery)
+                    .userAgent(browserAgent)
+                    .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
+                    .timeout(15_000)
+                    .maxBodySize(1_500_000)
+                    .get()
+                searchDoc.select("a:has(h3)").mapNotNull { link ->
+                    val title = link.selectFirst("h3")?.text()?.trim().orEmpty()
+                    val href = link.absUrl("href")
+                    val parsed = runCatching { android.net.Uri.parse(href) }.getOrNull()
+                    val destination = if (parsed?.host?.endsWith("google.com") == true) {
+                        parsed.getQueryParameter("q") ?: parsed.getQueryParameter("url") ?: ""
+                    } else href
+                    val snippet = link.parent()?.parent()?.text()?.trim().orEmpty()
+                    if (title.isBlank() || !destination.startsWith("https://") ||
+                        destination.contains("google.com/search") ||
+                        !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
+                    else WebResult(title, destination, snippet)
                 }
             }.getOrThrow()
                 .distinctBy { it.url }

@@ -45,6 +45,14 @@ class KnowledgeBackupCryptoTest {
     }
 
     @Test
+    fun supportsLearningLabSizedEncryptedBackup() {
+        val original = "x".repeat(2_000_000)
+        val encrypted = KnowledgeBackupCrypto.encrypt(original, password)
+        assertTrue(encrypted.length <= KnowledgeBackupCrypto.MAX_ENVELOPE_BYTES)
+        assertEquals(original, KnowledgeBackupCrypto.decrypt(encrypted, password))
+    }
+
+    @Test
     fun shortPasswordIsRejected() {
         val error = runCatching { KnowledgeBackupCrypto.encrypt("[]", "short".toCharArray()) }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)

@@ -1321,12 +1321,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     normalized.startsWith("sumber:") ||
                     normalized.matches(Regex("https?://\\\\S+", RegexOption.IGNORE_CASE))
             }
-            .joinToString("\\n")
+            .joinToString(System.lineSeparator())
         return withoutLinkLines
             .replace(Regex("https?://[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("www\\\\.[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("[ \\t]{2,}"), " ")
-            .replace(Regex("\\\\n{3,}"), "\\n\\n")
             .trim()
     }
 

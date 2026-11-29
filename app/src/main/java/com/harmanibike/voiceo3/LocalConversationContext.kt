@@ -57,7 +57,9 @@ class LocalConversationContext(
         val cleanAnswer = answer.trim().take(260)
         if (cleanQuestion.isBlank() || cleanAnswer.isBlank()) return
         val detectedTopic = extractTopic(cleanQuestion)
-        if (detectedTopic.isNotBlank()) activeTopic = detectedTopic
+        // A new standalone question starts a new topic, even when its topic
+        // cannot be extracted. Short follow-ups keep the current topic alive.
+        if (!isFollowUp(cleanQuestion)) activeTopic = detectedTopic
         turns.addLast(cleanQuestion to cleanAnswer)
         while (turns.size > maxTurns.coerceAtLeast(1)) turns.removeFirst()
     }

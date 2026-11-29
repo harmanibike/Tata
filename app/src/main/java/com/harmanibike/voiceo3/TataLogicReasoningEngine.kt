@@ -183,6 +183,24 @@ internal class TataLogicReasoningEngine {
             return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
+        // Compare hypotheses when the user explicitly describes evidence.
+        // This reports the stated support; it does not independently verify the evidence.
+        val evidenceComparison = Regex(
+            "^(.+?), bukti (.+?) lebih mendukung (.+?) daripada (.+)$"
+        ).matchEntire(premise)
+        if (evidenceComparison != null) {
+            val observation = evidenceComparison.groupValues[1]
+            val evidence = evidenceComparison.groupValues[2]
+            val stronger = evidenceComparison.groupValues[3]
+            val alternative = evidenceComparison.groupValues[4]
+            return "Perbandingan bukti:\\n" +
+                "Pengamatan/masalah: $observation.\\n" +
+                "Bukti yang disebutkan: $evidence.\\n" +
+                "Hipotesis yang sementara lebih didukung: $stronger.\\n" +
+                "Hipotesis pembanding: $alternative.\\n" +
+                "Batas penilaian: Tata baru mencatat hubungan dukungan yang dinyatakan dalam pertanyaan; Tata belum memverifikasi bukti tersebut atau memastikan hipotesis pertama benar. Periksa keandalan sumber, kemungkinan penjelasan lain, dan apakah bukti yang sama juga cocok dengan hipotesis pembanding."
+        }
+
         // Compare competing explanations without pretending the engine can choose
         // a winner when the input does not provide discriminating evidence.
         val competing = Regex(

@@ -152,6 +152,11 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val googleResults = googleAttempt.getOrDefault(emptyList())
 
+            // Wikipedia HTML search is an additional public, no-key source for
+            // general knowledge. It is deliberately not used as a current-news feed.
+            val wikipediaAttempt = runCatching { searchWikipedia(cleanQuery, browserAgent) }
+            val wikipediaResults = wikipediaAttempt.getOrDefault(emptyList())
+
             // Public Google News RSS is a lightweight fallback when search-page HTML
             // is blocked or its markup changes. It does not require an API key.
             val rssFallbackAttempt = runCatching {
@@ -182,11 +187,12 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 providerStatus("DuckDuckGo", duckAttempt, duckResults.size),
                 providerStatus("Bing", bingAttempt, bingResults.size),
                 providerStatus("Google", googleAttempt, googleResults.size),
+                providerStatus("Wikipedia", wikipediaAttempt, wikipediaResults.size),
                 providerStatus("Google News RSS", rssFallbackAttempt, rssFallbackResults.size)
             )
 
-            val providerCount = listOf(duckResults, bingResults, googleResults, rssFallbackResults).count { it.isNotEmpty() }
-            val results = (duckResults + bingResults + googleResults + rssFallbackResults)
+            val providerCount = listOf(duckResults, bingResults, googleResults, wikipediaResults, rssFallbackResults).count { it.isNotEmpty() }
+            val results = (duckResults + bingResults + googleResults + wikipediaResults + rssFallbackResults)
                 .groupBy { it.url.substringBefore("#").trimEnd('/') }
                 .map { (_, matches) ->
                     val first = matches.first()
@@ -327,6 +333,50 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val content: String = "",
         val searchProvider: String = "Tidak diketahui"
     )
+
+    /**
+     * Reads Indonesian Wikipedia's public HTML search page; no API key or
+     * MediaWiki API endpoint is used. Search snippets are treated as leads,
+     * and article pages are fetched separately for the research summary.
+     */
+    private fun searchWikipedia(query: String, browserAgent: String): List<WebResult> {
+        val searchUrl = "https://id.wikipedia.org/w/index.php?search=" +
+            android.net.Uri.encode(query)
+        val doc = Jsoup.connect(searchUrl)
+            .userAgent(browserAgent)
+            .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.5")
+            .timeout(12_000)
+            .maxBodySize(1_500_000)
+            .followRedirects(true)
+            .get()
+
+        val results = doc.select("li.mw-search-result, .mw-search-result").mapNotNull { item ->
+            val link = item.selectFirst(".mw-search-result-heading a, a[href^=/wiki/]")
+                ?: return@mapNotNull null
+            val title = link.text().trim()
+            val url = link.absUrl("href")
+            val snippet = item.selectFirst(".searchresult")?.text()?.trim().orEmpty()
+            if (title.isBlank() || !url.startsWith("https://id.wikipedia.org/wiki/") ||
+                title.contains(":") || url.contains("/wiki/Special:")) null
+            else WebResult(title, url, snippet, searchProvider = "Wikipedia Bahasa Indonesia")
+        }.distinctBy { it.url }.take(5)
+
+        if (results.isNotEmpty()) return results
+
+        // Wikipedia may redirect a one-result search directly to its article.
+        val articleBody = doc.selectFirst("#mw-content-text .mw-parser-output")
+        val heading = doc.selectFirst("#firstHeading")?.text()?.trim().orEmpty()
+        val canonical = doc.selectFirst("link[rel=canonical]")?.attr("href").orEmpty()
+        return if (articleBody != null && heading.isNotBlank() &&
+            canonical.startsWith("https://id.wikipedia.org/wiki/") && !heading.contains(":")) {
+            listOf(WebResult(
+                heading,
+                canonical,
+                articleBody.text().replace(Regex("\\s+"), " ").trim().take(500),
+                searchProvider = "Wikipedia Bahasa Indonesia"
+            ))
+        } else emptyList()
+    }
 
     private fun resolveSearchUrl(href: String): String {
         if (href.startsWith("https://") && !href.contains("duckduckgo.com/l/")) return href

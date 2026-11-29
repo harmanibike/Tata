@@ -1026,7 +1026,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     ) {
         val preview = LearningLabTransfer.preview(incoming, knowledgeStore.getLearningRecords())
         val suspiciousCount = incoming.count {
-            UntrustedContentGuard.assess(it.question + "\\n" + it.correction).suspicious
+            UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
         }
         val message = "Isi file: ${incoming.size} catatan\n" +
             "Data baru: ${preview.newRecords.size}\n" +
@@ -1105,7 +1105,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 require(question.isNotBlank() && answer.isNotBlank()) {
                     "Pertanyaan atau jawaban pada data ke-${i + 1} kosong."
                 }
-                if (UntrustedContentGuard.assess(question + "\\n" + answer).suspicious) {
+                if (UntrustedContentGuard.assess(question + "\n" + answer).suspicious) {
                     suspiciousCount++
                 }
             }

@@ -317,23 +317,23 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(findings.size).append(" dari ").append(distinctSources.size)
                 .append(" penerbit memuat kalimat yang cocok dengan kata kunci pertanyaan.")
             if (distinctSources.size < 2) {
-                append("\\n\\nCatatan: baru ada satu penerbit independen yang dapat diperiksa. ")
+                append("\n\nCatatan: baru ada satu penerbit independen yang dapat diperiksa. ")
                 append("Karena itu Tata belum dapat membandingkan atau mengonfirmasi klaim lintas sumber.")
             }
             if (findings.isEmpty()) {
-                append("\\n\\nTata belum menemukan kalimat yang cukup relevan untuk dirangkum. ")
+                append("\n\nTata belum menemukan kalimat yang cukup relevan untuk dirangkum. ")
                 append("Judul atau kemiripan kata saja tidak cukup untuk menyusun jawaban.")
             } else {
-                append("\\n\\nTemuan yang relevan:")
+                append("\n\nTemuan yang relevan:")
                 findings.forEach { (item, sentences) ->
-                    append("\\n\\n• ").append(item.title)
+                    append("\n\n• ").append(item.title)
                     sentences.forEach { sentence ->
-                        append("\\n  ").append(sentence)
+                        append("\n  ").append(sentence)
                     }
-                    append("\\n  Penerbit: ").append(sourceHost(item.url))
+                    append("\n  Penerbit: ").append(sourceHost(item.url))
                 }
             }
-            append("\\n\\nBatasan: ini ekstraksi informasi dari halaman, bukan verifikasi otomatis bahwa setiap klaim benar.")
+            append("\n\nBatasan: ini ekstraksi informasi dari halaman, bukan verifikasi otomatis bahwa setiap klaim benar.")
         }
     }
 

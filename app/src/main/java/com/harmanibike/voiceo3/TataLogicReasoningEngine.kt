@@ -30,7 +30,7 @@ internal class TataLogicReasoningEngine {
         val speaking = Regex("\\b(bicara|berbicara|ngomong|berkata|bersuara)\\b").containsMatchIn(premise)
         if (dead && speaking) {
             val prefix = if (hypothetical) "Status premis: HIPOTESIS/PENGANDAIAN. " else ""
-            return prefix + "Pemeriksaan: ada pertentangan jika kalimat dimaksudkan secara harfiah di dunia nyata. Orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, dalam fiksi—misalnya hantu atau rekaman suara—hal itu dapat terjadi menurut aturan cerita. Kesimpulan: kontradiktif untuk kondisi biologis biasa, tetapi belum tentu kontradiktif di dalam cerita fiksi."
+            return prefix + "Pemeriksaan: pernyataan ini bertentangan jika dimaksudkan secara harfiah di dunia nyata. Orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, dalam fiksi—misalnya hantu atau rekaman suara—hal itu dapat terjadi menurut aturan cerita. Kesimpulan: kontradiktif untuk kondisi biologis biasa, tetapi belum tentu kontradiktif di dalam cerita fiksi."
         }
 
         val animal = Regex("\\b(ayam|kucing|anjing|hewan)\\b").containsMatchIn(premise)

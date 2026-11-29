@@ -27,6 +27,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -75,9 +76,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(22, 134, 91)
+        window.statusBarColor = Color.WHITE
         window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         knowledgeStore = KnowledgeStore(this)
         localModelStore = LocalModelStore(this)
@@ -95,9 +97,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         val ink = Color.rgb(32, 33, 36)
         val muted = Color.rgb(105, 110, 120)
+        val chatBackground = Color.rgb(247, 247, 248)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(chatBackground)
         }
 
         // Bilah atas sederhana seperti aplikasi percakapan modern.
@@ -146,7 +149,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         chatScrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setBackgroundColor(chatBackground)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
         }
         logView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -160,14 +164,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(10), dp(8), dp(10), dp(10))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(chatBackground)
         }
         messageInput = EditText(this).apply {
             hint = "Kirim pesan ke Tata"
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(Color.rgb(145, 148, 155))
-            background = rounded(Color.rgb(245, 246, 248), 24)
+            background = rounded(Color.WHITE, 24)
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -497,8 +501,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val dialog = AlertDialog.Builder(this).setTitle(if (editingRecord == null) "Koreksi jawaban Tata" else "Edit catatan pembelajaran")
             .setMessage(explanation)
-            .setView(form).setPositiveButton("Simpan lokal", null).setNegativeButton("Batal", null).create()
-        dialog.setOnShowListener {
+            .setView(form).setPositiveButton("Simpan lokal", null).setNegativeButton("Batal", null).create()        dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val q = question.text.toString().trim(); val a = correction.text.toString().trim()
                 if (q.isBlank() || a.isBlank()) { Toast.makeText(this, "Konteks dan koreksi wajib diisi.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
@@ -997,8 +1000,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (!recognizerReady) {
             Toast.makeText(this, "Pengenal suara belum tersedia di perangkat.", Toast.LENGTH_LONG).show()
             return
-        }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        }        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestAudioPermission()
             return
         }
@@ -1497,8 +1499,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     .onFailure { editor.error = it.message ?: "Tidak dapat menyimpan perubahan" }
             }
         }
-        dialog.show()
-    }
+        dialog.show()    }
 
     private fun openOtherAi(url: String, question: String, label: String) {
         runCatching {
@@ -1704,6 +1705,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         startActivity(Intent.createChooser(intent, "Bagikan teks"))
     }
 
+    /** Show message actions only after a deliberate long press, keeping the chat clean. */
+    private fun showMessageActions(
+        anchor: View,
+        message: String,
+        isAssistant: Boolean,
+        canCorrect: Boolean,
+        correctionQuestion: String
+    ) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add("Salin").setOnMenuItemClickListener {
+            copyMessage(message)
+            true
+        }
+        popup.menu.add("Bagikan").setOnMenuItemClickListener {
+            shareMessage(message)
+            true
+        }
+        if (isAssistant) {
+            popup.menu.add("Bacakan").setOnMenuItemClickListener {
+                speakAssistant(message)
+                true
+            }
+            if (canCorrect && correctionQuestion.isNotBlank()) {
+                popup.menu.add("Koreksi jawaban").setOnMenuItemClickListener {
+                    showLearningRecordEditor(correctionQuestion, message)
+                    true
+                }
+            }
+        }
+        popup.show()
+    }
+
     private fun appendLog(speaker: String, message: String, persist: Boolean = true) {
         if (!::logView.isInitialized) return
         val isUser = speaker == "Anda"
@@ -1716,8 +1749,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(if (isUser) dp(13) else dp(2), dp(2), if (isUser) dp(13) else dp(2), dp(2))
-            if (isUser) background = rounded(Color.rgb(36, 112, 224), 20)
+            setPadding(if (isUser) dp(14) else dp(2), dp(7), if (isUser) dp(14) else dp(2), dp(7))
+            if (isUser) background = rounded(Color.rgb(235, 235, 235), 20)
         }
         if (!isUser) {
             val label = TextView(this).apply {
@@ -1729,46 +1762,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             column.addView(label)
         }
+        val correctionQuestion = lastUserQuestionForCorrection
         val body = TextView(this).apply {
             text = safeMessage
             textSize = 15f
-            setTextColor(if (isUser) Color.WHITE else Color.rgb(32, 33, 36))
+            setTextColor(Color.rgb(32, 33, 36))
             setPadding(0, dp(2), 0, dp(2))
             setLineSpacing(dp(4).toFloat(), 1.02f)
-            setTextIsSelectable(true)
+            setTextIsSelectable(false)
+            contentDescription = if (isUser) "Pesan Anda. Tekan dan tahan untuk tindakan." else
+                "Pesan $speaker. Tekan dan tahan untuk tindakan."
+            setOnLongClickListener {
+                showMessageActions(
+                    this,
+                    safeMessage,
+                    isAssistant,
+                    speaker == "Tata AI",
+                    correctionQuestion
+                )
+                true
+            }
         }
         column.addView(body, LinearLayout.LayoutParams(-1, -2))
         if (isUser) lastUserQuestionForCorrection = safeMessage
-
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(5), 0, 0)
-        }
-        fun addAction(label: String, description: String, action: () -> Unit) {
-            val item = TextView(this).apply {
-                text = label
-                textSize = 12f
-                setTextColor(Color.rgb(105, 110, 120))
-                setPadding(dp(7), dp(5), dp(12), dp(5))
-                contentDescription = description
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
-            }
-            actions.addView(item)
-        }
-        addAction("Salin", "Salin teks pesan") { copyMessage(safeMessage) }
-        addAction("Bagikan", "Bagikan teks pesan") { shareMessage(safeMessage) }
-        if (isAssistant) {
-            addAction("Bacakan", "Bacakan jawaban") { speakAssistant(safeMessage) }
-            if (speaker == "Tata AI" && lastUserQuestionForCorrection.isNotBlank()) {
-                addAction("Koreksi", "Koreksi jawaban Tata") {
-                    showLearningRecordEditor(lastUserQuestionForCorrection, safeMessage)
-                }
-            }
-        }
-        column.addView(actions)
         row.addView(column, LinearLayout.LayoutParams(
             (resources.displayMetrics.widthPixels * if (isUser) 0.82f else 0.94f).toInt(), -2
         ))

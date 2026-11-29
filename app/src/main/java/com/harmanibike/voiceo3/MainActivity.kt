@@ -786,7 +786,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, "pengetahuan-tata-terenskripsi.json")
+                putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
             }
             startActivityForResult(intent, REQUEST_EXPORT_JSON)
         }
@@ -910,7 +910,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, "tata-learning-lab-terenskripsi.json")
+                putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
             }
             startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
         }

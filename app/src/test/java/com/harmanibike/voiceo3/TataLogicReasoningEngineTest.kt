@@ -47,6 +47,17 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum terbukti dari premis"))
     }
 
+    @Test fun identifiesUnsupportedSyllogismConclusion() {
+        val answer = engine.analyze("Uji logika: semua kucing adalah hewan, Milo adalah anjing, maka Milo adalah kucing")!!
+        assertTrue(answer.contains("tidak otomatis mengikuti premis"))
+    }
+
+    @Test fun identifiesHiddenAssumptionInObservation() {
+        val answer = engine.analyze("Uji logika: Budi memakai payung, berarti hujan")!!
+        assertTrue(answer.contains("asumsi tersembunyi"))
+        assertTrue(answer.contains("belum pasti"))
+    }
+
     @Test fun warnsThatCorrelationDoesNotProveCause() {
         val answer = engine.analyze("Uji logika: karena jalan basah maka pasti hujan")!!
         assertTrue(answer.contains("belum cukup membuktikan sebab-akibat"))

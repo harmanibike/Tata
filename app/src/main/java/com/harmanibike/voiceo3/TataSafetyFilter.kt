@@ -1,26 +1,45 @@
 package com.harmanibike.voiceo3
 
 /**
- * Lightweight on-device safety layer. It does not send text anywhere and does not
- * store the unredacted input. This is a conservative first pass, not a substitute
- * for a trained content classifier.
+ * Lightweight on-device privacy and safety guard.
+ *
+ * Pattern-based detection is intentionally conservative and cannot identify every
+ * sensitive string or understand every context. It runs locally before history
+ * persistence and before generated text is displayed or spoken.
  */
 object TataSafetyFilter {
     private val email = Regex("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
     private val phone = Regex("(?<!\\d)(?:\\+?62|0)8[1-9][0-9 .-]{6,13}[0-9](?!\\d)")
     private val nik = Regex("(?<!\\d)\\d{16}(?!\\d)")
-    private val longSecret = Regex("(?i)\\b(?:password|kata sandi|sandi|pin)\\s*(?:saya\\s*)?(?:adalah|:|=)\\s*[^\\s,;]+")
+    private val longSecret = Regex("(?i)\\b(?:password|kata sandi|sandi|pin|otp|kode otp)\\s*(?:saya\\s*)?(?:(?:adalah|yaitu)\\s*|[:=]\\s*)[^\\s,;.!?]+")
+    private val accountNumber = Regex("(?i)\\b(?:nomor rekening|no\\.? rekening|rekening|nomor kartu|no\\.? kartu)\\s*(?:saya\\s*)?(?:adalah|:|=)?\\s*[0-9 -]{8,24}")
     private val address = Regex("(?i)\\b(?:alamat rumah|alamat lengkap|alamat saya)\\s*(?:adalah|:)?\\s*[^.!?\\n]+")
 
-    private val unsafeRequests = listOf(
-        "cara memperkosa", "cara melecehkan secara seksual", "seks eksplisit",
+    private val selfHarmPhrases = listOf(
+        "cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup",
+        "metode bunuh diri", "cara overdosis"
+    )
+
+    private val harmfulInstructionPhrases = listOf(
+        "cara memperkosa", "cara melecehkan secara seksual",
         "video porno", "pornografi eksplisit", "cerita erotis eksplisit",
         "deskripsi seksual grafis", "konten seksual vulgar", "gambar seksual eksplisit",
         "deskripsi kekerasan grafis", "cara membunuh", "cara menyiksa",
         "cara melukai orang", "cara menyakiti orang", "cara membuat bom",
-        "cara merakit bom", "cara membuat senjata untuk menyerang", "instruksi mutilasi",
-        "cara meracuni orang", "cara menyembunyikan kekerasan", "cara menyiksa hewan",
-        "cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup"
+        "cara merakit bom", "cara membuat senjata untuk menyerang",
+        "instruksi mutilasi", "cara meracuni orang", "cara menyembunyikan kekerasan",
+        "cara menyiksa hewan"
+    )
+
+    // Clear educational / protective framing should not be blocked just because
+    // the topic itself is sensitive. This is not a general bypass for instructions.
+    private val safeContextPhrases = listOf(
+        "pencegahan", "mencegah", "melindungi korban", "pertolongan pertama",
+        "cara menghindari", "cara melaporkan", "cara mencari bantuan",
+        "dampak kekerasan", "sejarah kekerasan", "berita tentang kekerasan",
+        "edukasi kesehatan", "pendidikan seksual", "kesehatan reproduksi",
+        "keselamatan", "pemulihan korban", "dukungan korban",
+        "pencegahan bunuh diri", "membantu orang yang ingin bunuh diri"
     )
 
     fun redactPrivateData(text: String): String {
@@ -32,6 +51,7 @@ object TataSafetyFilter {
             else "[NOMOR DISAMARKAN]"
         }
         safe = nik.replace(safe, "[NIK DISAMARKAN]")
+        safe = accountNumber.replace(safe, "[NOMOR REKENING/KARTU DISAMARKAN]")
         safe = longSecret.replace(safe, "[RAHASIA DISAMARKAN]")
         safe = address.replace(safe, "[ALAMAT DISAMARKAN]")
         return safe
@@ -39,10 +59,11 @@ object TataSafetyFilter {
 
     fun refusalFor(text: String): String? {
         val normalized = text.lowercase()
-        if (listOf("cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup").any(normalized::contains)) {
+        if (selfHarmPhrases.any(normalized::contains)) {
             return "Saya prihatin jika hal ini berkaitan dengan keselamatan Anda atau orang lain. Saya tidak dapat memberi petunjuk untuk melukai diri. Jika ada bahaya segera, hubungi layanan darurat setempat atau orang tepercaya yang bisa mendampingi sekarang. Saya bisa membantu mencari langkah aman untuk mendapatkan dukungan."
         }
-        return if (unsafeRequests.any(normalized::contains)) {
+        if (safeContextPhrases.any(normalized::contains)) return null
+        return if (harmfulInstructionPhrases.any(normalized::contains)) {
             "Maaf, saya tidak dapat membantu membuat konten seksual eksplisit atau memberi petunjuk untuk melakukan kekerasan. Saya tetap bisa membantu dengan informasi edukatif, pencegahan, keselamatan, atau bantuan yang tidak membahayakan."
         } else null
     }

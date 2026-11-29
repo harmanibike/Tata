@@ -174,8 +174,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(16), dp(11), dp(14), dp(11))
             setOnEditorActionListener { _, actionId, event ->
                 val enterPressed = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                    event.action == android.view.KeyEvent.ACTION_DOWN &&
-                    event.isShiftPressed == false
+                    event?.action == android.view.KeyEvent.ACTION_DOWN &&
+                    event?.isShiftPressed == false
                 if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
                     submitTypedMessage()
                     true

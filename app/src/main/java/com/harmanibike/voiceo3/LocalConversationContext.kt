@@ -25,7 +25,7 @@ class LocalConversationContext(
         val clean = question.trim().trimEnd('?', '!', '.', ',')
         val lower = clean.lowercase(Locale("id", "ID"))
         val markers = listOf(
-            "tentang ", "mengenai ", "apa itu ", "jelaskan ", "terangkan ",
+            "tentang ", "mengenai ", "apa itu ", "jelaskan ", "terangkan ", "berita tentang ", "informasi tentang ",
             "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
         )
         val marker = markers.firstOrNull { lower.startsWith(it) }
@@ -70,7 +70,7 @@ class LocalConversationContext(
         if (text.length > 100) return false
         val phrases = listOf(
             "lanjutkan", "lanjut", "teruskan", "terus",
-            "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",
+            "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",\n            "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",\n            "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",\n            "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
             "contohnya", "contoh lainnya", "contoh lain",
             "apa maksudnya", "maksudnya apa", "mengapa demikian",
             "kenapa begitu", "bagaimana dengan itu", "bagaimana tadi",

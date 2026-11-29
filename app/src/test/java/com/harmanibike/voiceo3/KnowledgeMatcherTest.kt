@@ -41,6 +41,34 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun reviewedLearningAnswerCreatesUsefulLocalSearchTerms() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Apa fungsi freehub sepeda?",
+            "Freehub memakai mekanisme ratchet dan pawl untuk meneruskan kayuhan serta membuat roda meluncur."
+        )
+        assertTrue(keywords.contains("freehub"))
+        assertTrue(keywords.contains("ratchet"))
+        assertTrue(keywords.contains("pawl"))
+        assertTrue(keywords.size <= 20)
+        assertTrue(KnowledgeMatcher.rank(
+            "Bagaimana mekanisme ratchet?",
+            listOf(KnowledgeEntry("Apa fungsi freehub sepeda?", keywords, "Jawaban yang telah ditinjau."))
+        ).isNotEmpty())
+    }
+
+    @Test
+    fun keywordExtractorSkipsCommonWordsAndHonorsLimit() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Apa itu sepeda?",
+            "Sepeda adalah kendaraan untuk berolahraga dengan pedal dan rantai.",
+            limit = 3
+        )
+        assertEquals(3, keywords.size)
+        assertTrue("adalah" !in keywords)
+        assertTrue("untuk" !in keywords)
+    }
+
+    @Test
     fun answerComposerDoesNotInventWhenThereIsNoMatch() {
         assertNull(KnowledgeAnswerComposer.compose("resep rendang", emptyList()))
     }

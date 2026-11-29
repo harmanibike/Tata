@@ -43,6 +43,20 @@ class MathExplanationEngineTest {
     }
 
     @Test
+    fun treatsXAndAsteriskAsEquivalentMultiplicationSymbols() {
+        val xLower = engine.explain("Jelaskan 4 x 5")!!
+        val xUpper = engine.explain("Jelaskan 4 X 5")!!
+        val asterisk = engine.explain("Jelaskan 4*5")!!
+        val times = engine.explain("Jelaskan 4 × 5")!!
+
+        listOf(xLower, xUpper, asterisk, times).forEach { answer ->
+            assertTrue(answer.contains("hasil akhirnya adalah 20"))
+            assertTrue(answer.contains("4 + 4 + 4 + 4 + 4 = 20"))
+            assertTrue(answer.contains("dijumlahkan sebanyak 5 kali"))
+        }
+    }
+
+    @Test
     fun rejectsNonMathOrAmbiguousInput() {
         assertEquals(null, engine.explain("Jelaskan fotosintesis"))
         assertEquals(null, engine.explain("Jelaskan 1+"))

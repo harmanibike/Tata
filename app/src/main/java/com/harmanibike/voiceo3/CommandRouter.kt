@@ -20,9 +20,7 @@ class CommandRouter(
     private val localLlmEngine: LocalLlmEngine
 ) {
     private val offlineConversation = OfflineConversationEngine()
-    private val localReasoning = LocalReasoningEngine()
-    private val logicContext = LogicContextEngine()
-    private val tataGenerativeEngine = TataGenerativeEngine()
+    private val reasoningCoordinator = TataReasoningCoordinator()
 
     suspend fun handle(rawCommand: String): String = withContext(Dispatchers.Main) {
         val command = rawCommand.lowercase(Locale("id", "ID")).trim()
@@ -86,14 +84,9 @@ class CommandRouter(
             else -> {
                 // Klasifikasikan konteks fiksi, hipotesis, dan kontradiksi sebelum
                 // mesin pengetahuan atau model mencoba menjawabnya sebagai fakta.
-                val logicAnswer = logicContext.analyze(rawCommand)
-                if (logicAnswer != null) logicAnswer
+                val deterministicReasoning = reasoningCoordinator.solveDeterministic(rawCommand)
+                if (deterministicReasoning != null) deterministicReasoning.answer
                 else {
-                    // Prioritaskan kalkulasi deterministik agar tidak tertimpa kecocokan
-                    // pengetahuan lokal yang kebetulan mirip dengan pertanyaan hitung.
-                    val calculationAnswer = localReasoning.calculate(rawCommand)
-                    if (calculationAnswer != null) calculationAnswer
-                    else {
                     val relevantKnowledge = knowledgeStore.searchRelevant(rawCommand, 3)
                     val localAnswer = KnowledgeAnswerComposer.compose(rawCommand, relevantKnowledge)
                     if (localAnswer != null) localAnswer
@@ -111,15 +104,14 @@ class CommandRouter(
                             else {
                                 // Code-based generative fallback: structured language composition,
                                 // not a pretrained neural language model and not a source of facts.
-                                val composedAnswer = tataGenerativeEngine.respond(rawCommand)
-                                composedAnswer ?: if (!localLlmEngine.isLoaded) {
+                                val composedAnswer = reasoningCoordinator.compose(rawCommand)
+                                composedAnswer?.answer ?: if (!localLlmEngine.isLoaded) {
                                     "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
                                 } else {
                                     "Model AI lokal belum berhasil menyusun jawaban. Coba gunakan kalimat yang lebih sederhana atau periksa kecocokan model."
                                 }
                             }
                         }
-                    }
                     }
                 }
             }

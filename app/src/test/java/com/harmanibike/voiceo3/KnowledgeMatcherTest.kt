@@ -51,3 +51,29 @@ class KnowledgeMatcherTest {
         assertEquals(entries.first().answer, answer)
     }
 }
+
+class HealthKnowledgeTest {
+    @Test
+    fun answersGeneralInfluenzaQuestionWithSafetyNote() {
+        val answer = HealthKnowledge.answer("Apa itu influenza?")
+        assertTrue(answer.orEmpty().contains("virus influenza"))
+        assertTrue(answer.orEmpty().contains("bukan diagnosis"))
+    }
+
+    @Test
+    fun doesNotRecommendAntibioticsForFlu() {
+        val answer = HealthKnowledge.answer("Apakah antibiotik bisa menyembuhkan influenza?")
+        assertTrue(answer.orEmpty().contains("tidak membunuh virus influenza"))
+    }
+
+    @Test
+    fun urgentSymptomsReturnEmergencyGuidance() {
+        val answer = HealthKnowledge.answer("Saya mengalami sesak napas")
+        assertTrue(answer.orEmpty().contains("Segera hubungi layanan darurat"))
+    }
+
+    @Test
+    fun unrelatedHealthQueryDoesNotGuess() {
+        assertNull(HealthKnowledge.answer("Bagaimana memperbaiki freehub sepeda?"))
+    }
+}

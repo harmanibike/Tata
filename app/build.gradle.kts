@@ -72,8 +72,8 @@ android {
 
 dependencies {
     // Full SQLite database encryption; native library supports arm64-v8a and Android API 23+.
-    implementation("net.zetetic:sqlcipher-android:4.20.0@aar")
-    implementation("androidx.sqlite:sqlite:2.7.0")
+    implementation("net.zetetic:sqlcipher-android:4.13.0@aar")
+    implementation("androidx.sqlite:sqlite:2.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jsoup:jsoup:1.18.3")
     testImplementation("junit:junit:4.13.2")

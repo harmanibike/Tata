@@ -42,7 +42,7 @@ internal class TataLogicReasoningEngine {
         }
 
         // Simple implication checks: if all A are B, and X is A, then X is B.
-        val syllogism = Regex("^(?:jika )?semua ([\\p{L} ]+?) adalah ([\\p{L} ]+?),? maka ([\\p{L} ]+?) adalah ([\\p{L} ]+)$").matchEntire(premise)
+        val syllogism = Regex("^([\\p{L} ]+?) adalah ([\\p{L} ]+?), maka ([\\p{L} ]+?) adalah ([\\p{L} ]+)$").matchEntire(premise)
         if (syllogism != null) {
             val a = syllogism.groupValues[1].trim()
             val b = syllogism.groupValues[2].trim()

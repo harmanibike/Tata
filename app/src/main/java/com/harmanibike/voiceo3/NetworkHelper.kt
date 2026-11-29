@@ -386,31 +386,84 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
     }
 
-    /** News feeds become a compact research summary, not an article list. */
+    /** News research reads available publisher pages and extracts query-relevant evidence. */
     private fun buildNewsResearchSummary(items: List<NewsItem>, query: String): String {
-        val ignored = setOf("yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah", "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena")
-        val terms = items.flatMap { item ->
-            Regex("[\\p{L}]{4,}").findAll(item.title + " " + item.description)
-                .map { it.value.lowercase(Locale.ROOT) }.filterNot { it in ignored }.toList()
-        }.groupingBy { it }.eachCount().filter { it.value >= 2 }
-            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length }).take(8)
+        val ignored = setOf("yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah", "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena", "tentang")
         val publishers = items.map { it.source }.distinct()
+        // Read only a few original pages; retain RSS snippets when publishers block page access.
+        val evidence = items.take(3).map { item ->
+            val body = runCatching { readWebPage(item.link) }.getOrDefault("")
+            WebResult(item.title, item.link, item.description, body, item.source)
+        }
+        val queryTokens = Regex("[\\p{L}]{3,}").findAll(query.lowercase(Locale.ROOT))
+            .map { it.value }.filterNot { it in ignored }.toSet()
+        fun keySentences(item: WebResult): List<String> {
+            val text = listOf(item.content, item.snippet).filter { it.isNotBlank() }.joinToString(" ")
+            return Regex("(?<=[.!?])\\s+|\\n+").split(text)
+                .map { it.trim() }
+                .filter { it.length in 65..420 }
+                .distinct()
+                .map { sentence ->
+                    val tokens = Regex("[\\p{L}]{3,}").findAll(sentence.lowercase(Locale.ROOT))
+                        .map { it.value }.toSet()
+                    val overlap = tokens.intersect(queryTokens).size
+                    val hasData = Regex("\\d").containsMatchIn(sentence)
+                    sentence to (overlap * 2 + if (hasData) 1 else 0)
+                }
+                .filter { it.second > 0 }
+                .sortedByDescending { it.second }
+                .map { it.first }
+                .distinct()
+                .take(2)
+        }
+        val readableCount = evidence.count { it.content.isNotBlank() }
+        val points = evidence.map { it to keySentences(it) }
+        val sourceTexts = evidence.map { "\${it.title}. \${it.snippet} \${it.content}" }
+        val recurring = evidence.map { item ->
+            Regex("[\\p{L}]{4,}").findAll("\${item.title} \${item.snippet} \${item.content}".lowercase(Locale.ROOT))
+                .map { it.value }.filterNot { it in ignored }.toSet()
+        }.flatten().groupingBy { it }.eachCount()
+            .filter { it.value >= 2 }.keys.sortedByDescending { it.length }.take(6)
+        val numbers = ResearchEvidenceAnalyzer.extractNumericStatements(sourceTexts)
         return buildString {
             append("Hasil riset Tata")
             if (query.isNotBlank()) append(" tentang ").append(query)
-            append("\n\nRingkasan data: ditemukan ").append(items.size).append(" ringkasan dari ").append(publishers.size).append(" penerbit.\n")
-            append("Penerbit yang terjangkau: ").append(publishers.joinToString(", ")).append("\n")
-            if (terms.isNotEmpty()) {
-                append("Topik yang sering muncul pada ringkasan: ").append(terms.joinToString(", ") { it.key + " (" + it.value + ")" }).append(". Pola kata bukan bukti kebenaran.\n")
-            } else append("Belum terlihat pola topik berulang yang kuat.\n")
-            append("\nAnalisis Tata: data yang tersedia masih berupa judul dan cuplikan RSS, belum pemeriksaan isi lengkap artikel. Tata tidak menarik kesimpulan sebab-akibat atau menyatakan klaim sebagai fakta terverifikasi dari data terbatas ini.")
-            append("\n\nReferensi untuk pemeriksaan:")
+            append("\n\nTata menemukan ").append(items.size).append(" hasil berita dari ")
+                .append(publishers.size).append(" penerbit. Isi halaman yang berhasil dibaca: ")
+                .append(readableCount).append(" dari ").append(evidence.size).append(".")
+            append("\n\nTemuan utama dari isi sumber:")
+            var pointNumber = 0
+            points.forEach { (item, sentences) ->
+                append("\n\n").append(item.source).append(" — ").append(item.title)
+                if (sentences.isNotEmpty()) {
+                    sentences.forEach { sentence ->
+                        pointNumber++
+                        append("\n").append(pointNumber).append(". ").append(sentence)
+                    }
+                } else if (item.content.isBlank()) {
+                    append("\nHalaman asli tidak berhasil dibaca; bagian ini hanya didukung judul dan cuplikan RSS.")
+                } else {
+                    append("\nIsi terbaca, tetapi belum ada kalimat yang cukup relevan dengan kata kunci untuk diringkas.")
+                }
+            }
+            append("\n\nPerbandingan sementara:")
+            if (recurring.isNotEmpty()) {
+                append("\nPokok bahasan yang muncul di lebih dari satu sumber: ")
+                    .append(recurring.joinToString(", "))
+                    .append(". Ini menunjukkan irisan topik, bukan otomatis kesepakatan fakta.")
+            } else append("\nBelum ada pokok bahasan yang dapat dipastikan berulang di beberapa sumber.")
+            if (numbers.isNotEmpty()) {
+                append("\nData angka/tanggal yang ditemukan (perlu cek konteks):")
+                numbers.take(4).forEach { append("\n- ").append(it) }
+            } else append("\nBelum ditemukan data angka dengan konteks/satuan yang dapat dikenali.")
+            append("\n\nKesimpulan Tata: temuan di atas diambil dari teks sumber yang berhasil dibaca. Jika halaman tidak dapat diakses, Tata menandainya dan tidak mengarang isi. Ringkasan ini belum merupakan verifikasi independen atas setiap klaim.")
+            append("\n\nReferensi:")
             items.forEachIndexed { index, item ->
                 append("\n").append(index + 1).append(". ").append(item.title)
                 append("\n   Penerbit: ").append(item.source)
                 append("\n   Tautan: ").append(item.link)
             }
-        }
+        }.take(5000)
     }
 
     /** Feeds from the same publisher stay under one heading, even when they cover different sections. */

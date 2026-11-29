@@ -322,6 +322,12 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             chain.any { it is java.net.SocketTimeoutException } -> "timeout"
             chain.any { it is java.net.UnknownHostException } -> "DNS/tidak dapat menemukan host"
             chain.any { it is java.net.ConnectException } -> "koneksi ditolak/terputus"
+            chain.filterIsInstance<org.jsoup.HttpStatusException>().firstOrNull()?.let { it.statusCode() } == 429 ->
+                "HTTP 429: Wikipedia membatasi permintaan sementara; tunggu beberapa saat atau gunakan sumber lain"
+            chain.filterIsInstance<org.jsoup.HttpStatusException>().firstOrNull() != null -> {
+                val httpError = chain.filterIsInstance<org.jsoup.HttpStatusException>().first()
+                "HTTP ${httpError.statusCode()}: server menolak permintaan"
+            }
             else -> (error.javaClass.simpleName + (error.message?.let { ": " + it } ?: "")).take(120)
         }
     }
@@ -343,9 +349,12 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         val searchUrl = "https://id.wikipedia.org/w/index.php?search=" +
             android.net.Uri.encode(query)
         val doc = Jsoup.connect(searchUrl)
-            .userAgent(browserAgent)
+            // Identify the app honestly; Wikipedia may throttle generic scraper/browser agents.
+            .userAgent("TataAI/2.4.1 (Android; https://github.com/harmanibike/Tata)")
+            .header("Accept", "text/html,application/xhtml+xml")
             .header("Accept-Language", "id-ID,id;q=0.9,en;q=0.5")
-            .timeout(12_000)
+            .header("Cache-Control", "no-cache")
+            .timeout(15_000)
             .maxBodySize(1_500_000)
             .followRedirects(true)
             .get()

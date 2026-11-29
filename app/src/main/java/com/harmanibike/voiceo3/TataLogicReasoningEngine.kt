@@ -41,17 +41,6 @@ internal class TataLogicReasoningEngine {
             return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
-        // Simple categorical syllogism.
-        val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah (.+?), maka (.+?) adalah (.+?)$").matchEntire(premise)
-        if (syllogism != null && syllogism.groupValues[1] == syllogism.groupValues[4] && syllogism.groupValues[3] == syllogism.groupValues[5] && syllogism.groupValues[2] == syllogism.groupValues[6]) {
-            return "Kesimpulan valid secara bentuk: semua ${syllogism.groupValues[1]} termasuk ${syllogism.groupValues[2]}; ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[1]}; maka ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[2]}. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
-        }
-
-        // Same syllogism shape, but terms do not connect: explain the missing link.
-        if (syllogism != null) {
-            return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
-        }
-
         // Multi-step categorical chain:
         // all A are B; all B are C; X is A; therefore X is C.
         val chainParts = premise.split(",").map { it.trim() }
@@ -84,6 +73,18 @@ internal class TataLogicReasoningEngine {
                     "Kesimpulan belum terbukti dari premis yang diberikan. Tata tidak menemukan jalur hubungan kategori dari ${individual.second} menuju ${target}. Diperlukan premis tambahan atau kesimpulan yang diperbaiki."
                 }
             }
+        }
+
+
+        // Simple categorical syllogism.
+        val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah (.+?), maka (.+?) adalah (.+?)$").matchEntire(premise)
+        if (syllogism != null && syllogism.groupValues[1] == syllogism.groupValues[4] && syllogism.groupValues[3] == syllogism.groupValues[5] && syllogism.groupValues[2] == syllogism.groupValues[6]) {
+            return "Kesimpulan valid secara bentuk: semua ${syllogism.groupValues[1]} termasuk ${syllogism.groupValues[2]}; ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[1]}; maka ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[2]}. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
+        }
+
+        // Same syllogism shape, but terms do not connect: explain the missing link.
+        if (syllogism != null) {
+            return "Kesimpulan tidak otomatis mengikuti premis. Tata memeriksa apakah subjek dan kategori pada kedua premis tersambung; pada argumen ini ada istilah yang tidak cocok. Diperlukan premis penghubung atau kesimpulan yang diperbaiki."
         }
 
         // Flag a common hidden assumption in observation-to-conclusion arguments.

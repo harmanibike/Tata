@@ -24,6 +24,20 @@ class TataSafetyFilterTest {
     }
 
     @Test
+    fun masksInternationalPhoneFormatsAndUnlabeledPaymentCardNumbers() {
+        val localPhone = "0812" + "3456" + "7890"
+        val internationalPhone = "+62 812-3456-7890"
+        val card = "4".repeat(16)
+        val safe = TataSafetyFilter.redactPrivateData(
+            "Nomor saya $internationalPhone atau $localPhone. Kartu $card."
+        )
+        assertTrue(!safe.contains(internationalPhone))
+        assertTrue(!safe.contains(localPhone))
+        assertTrue(!safe.contains(card))
+        assertTrue(safe.contains("[NOMOR KARTU DISAMARKAN]"))
+    }
+
+    @Test
     fun masksHomeAddressAndFinancialIdentifiers() {
         val safe = TataSafetyFilter.redactPrivateData(
             "Alamat rumah saya adalah Jalan Melati nomor 10. Nomor rekening: 123456789012"

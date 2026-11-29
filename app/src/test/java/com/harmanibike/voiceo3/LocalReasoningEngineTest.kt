@@ -294,6 +294,7 @@ class LocalReasoningEngineTest {
         assertEquals(10, ResearchIntent.resultLimit("Carikan 25 berita tentang emas"))
         assertEquals("bengkel di Kediri", ResearchIntent.cleanQuery("Carikan layanan bengkel di Kediri"))
         assertEquals("emas", ResearchIntent.cleanQuery("Carikan 3 berita hari ini tentang emas"))
+        assertEquals("", ResearchIntent.cleanQuery("Carikan 3 berita"))
         assertEquals(1, ResearchIntent.dateWindowDays("Carikan berita hari ini tentang emas"))
         assertEquals(7, ResearchIntent.dateWindowDays("Carikan berita inflasi dalam 7 hari terakhir"))
         assertEquals(30, ResearchIntent.dateWindowDays("Carikan berita ekonomi bulan ini"))

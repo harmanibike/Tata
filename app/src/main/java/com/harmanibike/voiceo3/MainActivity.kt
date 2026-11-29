@@ -273,8 +273,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val screenWidth = resources.displayMetrics.widthPixels
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(250, 250, 250))
-            setPadding(dp(14), dp(18), dp(14), dp(12))
+            setBackgroundColor(Color.rgb(247, 247, 248))
+            setPadding(dp(16), dp(16), dp(16), dp(14))
         }
 
         val topBar = LinearLayout(this).apply {
@@ -283,28 +283,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val brand = TextView(this).apply {
             text = "Tata AI"
-            textSize = 20f
+            textSize = 21f
             setTextColor(Color.rgb(32, 33, 36))
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
-        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
+        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(54), 1f))
         val close = TextView(this).apply {
             text = "✕"
-            textSize = 20f
+            textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(90, 95, 105))
+            setTextColor(Color.rgb(70, 75, 85))
             contentDescription = "Tutup navigasi"
             setOnClickListener { drawer.dismiss() }
         }
-        topBar.addView(close, LinearLayout.LayoutParams(dp(42), dp(48)))
+        topBar.addView(close, LinearLayout.LayoutParams(dp(52), dp(52)))
         panel.addView(topBar)
 
-        fun addNavItem(label: String, symbol: String, action: () -> Unit, prominent: Boolean = false) {
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+        }
+        val menuContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12), 0, dp(16))
+        }
+
+        fun addSection(title: String) {
+            val heading = TextView(this).apply {
+                text = title
+                textSize = 12f
+                setTextColor(Color.rgb(112, 116, 124))
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(dp(12), dp(22), dp(8), dp(10))
+            }
+            menuContent.addView(heading)
+        }
+
+        fun addItem(label: String, symbol: String, action: () -> Unit, prominent: Boolean = false) {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, dp(10), 0)
-                background = if (prominent) rounded(Color.WHITE, 12) else rounded(Color.TRANSPARENT, 10)
+                setPadding(dp(12), 0, dp(12), 0)
+                background = if (prominent) rounded(Color.WHITE, 14) else rounded(Color.TRANSPARENT, 12)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -314,125 +335,69 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             val icon = TextView(this).apply {
                 text = symbol
-                textSize = 19f
+                textSize = 25f
                 gravity = Gravity.CENTER
-                setTextColor(Color.rgb(55, 60, 70))
+                setTextColor(Color.rgb(45, 50, 60))
             }
-            item.addView(icon, LinearLayout.LayoutParams(dp(34), -1))
+            item.addView(icon, LinearLayout.LayoutParams(dp(48), -1))
             val text = TextView(this).apply {
                 text = label
-                textSize = 14f
-                setTextColor(Color.rgb(42, 45, 52))
-                setPadding(dp(8), 0, 0, 0)
+                textSize = 16f
+                setTextColor(Color.rgb(35, 38, 45))
+                setPadding(dp(10), 0, 0, 0)
+                setTypeface(null, if (prominent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
             item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
             if (prominent) {
                 item.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(Color.WHITE)
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.rgb(232, 233, 236))
+                    cornerRadius = dp(14).toFloat()
+                    setStroke(dp(1), Color.rgb(228, 230, 234))
                 }
             }
-            panel.addView(item, LinearLayout.LayoutParams(-1, dp(48)).apply {
-                bottomMargin = dp(5)
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(58)).apply {
+                bottomMargin = dp(4)
             })
         }
 
-        val scroll = ScrollView(this).apply {
-            isFillViewport = false
-            clipToPadding = false
-        }
-        val menuContent = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(14), 0, dp(12))
-        }
-        fun addSection(title: String) {
-            val heading = TextView(this).apply {
-                text = title.uppercase(Locale.ROOT)
-                textSize = 10f
-                setTextColor(Color.rgb(135, 139, 147))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(12), dp(15), dp(8), dp(7))
-            }
-            menuContent.addView(heading)
-        }
-        fun addItem(label: String, symbol: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, dp(10), 0)
-                background = rounded(Color.TRANSPARENT, 10)
-                isClickable = true
-                isFocusable = true
-                setOnClickListener {
-                    drawer.dismiss()
-                    action()
-                }
-            }
-            val icon = TextView(this).apply {
-                text = symbol
-                textSize = 18f
-                gravity = Gravity.CENTER
-                setTextColor(Color.rgb(70, 75, 85))
-            }
-            item.addView(icon, LinearLayout.LayoutParams(dp(34), -1))
-            val text = TextView(this).apply {
-                text = label
-                textSize = 14f
-                setTextColor(Color.rgb(45, 48, 55))
-                setPadding(dp(8), 0, 0, 0)
-            }
-            item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(46)).apply {
-                bottomMargin = dp(2)
-            })
-        }
-
-        addNavItem("Percakapan baru", "＋", {
+        addItem("Percakapan baru", "＋", {
             logView.removeAllViews()
             lastUserQuestionForCorrection = ""
             messageInput.setText("")
             messageInput.requestFocus()
         }, prominent = true)
 
+        addSection("Ruang kerja")
+        addItem("Mode suara", "🎙") { toggleConversationMode() }
+        addItem("Privasi dan data", "🔒") { showDataPrivacySettings() }
+
+        addSection("Alat Tata")
+        addItem("Pengetahuan", "📚") { showKnowledgeManager() }
+        addItem("Learning Lab", "✧") { showLearningLab() }
+        addItem("Model AI lokal", "◇") { showLocalModelsManager() }
+
         scroll.addView(menuContent)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        addSection("Ruang kerja")
-        // Move the section into the scrollable area so long menus remain usable.
-        val sectionHeader = menuContent.getChildAt(menuContent.childCount - 1)
-        (sectionHeader.parent as? LinearLayout)?.removeView(sectionHeader)
-        menuContent.addView(sectionHeader, 0)
-        addItem("Mode suara", "◉") { toggleConversationMode() }
-        addItem("Riwayat percakapan", "◷") { showDataPrivacySettings() }
-
-        addSection("Alat Tata")
-        val toolsHeader = menuContent.getChildAt(menuContent.childCount - 1)
-        (toolsHeader.parent as? LinearLayout)?.removeView(toolsHeader)
-        menuContent.addView(toolsHeader)
-        addItem("Pengetahuan", "▤") { showKnowledgeManager() }
-        addItem("Learning Lab", "✧") { showLearningLab() }
-        addItem("Model AI lokal", "◈") { showLocalModelsManager() }
-
         val bottomDivider = View(this).apply {
-            setBackgroundColor(Color.rgb(232, 233, 236))
+            setBackgroundColor(Color.rgb(225, 227, 231))
         }
         panel.addView(bottomDivider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
             bottomMargin = dp(8)
         })
-        addNavItem("Pengaturan Tata", "⚙", { showSettingsMenu() })
+        addItem("Pengaturan Tata", "⚙", { showSettingsMenu() })
 
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout((screenWidth * 0.84f).toInt().coerceAtMost(dp(360)), -1)
+            setLayout((screenWidth * 0.88f).toInt().coerceAtMost(dp(390)), -1)
             setGravity(Gravity.START)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.28f }
+            attributes = attributes.apply { dimAmount = 0.30f }
         }
         drawer.show()
-        drawer.window?.setLayout((screenWidth * 0.84f).toInt().coerceAtMost(dp(360)), -1)
+        drawer.window?.setLayout((screenWidth * 0.88f).toInt().coerceAtMost(dp(390)), -1)
     }
 
     private fun showSettingsMenu() {

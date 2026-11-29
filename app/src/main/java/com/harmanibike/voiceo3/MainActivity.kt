@@ -84,17 +84,58 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
             android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
-        knowledgeStore = KnowledgeStore(this)
-        localModelStore = LocalModelStore(this)
-        localLlmEngine = LocalLlmEngine()
-        router = CommandRouter(this, knowledgeStore, NetworkHelper(this, knowledgeStore), localLlmEngine)
-        connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        textToSpeech = TextToSpeech(this, this)
-        buildInterface()
-        requestAudioPermission()
-        setupSpeechRecognizer()
-        appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.")
-        requestChatStorageConsentIfNeeded()
+        try {
+            knowledgeStore = KnowledgeStore(this)
+            localModelStore = LocalModelStore(this)
+            localLlmEngine = LocalLlmEngine()
+            router = CommandRouter(this, knowledgeStore, NetworkHelper(this, knowledgeStore), localLlmEngine)
+            connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            textToSpeech = TextToSpeech(this, this)
+            buildInterface()
+            requestAudioPermission()
+            setupSpeechRecognizer()
+            appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.")
+            requestChatStorageConsentIfNeeded()
+        } catch (error: Exception) {
+            showStartupFailure(error)
+        } catch (error: LinkageError) {
+            showStartupFailure(error)
+        }
+    }
+
+    /**
+     * Keep startup failures visible and diagnosable instead of silently closing the app.
+     * The diagnostic is stored only in app-private files; no database or user data is changed.
+     */
+    private fun showStartupFailure(error: Throwable) {
+        val trace = java.io.StringWriter().also { writer ->
+            error.printStackTrace(java.io.PrintWriter(writer))
+        }.toString()
+        runCatching {
+            java.io.File(filesDir, "startup-error.txt").writeText(trace)
+        }
+        android.util.Log.e("TataStartup", "Tata AI startup failed", error)
+
+        val summary = "${error.javaClass.simpleName}: ${error.message ?: "Tidak ada pesan error."}\n\n" +
+            "Tata AI belum dapat dimulai. Data lokal tidak dihapus. Salin detail error dan kirimkan untuk pemeriksaan."
+        val message = TextView(this).apply {
+            text = summary
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Tata AI gagal dibuka")
+            .setView(ScrollView(this).apply { addView(message) })
+            .setPositiveButton("Salin detail error") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(
+                    android.content.ClipData.newPlainText("Tata AI startup error", trace)
+                )
+                Toast.makeText(this, "Detail error disalin.", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
     }
 
     private fun buildInterface() {

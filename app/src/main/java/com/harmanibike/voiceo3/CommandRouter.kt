@@ -78,29 +78,34 @@ class CommandRouter(
                 result?.takeIf { it.isNotBlank() } ?: (UNKNOWN_QUERY_PREFIX + query)
             }
             else -> {
-                val relevantKnowledge = knowledgeStore.searchRelevant(rawCommand, 3)
-                val localAnswer = KnowledgeAnswerComposer.compose(rawCommand, relevantKnowledge)
-                if (localAnswer != null) localAnswer
-                else localReasoning.calculate(rawCommand)
-                    ?: if (command.contains("berita") || command.contains("bacakan kabar") ||
-                    command.contains("kabar hari ini") || command.contains("headline")) {
-                    networkHelper.getTodayNews()
-                } else {
-                    val conversationalAnswer = offlineConversation.respond(rawCommand)
-                    if (conversationalAnswer != null) conversationalAnswer
-                    else {
-                        val modelAnswer = withContext(Dispatchers.IO) {
-                            localLlmEngine.generate(rawCommand)
-                        }?.takeIf { it.isNotBlank() }
-                        if (modelAnswer != null) modelAnswer
+                // Prioritaskan kalkulasi deterministik agar tidak tertimpa kecocokan
+                // pengetahuan lokal yang kebetulan mirip dengan pertanyaan hitung.
+                val calculationAnswer = localReasoning.calculate(rawCommand)
+                if (calculationAnswer != null) calculationAnswer
+                else {
+                    val relevantKnowledge = knowledgeStore.searchRelevant(rawCommand, 3)
+                    val localAnswer = KnowledgeAnswerComposer.compose(rawCommand, relevantKnowledge)
+                    if (localAnswer != null) localAnswer
+                    else if (command.contains("berita") || command.contains("bacakan kabar") ||
+                        command.contains("kabar hari ini") || command.contains("headline")) {
+                        networkHelper.getTodayNews()
+                    } else {
+                        val conversationalAnswer = offlineConversation.respond(rawCommand)
+                        if (conversationalAnswer != null) conversationalAnswer
                         else {
-                            // Code-based generative fallback: structured language composition,
-                            // not a pretrained neural language model and not a source of facts.
-                            val composedAnswer = tataGenerativeEngine.respond(rawCommand)
-                            composedAnswer ?: if (!localLlmEngine.isLoaded) {
-                                "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
-                            } else {
-                                "Model AI lokal belum berhasil menyusun jawaban. Coba gunakan kalimat yang lebih sederhana atau periksa kecocokan model."
+                            val modelAnswer = withContext(Dispatchers.IO) {
+                                localLlmEngine.generate(rawCommand)
+                            }?.takeIf { it.isNotBlank() }
+                            if (modelAnswer != null) modelAnswer
+                            else {
+                                // Code-based generative fallback: structured language composition,
+                                // not a pretrained neural language model and not a source of facts.
+                                val composedAnswer = tataGenerativeEngine.respond(rawCommand)
+                                composedAnswer ?: if (!localLlmEngine.isLoaded) {
+                                    "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
+                                } else {
+                                    "Model AI lokal belum berhasil menyusun jawaban. Coba gunakan kalimat yang lebih sederhana atau periksa kecocokan model."
+                                }
                             }
                         }
                     }

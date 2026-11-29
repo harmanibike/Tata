@@ -11,7 +11,7 @@ object TataSafetyFilter {
     private val email = Regex("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b")
     private val phone = Regex("(?<!\\d)(?:\\+?62|0)8[1-9][0-9 .-]{6,13}[0-9](?!\\d)")
     private val nik = Regex("(?<!\\d)\\d{16}(?!\\d)")
-    private val longSecret = Regex("(?i)\\b(?:password|kata sandi|sandi|pin|otp|kode otp)\\s*(?:saya\\s*)?(?:(?:adalah|yaitu)\\s*|[:=]\\s*)[^\\s,;.!?]+")
+    private val longSecret = Regex("(?i)\\b(?:password|kata sandi|sandi|pin|otp|kode otp)\\s*(?:saya\\s*)?(?:(?:adalah|yaitu)\\s*|[:=]\\s*|\\s+)[A-Za-z0-9@#$%_*!?.-]{4,}")
     private val accountNumber = Regex("(?i)\\b(?:nomor rekening|no\\.? rekening|rekening|nomor kartu|no\\.? kartu)\\s*(?:saya\\s*)?(?:adalah|:|=)?\\s*[0-9 -]{8,24}")
     private val address = Regex("(?i)\\b(?:alamat rumah|alamat lengkap|alamat saya)\\s*(?:adalah|:)?\\s*[^.!?\\n]+")
 

@@ -53,8 +53,8 @@ internal object NewsTopicMatcher {
         if (terms.isEmpty()) return true
         val haystack = tokens("$title $description").toSet()
         val matched = terms.count { it in haystack }
-        // For multi-word queries, accept one strong matching term; single-term
-        // queries must match exactly as a token to avoid unrelated results.
+        // Multi-word queries must match at least half of their meaningful terms;
+        // single-term queries must match exactly as a token.
         return matched >= if (terms.size == 1) 1 else (terms.size + 1) / 2
     }
 

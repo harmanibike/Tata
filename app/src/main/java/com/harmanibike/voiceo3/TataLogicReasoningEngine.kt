@@ -3,73 +3,74 @@ package com.harmanibike.voiceo3
 import java.util.Locale
 
 /**
- * Penalaran logika deterministik untuk premis berbahasa Indonesia.
- * Tidak mengakses jaringan, model eksternal, atau menyimpan premis sebagai fakta.
+ * Mesin penalaran simbolik ringan untuk pola bahasa Indonesia.
+ * Hasilnya bersifat pemeriksaan bentuk argumen, bukan verifikasi fakta dunia nyata.
  */
 internal class TataLogicReasoningEngine {
     fun analyze(raw: String): String? {
         val input = normalize(raw)
         if (input.isBlank()) return null
 
-        val explicit = Regex("\\b(analisis logika|uji logika|tes logika|bedakan fakta dan fiksi|bedakan fiksi dan fakta|ini fakta atau fiksi|ini fiksi atau fakta|periksa penalaran)\\b")
-            .containsMatchIn(input)
+        val explicit = Regex("\\b(analisis logika|uji logika|tes logika|bedakan fakta dan fiksi|bedakan fiksi dan fakta|ini fakta atau fiksi|ini fiksi atau fakta|periksa penalaran|uji kesimpulan)\\b").containsMatchIn(input)
         val premise = input.replace(
-            Regex("^(?:tolong )?(?:analisis logika|uji logika|tes logika|bedakan fakta dan fiksi|bedakan fiksi dan fakta|ini fakta atau fiksi|ini fiksi atau fakta|periksa penalaran)\\s*[:,-]?\\s*"),
+            Regex("^(?:tolong )?(?:analisis logika|uji logika|tes logika|bedakan fakta dan fiksi|bedakan fiksi dan fakta|ini fakta atau fiksi|ini fiksi atau fakta|periksa penalaran|uji kesimpulan)\\s*[:,-]?\\s*"),
             ""
         ).trim()
-        if (premise.isBlank() && explicit) {
-            return "Kirimkan pernyataan atau cerita yang ingin diuji. Saya akan memisahkan premis, asumsi, kesimpulan, dan konteks kenyataannya."
-        }
+        if (premise.isBlank() && explicit) return requestClaim()
 
         val hypothetical = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b").containsMatchIn(premise)
         val fiction = Regex("\\b(dalam cerita|di dunia cerita|cerita fiksi|fiksi|fantasi|dongeng|khayalan|sihir|tokoh rekaan)\\b").containsMatchIn(premise)
-        val asksClassification = explicit || Regex("\\b(fakta atau fiksi|hipotesis atau fakta|termasuk fakta|termasuk fiksi)\\b").containsMatchIn(input)
 
-        // Contradictions that can be established from ordinary meanings, not world knowledge guesses.
+        // Explicit same-subject positive/negative claim.
+        val contradiction = Regex("^(.+?) adalah (.+?) dan \\1 bukan \\2$").find(premise)
+        if (contradiction != null) {
+            return "Ditemukan kontradiksi internal: subjek yang sama dinyatakan termasuk dan tidak termasuk kategori yang sama pada saat/konteks yang sama. Kedua klaim tidak dapat sekaligus benar dalam arti yang sama. Jika waktunya atau konteksnya berbeda, informasi itu perlu dijelaskan."
+        }
+
         val dead = Regex("\\b(mati|meninggal|tewas)\\b").containsMatchIn(premise)
         val speaking = Regex("\\b(bicara|berbicara|ngomong|berkata|bersuara)\\b").containsMatchIn(premise)
-        if (dead && speaking) {
+        if (dead && speaking && !fiction) {
             val prefix = if (hypothetical) "Status premis: HIPOTESIS/PENGANDAIAN. " else ""
-            return prefix + "Pemeriksaan: pernyataan ini bertentangan jika dimaksudkan secara harfiah di dunia nyata. Orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, dalam fiksi—misalnya hantu atau rekaman suara—hal itu dapat terjadi menurut aturan cerita. Kesimpulan: kontradiktif untuk kondisi biologis biasa, tetapi belum tentu kontradiktif di dalam cerita fiksi."
+            return prefix + "Pemeriksaan: pernyataan ini bertentangan jika dimaksudkan secara harfiah di dunia nyata. Orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, suara rekaman, pesan yang diputar, atau tokoh hantu dalam cerita bukan berarti tubuh orang yang meninggal sedang berbicara. Kesimpulan bergantung pada makna 'berbicara' yang dimaksud."
         }
 
         val animal = Regex("\\b(ayam|kucing|anjing|hewan)\\b").containsMatchIn(premise)
         val transformation = Regex("\\b(berubah|bertransformasi|menjadi|disulap)\\b").containsMatchIn(premise)
         val stone = Regex("\\b(batu|batuan|patung batu)\\b").containsMatchIn(premise)
         if (animal && transformation && stone) {
-            val prefix = if (hypothetical) "Status premis: HIPOTESIS/PENGANDAIAN. " else ""
-            return prefix + "Pemeriksaan: perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Jika premis ini bagian dari fantasi atau dongeng, perubahan itu dapat diterima sebagai aturan cerita. Jadi, jangan menyamakan kemungkinan dalam cerita dengan fakta nyata."
+            val status = when { fiction -> "Klasifikasi: FIKSI/FANTASI. "; hypothetical -> "Klasifikasi: HIPOTESIS/PENGANDAIAN. "; else -> "" }
+            return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
-        // Simple implication checks: if all A are B, and X is A, then X is B.
-        val syllogism = Regex("^([\\p{L} ]+?) adalah ([\\p{L} ]+?), maka ([\\p{L} ]+?) adalah ([\\p{L} ]+)$").matchEntire(premise)
+        // Categorical syllogism: all A are B; X is A; therefore X is B.
+        val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah \\1, maka \\3 adalah \\2$").matchEntire(premise)
         if (syllogism != null) {
-            val a = syllogism.groupValues[1].trim()
-            val b = syllogism.groupValues[2].trim()
-            val x = syllogism.groupValues[3].trim()
-            val y = syllogism.groupValues[4].trim()
-            return if (a == x && b == y) {
-                "Penalaran valid secara bentuk: premis menyatakan semua $a termasuk $b, dan kesimpulannya menyatakan $x termasuk $y. Kesimpulan mengikuti premis. Catatan: valid secara logika tidak otomatis membuktikan bahwa premis awal benar di dunia nyata."
-            } else {
-                "Saya belum dapat memastikan kesimpulan dari bentuk kalimat ini. Periksa apakah subjek dan kategori pada kesimpulan benar-benar cocok dengan premis."
-            }
+            val a = syllogism.groupValues[1]
+            val b = syllogism.groupValues[2]
+            val x = syllogism.groupValues[3]
+            return "Kesimpulan valid secara bentuk: semua $a termasuk $b; $x termasuk $a; maka $x termasuk $b. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
         }
 
-        if (fiction) {
-            return "Klasifikasi: FIKSI/FANTASI. Pernyataan ditempatkan dalam dunia rekaan. Saya akan menilainya berdasarkan aturan cerita, bukan menganggapnya sebagai fakta dunia nyata."
+        // Same conclusion as premise without a valid inference is not independently established.
+        val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)
+        if (causal && Regex("\\b(pasti|tentu|maka)\\b").containsMatchIn(premise)) {
+            return "Pemeriksaan sebab-akibat: kata 'karena' atau 'akibat' menunjukkan dugaan hubungan sebab. Namun, urutan kejadian atau dua hal yang muncul bersamaan belum cukup membuktikan sebab-akibat. Perlu bukti mekanisme, pembanding, dan kemungkinan penyebab lain sebelum menyimpulkan 'pasti'."
         }
-        if (hypothetical && (asksClassification || !Regex("\\b(mengapa|kenapa|akibat|kesimpulan)\\b").containsMatchIn(input))) {
-            return "Klasifikasi: HIPOTESIS/PENGANDAIAN. Kondisi ini sedang diminta untuk dibayangkan atau diuji, bukan dinyatakan sebagai kejadian nyata. Premis diterima sementara untuk penalaran; kebenaran faktualnya tetap perlu bukti terpisah."
-        }
-        if (asksClassification) {
-            return "Saya belum bisa menetapkan fakta atau fiksi hanya dari label pertanyaan. Berikan klaim yang spesifik. Fakta perlu bukti yang dapat diperiksa; fiksi mengikuti aturan dunia rekaan; hipotesis adalah asumsi sementara yang diuji."
-        }
+
+        if (fiction) return "Klasifikasi: FIKSI/FANTASI. Pernyataan ditempatkan dalam dunia rekaan. Penilaiannya mengikuti aturan cerita dan tidak otomatis menjadi fakta dunia nyata."
+        if (hypothetical) return "Klasifikasi: HIPOTESIS/PENGANDAIAN. Kondisi ini sedang diminta untuk dibayangkan atau diuji, bukan dinyatakan sebagai kejadian nyata. Premis diterima sementara untuk penalaran; kebenaran faktualnya perlu bukti terpisah."
+        if (explicit) return requestClaim()
         return null
     }
 
+    private fun requestClaim() =
+        "Kirimkan klaim atau rangkaian premis yang ingin diuji. Tata akan memeriksa konsistensi, asumsi, hubungan sebab-akibat, dan apakah kesimpulan benar-benar mengikuti premis."
+
     private fun normalize(value: String): String =
         value.lowercase(Locale("id", "ID"))
-            .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+            .replace(Regex("[.!?;]"), ",")
+            .replace(Regex("[^\\p{L}\\p{N}, ]"), " ")
             .replace(Regex("\\s+"), " ")
-            .trim()
+            .replace(Regex("\\s*,\\s*"), ", ")
+            .trim().trim(',')
 }

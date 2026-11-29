@@ -74,8 +74,11 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 "https://news.google.com/rss/search?q=" +
                     android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
             }
-            val candidates = (customItems + runCatching { readFeed(googleUrl, "Google News") }.getOrDefault(emptyList()))
-                .distinctBy { it.link }
+            val googleItems = runCatching { readFeed(googleUrl, "Google News") }
+                .getOrDefault(emptyList())
+                .map { normalizeGoogleNewsItem(it) }
+            val candidates = (customItems + googleItems)
+                .distinctBy { newsDeduplicationKey(it) }
                 .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
                 .filter { cutoff == null || !it.publishedAt.before(cutoff) }
                 .sortedByDescending { it.publishedAt }
@@ -198,7 +201,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
 
         val latest = distributeBySource(
-            allNews.distinctBy { it.link }.sortedByDescending { it.publishedAt },
+            allNews.distinctBy { newsDeduplicationKey(it) }.sortedByDescending { it.publishedAt },
             5
         )
         if (latest.isEmpty()) {
@@ -220,14 +223,59 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
     }
 
-    /** Adds the RSS category from its URL so two CNN feeds with the same saved name stay distinct. */
-    private fun feedDisplayName(name: String, feedUrl: String): String {
-        val pathSegments = runCatching {
-            URL(feedUrl).path.split('/').filter { it.isNotBlank() }
-        }.getOrDefault(emptyList())
-        val category = pathSegments.firstOrNull { it.lowercase(Locale.ROOT) !in setOf("rss", "feed", "feeds", "api") }
-        return if (category.isNullOrBlank()) name
-        else "$name — " + category.replace('-', ' ').replaceFirstChar { it.uppercase(Locale("id", "ID")) }
+    /** Feeds from the same publisher stay under one heading, even when they cover different sections. */
+    private fun feedDisplayName(name: String, feedUrl: String): String = name.trim()
+
+    private fun normalizeGoogleNewsItem(item: NewsItem): NewsItem {
+        // Google News appends the publisher after the final " - " in most RSS headlines.
+        val suffix = Regex("""\s+-\s+([^-]{2,100})$""").find(item.title)
+        val publisher = suffix?.groupValues?.getOrNull(1)?.trim().orEmpty()
+        val cleanTitle = if (publisher.isNotBlank()) item.title.substring(0, suffix!!.range.first).trim() else item.title
+        val source = canonicalPublisher(publisher).ifBlank { item.source }
+        val resolvedLink = resolveGoogleNewsArticleLink(item.link)
+        return item.copy(title = cleanTitle.ifBlank { item.title }, source = source, link = resolvedLink)
+    }
+
+    private fun canonicalPublisher(value: String): String {
+        val normalized = value.trim()
+        val lower = normalized.lowercase(Locale.ROOT)
+        return when {
+            lower.contains("antara") -> "ANTARA"
+            lower.contains("cnn indonesia") || lower == "cnn" -> "CNN Indonesia"
+            lower.contains("cna indonesia") || lower == "cna" -> "CNA Indonesia"
+            else -> normalized
+        }
+    }
+
+    /** Prefer the publisher's original URL; keep the Google News URL if it cannot be resolved safely. */
+    private fun resolveGoogleNewsArticleLink(link: String): String {
+        if (!link.startsWith("https://news.google.com/")) return link
+        return runCatching {
+            val connection = (URL(link).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+                connectTimeout = 4_000
+                readTimeout = 4_000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
+                setRequestProperty("Range", "bytes=0-0")
+            }
+            try {
+                connection.responseCode
+                val destination = connection.url.toString()
+                val host = URL(destination).host.lowercase(Locale.ROOT)
+                if (host != "news.google.com" && !host.endsWith(".google.com")) destination else link
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrDefault(link)
+    }
+
+    private fun newsDeduplicationKey(item: NewsItem): String {
+        val titleKey = item.title.lowercase(Locale.ROOT)
+            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .trim()
+        if (titleKey.isNotBlank()) return "title:$titleKey"
+        return "url:${item.link.substringBefore('?').trimEnd('/')}"
     }
 
     /** Selects newest items while rotating between publishers to avoid one feed dominating. */
@@ -263,7 +311,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append("【").append(source).append("】\n")
             articles.sortedByDescending { it.publishedAt }.forEach { item ->
                 append(number++).append(". ").append(item.title).append("\n")
-                if (item.description.isNotBlank()) append(item.description.take(260)).append("\n")
+                val description = item.description.trim()
+                val sameAsTitle = description.equals(item.title.trim(), ignoreCase = true) ||
+                    description.startsWith(item.title.trim(), ignoreCase = true)
+                if (description.isNotBlank() && !sameAsTitle) append(description.take(260)).append("\n")
                 append("Tanggal: ").append(timeFormat.format(item.publishedAt)).append(" WIB\n")
                 append("Tautan: ").append(item.link).append("\n\n")
             }

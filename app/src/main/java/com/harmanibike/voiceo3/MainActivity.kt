@@ -680,9 +680,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         AlertDialog.Builder(this)
             .setTitle("Tinjau hasil riset Tata")
             .setMessage(
-                "Hasil pencarian ini masih berupa bahan riset sementara. Belum ada yang disimpan. " +
-                    "Jika ingin mengajarkannya kepada Tata, tinjau dan edit dulu isi serta referensinya. " +
-                    "Penyimpanan baru dilakukan setelah konfirmasi berikutnya."
+                "Hasil pencarian ini masih berupa bahan riset sementara dan belum disimpan ke Learning Lab. " +
+                    "Riwayat percakapan mengikuti pengaturan penyimpanan chat. Jika ingin mengajarkannya kepada Tata, " +
+                    "tinjau dan edit dulu isi serta referensinya. Penyimpanan ke Learning Lab baru dilakukan setelah konfirmasi berikutnya."
             )
             .setPositiveButton("Tinjau hasil") { _, _ ->
                 val safeQuestion = TataSafetyFilter.redactPrivateData(question).take(2000)

@@ -271,10 +271,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showNavigationMenu() {
         val drawer = android.app.Dialog(this)
         val screenWidth = resources.displayMetrics.widthPixels
+        val drawerWidth = (screenWidth * 0.80f).toInt()
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(247, 247, 248))
-            setPadding(dp(16), dp(16), dp(16), dp(14))
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(18), dp(12), dp(18), dp(14))
         }
 
         val topBar = LinearLayout(this).apply {
@@ -283,20 +284,36 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val brand = TextView(this).apply {
             text = "Tata AI"
-            textSize = 21f
-            setTextColor(Color.rgb(32, 33, 36))
+            textSize = 23f
+            setTextColor(Color.BLACK)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
-        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(54), 1f))
+        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
+        val search = TextView(this).apply {
+            text = "⌕"
+            textSize = 34f
+            gravity = Gravity.CENTER
+            setTextColor(Color.BLACK)
+            contentDescription = "Cari percakapan"
+            setOnClickListener {
+                drawer.dismiss()
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Pencarian Tata AI")
+                    .setMessage("Pencarian riwayat percakapan akan tersedia setelah riwayat percakapan dipisahkan menjadi sesi.")
+                    .setPositiveButton("Mengerti", null)
+                    .show()
+            }
+        }
+        topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
         val close = TextView(this).apply {
             text = "✕"
-            textSize = 25f
+            textSize = 24f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(70, 75, 85))
+            setTextColor(Color.BLACK)
             contentDescription = "Tutup navigasi"
             setOnClickListener { drawer.dismiss() }
         }
-        topBar.addView(close, LinearLayout.LayoutParams(dp(52), dp(52)))
+        topBar.addView(close, LinearLayout.LayoutParams(dp(42), dp(52)))
         panel.addView(topBar)
 
         val scroll = ScrollView(this).apply {
@@ -306,26 +323,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12), 0, dp(16))
+            setPadding(0, dp(14), 0, dp(16))
         }
 
         fun addSection(title: String) {
             val heading = TextView(this).apply {
-                text = title
-                textSize = 12f
-                setTextColor(Color.rgb(112, 116, 124))
+                text = title.uppercase()
+                textSize = 11f
+                setTextColor(Color.rgb(120, 120, 120))
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(12), dp(22), dp(8), dp(10))
+                setPadding(dp(10), dp(18), dp(8), dp(8))
             }
             menuContent.addView(heading)
         }
 
-        fun addItem(label: String, symbol: String, action: () -> Unit, prominent: Boolean = false) {
+        fun addItem(label: String, symbol: String, action: () -> Unit) {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), 0, dp(12), 0)
-                background = if (prominent) rounded(Color.WHITE, 14) else rounded(Color.TRANSPARENT, 12)
+                setPadding(dp(6), 0, dp(8), 0)
+                background = rounded(Color.TRANSPARENT, 12)
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
@@ -333,75 +350,127 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     action()
                 }
             }
-            // Keep every menu entry as one clear horizontal row: icon on the left, label beside it.
             val icon = TextView(this).apply {
                 text = symbol
-                textSize = 23f
+                textSize = 28f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-                setTextColor(Color.rgb(45, 50, 60))
+                setTextColor(Color.BLACK)
             }
-            item.addView(icon, LinearLayout.LayoutParams(dp(44), -1))
+            item.addView(icon, LinearLayout.LayoutParams(dp(48), -1))
             val text = TextView(this).apply {
                 text = label
                 textSize = 16f
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 includeFontPadding = false
-                setTextColor(Color.rgb(35, 38, 45))
-                setPadding(dp(8), 0, 0, 0)
-                setTypeface(null, if (prominent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                setTextColor(Color.BLACK)
+                setPadding(dp(10), 0, 0, 0)
             }
             item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
-            if (prominent) {
-                item.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(14).toFloat()
-                    setStroke(dp(1), Color.rgb(228, 230, 234))
-                }
-            }
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(58)).apply {
-                bottomMargin = dp(4)
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(62)).apply {
+                bottomMargin = dp(2)
             })
         }
 
-        addItem("Percakapan baru", "＋", {
-            logView.removeAllViews()
-            lastUserQuestionForCorrection = ""
-            messageInput.setText("")
-            messageInput.requestFocus()
-        }, prominent = true)
+        addItem("Mode suara", "◉") { toggleConversationMode() }
+        addItem("Pengetahuan", "▤") { showKnowledgeManager() }
+        addItem("Learning Lab", "✧") { showLearningLab() }
+        addItem("Model AI lokal", "◇") { showLocalModelsManager() }
+        addItem("Privasi dan data", "☷") { showDataPrivacySettings() }
 
-        addSection("Ruang kerja")
-        addItem("Mode suara", "🎙", { toggleConversationMode() })
-        addItem("Privasi dan data", "🔒", { showDataPrivacySettings() })
-
-        addSection("Alat Tata")
-        addItem("Pengetahuan", "📚", { showKnowledgeManager() })
-        addItem("Learning Lab", "✧", { showLearningLab() })
-        addItem("Model AI lokal", "◇", { showLocalModelsManager() })
+        addSection("Percakapan terbaru")
+        val recentMessages = runCatching { knowledgeStore.getRecentChat(100) }.getOrDefault(emptyList())
+        val recentQuestions = recentMessages
+            .filter { it.first.equals("user", ignoreCase = true) || it.first.equals("Anda", ignoreCase = true) }
+            .asReversed()
+            .distinctBy { it.second.trim() }
+            .take(12)
+        if (recentQuestions.isEmpty()) {
+            val empty = TextView(this).apply {
+                text = "Belum ada percakapan tersimpan."
+                textSize = 14f
+                setTextColor(Color.rgb(125, 125, 125))
+                setPadding(dp(10), dp(12), dp(10), dp(20))
+            }
+            menuContent.addView(empty)
+        } else {
+            recentQuestions.forEach { (_, question) ->
+                val row = TextView(this).apply {
+                    text = question.replace(Regex("\\s+"), " ").take(48)
+                    textSize = 15f
+                    maxLines = 2
+                    gravity = Gravity.CENTER_VERTICAL
+                    setTextColor(Color.rgb(35, 35, 35))
+                    setPadding(dp(10), 0, dp(8), 0)
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        drawer.dismiss()
+                        Toast.makeText(this@MainActivity, "Riwayat sesi belum dapat dibuka satu per satu.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(58)))
+            }
+        }
 
         scroll.addView(menuContent)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val bottomDivider = View(this).apply {
-            setBackgroundColor(Color.rgb(225, 227, 231))
-        }
-        panel.addView(bottomDivider, LinearLayout.LayoutParams(-1, dp(1)).apply {
+        val divider = View(this).apply { setBackgroundColor(Color.rgb(225, 225, 225)) }
+        panel.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
-            bottomMargin = dp(8)
+            bottomMargin = dp(12)
         })
-        addItem("Pengaturan Tata", "⚙", { showSettingsMenu() })
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val newChat = TextView(this).apply {
+            text = "✎   Obrolan"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(49, 97, 235), 28)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                drawer.dismiss()
+                logView.removeAllViews()
+                lastUserQuestionForCorrection = ""
+                messageInput.setText("")
+                messageInput.requestFocus()
+            }
+        }
+        footer.addView(newChat, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
+            rightMargin = dp(12)
+        })
+        val profile = TextView(this).apply {
+            text = "T"
+            textSize = 19f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = rounded(Color.rgb(20, 175, 145), 32)
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Pengaturan Tata"
+            setOnClickListener {
+                drawer.dismiss()
+                showSettingsMenu()
+            }
+        }
+        footer.addView(profile, LinearLayout.LayoutParams(dp(50), dp(50)))
+        panel.addView(footer)
 
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, -1)
+            setLayout(drawerWidth, -1)
             setGravity(Gravity.START)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.30f }
+            attributes = attributes.apply { dimAmount = 0.42f }
         }
         drawer.show()
-        drawer.window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, -1)
+        drawer.window?.setLayout(drawerWidth, -1)
     }
 
     private fun showSettingsMenu() {

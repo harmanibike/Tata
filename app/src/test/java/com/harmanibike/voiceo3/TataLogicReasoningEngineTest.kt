@@ -67,6 +67,22 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("belum dapat dipastikan"))
     }
 
+    @Test fun synthesizesStrongAndWeakEvidenceWithoutBlindlyChoosingAWinner() {
+        val answer = engine.analyze("Uji logika: klaim hujan menyebabkan jalan basah, bukti kuat catatan cuaca menunjukkan hujan, bukti lemah jalan juga dapat disiram")!!
+        assertTrue(answer.contains("Sintesis beberapa bukti"))
+        assertTrue(answer.contains("catatan cuaca menunjukkan hujan"))
+        assertTrue(answer.contains("jalan juga dapat disiram"))
+        assertTrue(answer.contains("BELUM DAPAT DIPASTIKAN"))
+        assertTrue(answer.contains("belum memverifikasi"))
+    }
+
+    @Test fun includesAdditionalEvidenceInMultiEvidenceSynthesis() {
+        val answer = engine.analyze("Uji logika: klaim tanaman layu karena kurang air, bukti kuat tanah sangat kering, bukti lemah daun menguning, bukti tambahan akar membusuk")!!
+        assertTrue(answer.contains("akar membusuk"))
+        assertTrue(answer.contains("relevansi terhadap klaim"))
+        assertTrue(answer.contains("bukti pembeda"))
+    }
+
     @Test fun classifiesAnonymousChainMessageAsWeakSource() {
         val answer = engine.analyze("Uji logika: klaim ramuan menyembuhkan penyakit, sumber pesan berantai, bukti katanya banyak orang sembuh")!!
         assertTrue(answer.contains("LEMAH"))

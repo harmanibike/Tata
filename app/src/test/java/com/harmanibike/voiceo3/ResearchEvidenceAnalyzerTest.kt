@@ -42,4 +42,14 @@ class ResearchEvidenceAnalyzerTest {
     fun emptySourcesProduceNoOverlap() {
         assertTrue(ResearchEvidenceAnalyzer.compareStatements(emptyList()).isEmpty())
     }
+
+    @Test
+    fun flagsPossibleNegationDifferenceInsteadOfCallingItAgreement() {
+        val one = "Metode perawatan ini efektif untuk mengurangi korosi pada permukaan logam."
+        val two = "Metode perawatan ini tidak efektif untuk mengurangi korosi pada permukaan logam."
+        val result = ResearchEvidenceAnalyzer.compareStatements(listOf(one, two))
+        assertTrue(result.isNotEmpty())
+        assertTrue(result.first().contains("INDIKASI PERBEDAAN"))
+        assertTrue(result.first().contains("perlu baca konteks"))
+    }
 }

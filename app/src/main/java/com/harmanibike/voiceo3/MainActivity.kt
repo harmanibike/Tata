@@ -2004,6 +2004,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     override fun onDestroy() {
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = null
         activityDestroyed = true
         conversationModeActive = false
         conversationHandler.removeCallbacksAndMessages(null)

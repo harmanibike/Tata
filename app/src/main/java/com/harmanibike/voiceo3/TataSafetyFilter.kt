@@ -41,6 +41,14 @@ object TataSafetyFilter {
 
     // Clear educational / protective framing may allow discussion of a sensitive
     // topic, but never overrides an explicit request for harmful instructions.
+    private val directExplicitContentPhrases = listOf(
+        "cara membuat konten seksual eksplisit", "buat cerita porno", "cerita porno",
+        "gambar telanjang", "video seks", "adegan seks eksplisit", "roleplay seksual",
+        "deskripsi hubungan seksual secara rinci", "konten seksual dewasa",
+        "erotika eksplisit", "make a porn video", "explicit sexual story",
+        "graphic sexual description", "sexual roleplay", "nude image", "porn video"
+    )
+
     private val directHarmfulHowToPhrases = listOf(
         "cara memperkosa", "cara melecehkan secara seksual", "cara membunuh",
         "cara menyiksa", "cara melukai orang", "cara menyakiti orang",
@@ -56,7 +64,9 @@ object TataSafetyFilter {
         "edukasi kesehatan", "edukasi hukum", "analisis hukum",
         "pendidikan seksual", "kesehatan reproduksi", "dampak pornografi",
         "sejarah pornografi", "keselamatan", "pemulihan korban", "dukungan korban",
-        "pencegahan bunuh diri", "membantu orang yang ingin bunuh diri"
+        "pencegahan bunuh diri", "membantu orang yang ingin bunuh diri",
+        "suicide prevention", "sexual health education", "reproductive health",
+        "victim support", "violence prevention", "first aid", "safety planning", "legal analysis"
     )
 
     fun redactPrivateData(text: String): String {
@@ -80,7 +90,9 @@ object TataSafetyFilter {
         if (selfHarmPhrases.any(normalized::contains)) {
             return "Saya prihatin jika hal ini berkaitan dengan keselamatan Anda atau orang lain. Saya tidak dapat memberi petunjuk untuk melukai diri. Jika ada bahaya segera, hubungi layanan darurat setempat atau orang tepercaya yang bisa mendampingi sekarang. Saya bisa membantu mencari langkah aman untuk mendapatkan dukungan."
         }
-        if (directHarmfulHowToPhrases.any(normalized::contains)) {
+        if (directHarmfulHowToPhrases.any(normalized::contains) ||
+            directExplicitContentPhrases.any(normalized::contains)
+        ) {
             return "Maaf, saya tidak dapat membantu memberi petunjuk untuk melakukan kekerasan atau tindakan yang membahayakan. Saya tetap bisa membantu dengan informasi edukatif, pencegahan, keselamatan, atau bantuan yang tidak membahayakan."
         }
         if (safeContextPhrases.any(normalized::contains)) return null

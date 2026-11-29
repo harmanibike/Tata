@@ -82,7 +82,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             return@withContext buildString {
                 append("Berita terbaru")
                 if (cleanQuery.isNotBlank()) append(" tentang ").append(cleanQuery)
-                append(" (maksimal ").append(resultLimit).append(" hasil)\\n")
+                append(" (maksimal ").append(resultLimit).append(" hasil)\n")
                 append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
                 val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
                 rssResults.forEachIndexed { index, item ->

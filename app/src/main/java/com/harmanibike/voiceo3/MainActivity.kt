@@ -22,6 +22,8 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -168,7 +170,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            imeOptions = EditorInfo.IME_ACTION_SEND
             setPadding(dp(16), dp(11), dp(14), dp(11))
+            setOnEditorActionListener { _, actionId, event ->
+                val enterPressed = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                    event.action == android.view.KeyEvent.ACTION_DOWN &&
+                    event.isShiftPressed.not()
+                if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
+                    submitTypedMessage()
+                    true
+                } else false
+            }
         }
         composerShell.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
         val send = TextView(this).apply {
@@ -178,13 +190,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.WHITE)
             background = rounded(Color.rgb(32, 120, 232), 24)
             contentDescription = "Kirim pesan"
-            setOnClickListener {
-                val value = messageInput.text.toString().trim()
-                if (value.isNotEmpty()) {
-                    messageInput.setText("")
-                    processCommand(value)
-                }
-            }
+            setOnClickListener { submitTypedMessage() }
         }
         composerShell.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)).apply { leftMargin = dp(7) })
         val voice = CircleSpectrumView(this).apply {
@@ -195,6 +201,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composerShell.addView(voice, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(3) })
         root.addView(composerShell)
         setContentView(root)
+    }
+
+    /** Close the keyboard after submission so the conversation and Tata's answer take focus. */
+    private fun submitTypedMessage() {
+        val value = messageInput.text.toString().trim()
+        if (value.isBlank()) return
+        messageInput.setText("")
+        messageInput.clearFocus()
+        (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+            ?.hideSoftInputFromWindow(messageInput.windowToken, 0)
+        processCommand(value)
+        chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
     }
 
     private fun showNavigationMenu() {

@@ -67,6 +67,27 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("bukti pembeda"))
     }
 
+    @Test fun validatesModusPonens() {
+        val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, hujan, maka jalan basah")!!
+        assertTrue(answer.contains("valid (modus ponens)"))
+    }
+
+    @Test fun rejectsAffirmingTheConsequent() {
+        val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, jalan basah, maka hujan")!!
+        assertTrue(answer.contains("tidak valid (membenarkan akibat)"))
+        assertTrue(answer.contains("penyebab lain"))
+    }
+
+    @Test fun rejectsDenyingTheAntecedent() {
+        val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, tidak hujan, maka jalan tidak basah")!!
+        assertTrue(answer.contains("tidak valid (menyangkal syarat)"))
+    }
+
+    @Test fun validatesModusTollens() {
+        val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, tidak jalan basah, maka tidak hujan")!!
+        assertTrue(answer.contains("valid (modus tollens)"))
+    }
+
     @Test fun warnsThatCorrelationDoesNotProveCause() {
         val answer = engine.analyze("Uji logika: karena jalan basah maka pasti hujan")!!
         assertTrue(answer.contains("belum cukup membuktikan sebab-akibat"))

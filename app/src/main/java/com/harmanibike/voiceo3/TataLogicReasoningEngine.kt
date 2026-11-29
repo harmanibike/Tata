@@ -80,12 +80,14 @@ internal class TataLogicReasoningEngine {
             val conclusion = conditional.groupValues[4].trim()
             val notAntecedent = secondPremise == "tidak $antecedent"
             val notConsequent = secondPremise == "tidak $consequent"
+            val conclusionNegatesConsequent = conclusion == "tidak $consequent" ||
+                conclusion == consequent.replaceFirst(" ", " tidak ")
             return when {
                 secondPremise == antecedent && conclusion == consequent ->
                     "Penalaran valid (modus ponens): jika $antecedent maka $consequent; premis menyatakan '$antecedent'; jadi '$consequent' mengikuti aturan bersyarat. Validitas ini bergantung pada kebenaran aturan dan premis."
                 secondPremise == consequent && conclusion == antecedent ->
                     "Kesimpulan tidak valid (membenarkan akibat): dari 'jika $antecedent maka $consequent' dan '$consequent' saja, belum tentu '$antecedent'. Akibat yang sama mungkin memiliki penyebab lain."
-                notAntecedent && conclusion == "tidak $consequent" ->
+                notAntecedent && conclusionNegatesConsequent ->
                     "Kesimpulan tidak valid (menyangkal syarat): tidak terjadinya '$antecedent' belum membuktikan '$consequent' juga tidak terjadi. Akibat itu mungkin muncul melalui jalur lain."
                 notConsequent && conclusion == "tidak $antecedent" ->
                     "Penalaran valid (modus tollens): jika $antecedent maka $consequent; ternyata bukan '$consequent'; maka '$antecedent' tidak terjadi, dengan asumsi aturan bersyarat berlaku dan istilahnya konsisten."

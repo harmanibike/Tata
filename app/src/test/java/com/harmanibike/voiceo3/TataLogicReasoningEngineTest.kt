@@ -54,7 +54,7 @@ class TataLogicReasoningEngineTest {
 
     @Test fun identifiesHiddenAssumptionInObservation() {
         val answer = engine.analyze("Uji logika: Budi memakai payung, berarti hujan")!!
-        assertTrue(answer.contains("asumsi tersembunyi"))
+        assertTrue(answer.contains("Asumsi tersembunyi:"))
         assertTrue(answer.contains("belum pasti"))
     }
 

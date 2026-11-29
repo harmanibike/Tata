@@ -150,9 +150,12 @@ class CommandRouter(
             return buildString {
                 if (assessment.warning != null) append(assessment.warning).append("\n\n")
                 append(research)
-                if (!localLlmEngine.isLoaded) {
+                val searchFailed = research.contains("belum dapat memverifikasi sambungan aman", ignoreCase = true) ||
+                    research.contains("pencarian internet belum berhasil", ignoreCase = true) ||
+                    research.contains("internet belum terhubung", ignoreCase = true)
+                if (!localLlmEngine.isLoaded && !searchFailed) {
                     append("\n\n")
-                    append("Catatan: model generatif lokal belum aktif. Tata menampilkan hasil pencarian dan perbandingan awal, bukan sintesis AI penuh.")
+                    append("Catatan kemampuan: Tata sedang menyajikan hasil sumber, belum membuat sintesis generatif penuh.")
                 }
             }
         }

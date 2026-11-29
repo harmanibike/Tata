@@ -55,7 +55,7 @@ internal object NewsTopicMatcher {
         val matched = terms.count { it in haystack }
         // For multi-word queries, accept one strong matching term; single-term
         // queries must match exactly as a token to avoid unrelated results.
-        return matched >= if (terms.size == 1) 1 else 1
+        return matched >= if (terms.size == 1) 1 else (terms.size + 1) / 2
     }
 
     private fun tokens(value: String): List<String> =

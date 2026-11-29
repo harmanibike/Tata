@@ -691,7 +691,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     initialQuestion = safeQuestion,
                     previousAnswer = "Bahan riset asli ditampilkan di bawah untuk pemeriksaan. Periksa kembali klaim dan sumber sebelum menyimpan.",
                     initialCorrection = safeResearch,
-                    initialSource = references
+                    initialSource = TataSafetyFilter.redactPrivateData(references).take(1000)
                 )
             }
             .setNegativeButton("Jangan simpan", null)

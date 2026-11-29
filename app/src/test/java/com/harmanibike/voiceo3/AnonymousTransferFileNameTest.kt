@@ -8,7 +8,7 @@ class AnonymousTransferFileNameTest {
     @Test
     fun generatedFilenameIsGenericAndContainsNoPersonalIdentifier() {
         val filename = AnonymousTransferFileName.create()
-        assertTrue(filename.matches(Regex("transfer-[A-F0-9]{12}\\\\.json")))
+        assertTrue(filename.matches(Regex("transfer-[A-F0-9]{12}\\.json")))
         assertTrue(!filename.contains("user", ignoreCase = true))
         assertTrue(!filename.contains("device", ignoreCase = true))
     }

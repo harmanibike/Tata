@@ -1,6 +1,6 @@
 package com.harmanibike.voiceo3
 
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -10,7 +10,7 @@ class TataLogicReasoningEngineTest {
     @Test fun labelsHypotheticalWithoutCallingItFact() {
         val answer = engine.analyze("Jika ayam berubah menjadi batu, apa artinya?")!!
         assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
-        assertTrue(answer.contains("dunia nyata"))
+        assertTrue(answer.contains("bukan bukti"))
     }
 
     @Test fun distinguishesFictionFromRealWorldClaim() {
@@ -19,25 +19,34 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("aturan cerita"))
     }
 
-    @Test fun explainsContradictionWithContext() {
+    @Test fun explainsLiteralDeathAndSpeechWithNuance() {
         val answer = engine.analyze("Jika saya mati, saya berbicara")!!
-        assertTrue(answer.contains("pertentangan"))
-        assertTrue(answer.contains("rekaman suara"))
+        assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
+        assertTrue(answer.contains("rekaman"))
     }
 
-    @Test fun checksSimpleValidImplication() {
-        val answer = engine.analyze("Semua kucing adalah hewan, maka semua kucing adalah hewan")!!
+    @Test fun detectsDirectContradiction() {
+        val answer = engine.analyze("Uji logika: Budi adalah siswa dan Budi bukan siswa")!!
+        assertTrue(answer.contains("kontradiksi internal"))
+    }
+
+    @Test fun checksValidCategoricalSyllogism() {
+        val answer = engine.analyze("Uji logika: semua kucing adalah hewan, Milo adalah kucing, maka Milo adalah hewan")!!
         assertTrue(answer.contains("valid secara bentuk"))
-        assertTrue(answer.contains("premis awal benar"))
+        assertTrue(answer.contains("Milo"))
+    }
+
+    @Test fun warnsThatCorrelationDoesNotProveCause() {
+        val answer = engine.analyze("Uji logika: karena jalan basah maka pasti hujan")!!
+        assertTrue(answer.contains("belum cukup membuktikan sebab-akibat"))
     }
 
     @Test fun leavesUnrecognizedQuestionsToOtherEngines() {
-        assertTrue(engine.analyze("Siapa presiden Indonesia?") == null)
+        assertNull(engine.analyze("Siapa presiden Indonesia?"))
     }
 
-    @Test fun asksForStatementWhenClassificationHasNoTarget() {
+    @Test fun asksForClaimWhenClassificationHasNoTarget() {
         val answer = engine.analyze("Bedakan fakta dan fiksi")!!
-        assertNotNull(answer)
-        assertTrue(answer.contains("Kirimkan"))
+        assertTrue(answer.contains("Kirimkan klaim"))
     }
 }

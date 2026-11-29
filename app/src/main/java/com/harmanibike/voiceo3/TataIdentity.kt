@@ -37,7 +37,10 @@ object TataIdentity {
             "kamu bisa apa", "bisa apa kamu", "biasa apa kamu", "apa yang bisa kamu lakukan",
             "apa saja yang bisa kamu lakukan", "apa yang dapat kamu lakukan",
             "kegunaan tata", "kegunaan tata ai", "fitur apa yang kamu punya",
-            "apa saja fitur kamu", "bisa bantu apa", "kamu dapat membantu apa"
+            "apa saja fitur kamu", "bisa bantu apa", "kamu dapat membantu apa",
+            "kemampuan tata ai", "fitur tata ai", "apa saja kemampuan",
+            "apa yang bisa dilakukan tata ai", "apa yang dapat dilakukan tata ai",
+            "apa yang bisa kamu kerjakan", "apa yang dapat kamu kerjakan", "apa tugasmu"
         )
         val padded = " $text "
         return phrases.any { padded.contains(" $it ") } ||
@@ -87,7 +90,8 @@ object TataIdentity {
         val terms = listOf(
             "kemampuan", "bisa apa", "biasa apa", "dapat melakukan",
             "bisa bantu", "dapat membantu", "kegunaan", "fitur apa",
-            "fitur kamu", "yang bisa kamu lakukan"
+            "fitur kamu", "yang bisa kamu lakukan", "bisa dilakukan",
+            "bisa kamu kerjakan", "dapat kamu kerjakan", "tugasmu"
         )
         return terms.any { text.contains(it) }
     }

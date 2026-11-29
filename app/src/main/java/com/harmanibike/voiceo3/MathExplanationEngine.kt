@@ -10,7 +10,13 @@ import java.util.Locale
  */
 internal class MathExplanationEngine {
     fun explain(rawText: String): String? {
-        val expression = rawText.lowercase(Locale("id", "ID"))
+        val normalizedText = rawText.lowercase(Locale("id", "ID")).trim()
+        val requestsExplanation = Regex(
+            "^(?:tolong\\s+)?(?:jelaskan|terangkan|uraikan|bagaimana\\s+cara\\s+(?:menyelesaikan|menghitung)|cara\\s+(?:menyelesaikan|menghitung))\\b"
+        ).containsMatchIn(normalizedText)
+        if (!requestsExplanation) return null
+
+        val expression = normalizedText
             .replace(Regex("^(?:tolong\\s+)?(?:jelaskan|terangkan|uraikan)(?:\\s+(?:cara|langkah|proses)\\s+(?:penyelesaian|perhitungannya?))?\\s*[:：]?\\s*"), "")
             .replace(Regex("^(?:bagaimana\\s+)?cara\\s+(?:menyelesaikan|menghitung)\\s*"), "")
             .trim().removeSuffix("=").trim()

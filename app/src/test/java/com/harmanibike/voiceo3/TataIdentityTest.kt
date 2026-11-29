@@ -46,6 +46,34 @@ class TataIdentityTest {
     }
 
     @Test
+    fun recognizesQuestionsAboutTataCreationAndDevelopment() {
+        val prompts = listOf(
+            "Bagaimana pembuatan nya?",
+            "Bagaimana Tata dibuat?",
+            "Siapa yang membuat Tata AI?",
+            "Tata dibuat pakai apa?",
+            "Menggunakan bahasa pemrograman apa?",
+            "Kapan Tata dibuat?"
+        )
+
+        prompts.forEach { prompt ->
+            assertTrue("Should recognize: $prompt", TataIdentity.isIdentityQuestion(prompt))
+        }
+    }
+
+    @Test
+    fun creationAnswerUsesKnownTechnicalFactsWithoutInventingUnknownDetails() {
+        val answer = TataIdentity.answer("Bagaimana Tata dibuat?", "1.2.3")
+
+        assertTrue(answer.contains("Kotlin"))
+        assertTrue(answer.contains("offline"))
+        assertTrue(answer.contains("RSS"))
+        assertTrue(answer.contains("API AI eksternal"))
+        assertTrue(answer.contains("tidak akan mengarang"))
+        assertTrue(answer.contains("1.2.3"))
+    }
+
+    @Test
     fun doesNotClassifyUnrelatedQuestionsAsIdentityQuestions() {
         listOf("Bagaimana cuaca hari ini?", "Jelaskan fotosintesis", "Hitung 12 + 8")
             .forEach { prompt ->

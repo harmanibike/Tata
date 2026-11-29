@@ -35,6 +35,28 @@ internal class TataLogicReasoningEngine {
 
 
 
+        // Detect weak appeals to popularity, authority, and reversed burden of proof.
+        val popularity = Regex(
+            "^(?:semua orang|banyak orang|mayoritas orang|kebanyakan orang) (?:percaya|mengatakan|menganggap) (?:bahwa )?(.+?),? (?:jadi|berarti|maka) (?:hal itu )?(?:benar|pasti benar)$"
+        ).matchEntire(premise)
+        if (popularity != null) {
+            return "Kemungkinan sesat pikir bandwagon atau ikut mayoritas: banyak orang mempercayai '${popularity.groupValues[1]}' tidak dengan sendirinya membuktikan klaim itu benar. Periksa bukti langsung, metode pengujian, dan sumber independen. Pendapat mayoritas bisa menjadi petunjuk untuk diteliti, bukan pengganti bukti."
+        }
+
+        val authority = Regex(
+            "^(.+?) (?:mengatakan|menyatakan|berkata|mengklaim) (?:bahwa )?(.+?),? (?:jadi|berarti|maka) (?:hal itu )?(?:pasti )?(?:benar|terbukti|paling baik|terbaik)$"
+        ).matchEntire(premise)
+        if (authority != null) {
+            return "Kemungkinan sesat pikir banding kepada otoritas: pernyataan '${authority.groupValues[2]}' belum otomatis benar hanya karena diucapkan oleh '${authority.groupValues[1]}'. Periksa apakah orang tersebut ahli pada bidang yang tepat, apakah ada bukti yang dapat diuji, dan apakah sumber lain yang independen mendukungnya."
+        }
+
+        val burdenShift = Regex(
+            "^(?:kalau kamu tidak bisa membuktikan|jika kamu tidak dapat membuktikan|tidak ada yang bisa membuktikan) (?:bahwa )?(.+?),? (?:berarti|maka|jadi) (?:hal itu )?(?:pasti )?(?:benar|tidak benar)$"
+        ).matchEntire(premise)
+        if (burdenShift != null) {
+            return "Kemungkinan pembalikan beban pembuktian: ketidakmampuan seseorang membuktikan atau menyangkal '${burdenShift.groupValues[1]}' tidak otomatis membuat klaim itu benar atau salah. Pihak yang mengajukan klaim perlu menyertakan bukti yang relevan; kesimpulan sementara yang tepat bisa jadi 'belum terbukti'."
+        }
+
         // Detect common informal fallacies without claiming to verify the underlying facts.
         val sampleToUniversal = Regex(
             "^(?:saya pernah melihat|saya melihat|saya kenal|saya bertemu|satu orang|seorang) (.+?),? (?:jadi|berarti|maka) (?:semua|seluruh|setiap) (.+)$"

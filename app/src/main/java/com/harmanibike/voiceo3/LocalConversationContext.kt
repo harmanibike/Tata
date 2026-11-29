@@ -82,6 +82,7 @@ class LocalConversationContext(
             "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
             "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
             "contohnya", "contoh lainnya", "contoh lain",
+            "berikan contoh", "beri contoh", "kasih contoh",
             "apa maksudnya", "maksudnya apa", "mengapa demikian",
             "kenapa begitu", "bagaimana dengan itu", "bagaimana tadi",
             "yang tadi", "hal tadi", "topik tadi", "itu bagaimana",

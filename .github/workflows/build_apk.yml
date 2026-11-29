@@ -2,6 +2,9 @@ name: Build Tata AI APK (Manual Release)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - test/transformer-runtime-smoke
 
 permissions:
   contents: read

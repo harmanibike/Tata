@@ -4,7 +4,7 @@ import java.util.Locale
 
 /**
  * Mesin penalaran simbolik ringan untuk pola bahasa Indonesia.
- * Hasilnya bersifat pemeriksaan bentuk argumen, bukan verifikasi fakta dunia nyata.
+ * Hasilnya memeriksa bentuk argumen, bukan memverifikasi fakta dunia nyata.
  */
 internal class TataLogicReasoningEngine {
     fun analyze(raw: String): String? {
@@ -21,7 +21,6 @@ internal class TataLogicReasoningEngine {
         val hypothetical = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b").containsMatchIn(premise)
         val fiction = Regex("\\b(dalam cerita|di dunia cerita|cerita fiksi|fiksi|fantasi|dongeng|khayalan|sihir|tokoh rekaan)\\b").containsMatchIn(premise)
 
-        // Explicit same-subject positive/negative claim.
         val contradiction = Regex("^(.+?) adalah (.+?) dan (.+?) bukan (.+?)$").matchEntire(premise)
         if (contradiction != null && contradiction.groupValues[1] == contradiction.groupValues[3] && contradiction.groupValues[2] == contradiction.groupValues[4]) {
             return "Ditemukan kontradiksi internal: subjek yang sama dinyatakan termasuk dan tidak termasuk kategori yang sama pada saat/konteks yang sama. Kedua klaim tidak dapat sekaligus benar dalam arti yang sama. Jika waktunya atau konteksnya berbeda, informasi itu perlu dijelaskan."
@@ -42,16 +41,46 @@ internal class TataLogicReasoningEngine {
             return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
-        // Categorical syllogism: all A are B; X is A; therefore X is B.
+        // Simple categorical syllogism.
         val syllogism = Regex("^semua (.+?) adalah (.+?), (.+?) adalah (.+?), maka (.+?) adalah (.+?)$").matchEntire(premise)
         if (syllogism != null && syllogism.groupValues[1] == syllogism.groupValues[4] && syllogism.groupValues[3] == syllogism.groupValues[5] && syllogism.groupValues[2] == syllogism.groupValues[6]) {
-            val a = syllogism.groupValues[1]
-            val b = syllogism.groupValues[2]
-            val x = syllogism.groupValues[3]
-            return "Kesimpulan valid secara bentuk: semua $a termasuk $b; $x termasuk $a; maka $x termasuk $b. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
+            return "Kesimpulan valid secara bentuk: semua ${syllogism.groupValues[1]} termasuk ${syllogism.groupValues[2]}; ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[1]}; maka ${syllogism.groupValues[3]} termasuk ${syllogism.groupValues[2]}. Kesimpulan mengikuti kedua premis. Namun, validitas bentuk tidak membuktikan bahwa premis awal benar di dunia nyata."
         }
 
-        // Same conclusion as premise without a valid inference is not independently established.
+        // Multi-step categorical chain:
+        // all A are B; all B are C; X is A; therefore X is C.
+        val chainParts = premise.split(",").map { it.trim() }
+        val makaIndex = chainParts.indexOfFirst { it.startsWith("maka ") }
+        if (makaIndex >= 3 && makaIndex == chainParts.lastIndex) {
+            val universal = chainParts.take(makaIndex).mapNotNull {
+                Regex("^semua (.+?) adalah (.+)$").matchEntire(it)?.let { m -> m.groupValues[1] to m.groupValues[2] }
+            }
+            val individual = chainParts.take(makaIndex).mapNotNull {
+                Regex("^(.+?) adalah (.+)$").matchEntire(it)?.let { m ->
+                    if (it.startsWith("semua ")) null else m.groupValues[1] to m.groupValues[2]
+                }
+            }.lastOrNull()
+            val conclusion = Regex("^maka (.+?) adalah (.+)$").matchEntire(chainParts.last())
+            if (universal.size >= 2 && individual != null && conclusion != null &&
+                individual.first == conclusion.groupValues[1]
+            ) {
+                val reachable = linkedSetOf(individual.second)
+                var changed: Boolean
+                do {
+                    changed = false
+                    universal.forEach { (from, to) ->
+                        if (from in reachable && reachable.add(to)) changed = true
+                    }
+                } while (changed)
+                val target = conclusion.groupValues[2]
+                return if (target in reachable) {
+                    "Kesimpulan valid secara bentuk melalui beberapa langkah: ${individual.first} termasuk ${individual.second}; hubungan kategori pada premis menghubungkan kategori tersebut hingga ${target}; maka kesimpulan mengikuti rangkaian premis. Ini hanya menguji konsistensi bentuk argumen, bukan membuktikan kebenaran faktual setiap premis."
+                } else {
+                    "Kesimpulan belum terbukti dari premis yang diberikan. Tata tidak menemukan jalur hubungan kategori dari ${individual.second} menuju ${target}. Diperlukan premis tambahan atau kesimpulan yang diperbaiki."
+                }
+            }
+        }
+
         val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)
         if (causal && Regex("\\b(pasti|tentu|maka)\\b").containsMatchIn(premise)) {
             return "Pemeriksaan sebab-akibat: kata 'karena' atau 'akibat' menunjukkan dugaan hubungan sebab. Namun, urutan kejadian atau dua hal yang muncul bersamaan belum cukup membuktikan sebab-akibat. Perlu bukti mekanisme, pembanding, dan kemungkinan penyebab lain sebelum menyimpulkan 'pasti'."

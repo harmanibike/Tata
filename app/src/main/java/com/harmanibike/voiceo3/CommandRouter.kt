@@ -99,13 +99,21 @@ class CommandRouter(
                     val healthAnswer = if (localAnswer == null && builtInAnswer == null) {
                         HealthKnowledge.answer(contextualQuery)
                     } else null
+                    val autoResearch = if (
+                        localAnswer == null && builtInAnswer == null && healthAnswer == null &&
+                        ResearchIntent.isFactualQuestion(contextualQuery) &&
+                        networkHelper.hasInternetConnection()
+                    ) {
+                        networkHelper.searchWeb(contextualQuery, maxResults = 5)
+                    } else null
                     if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
                     else if (healthAnswer != null) healthAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()
-                    } else {
+                    } else if (autoResearch != null) autoResearch
+                    else {
                         val conversationalAnswer = offlineConversation.respond(rawCommand)
                         if (conversationalAnswer != null) conversationalAnswer
                         else {
@@ -117,14 +125,7 @@ class CommandRouter(
                                 // Code-based generative fallback: structured language composition,
                                 // not a pretrained neural language model and not a source of facts.
                                 val composedAnswer = reasoningCoordinator.compose(rawCommand)
-                                val autoResearch = if (
-                                    composedAnswer == null &&
-                                    ResearchIntent.isFactualQuestion(contextualQuery) &&
-                                    networkHelper.hasInternetConnection()
-                                ) {
-                                    networkHelper.searchWeb(contextualQuery, maxResults = 5)
-                                } else null
-                                composedAnswer?.answer ?: autoResearch ?: if (!localLlmEngine.isLoaded) {
+                                composedAnswer?.answer ?: if (!localLlmEngine.isLoaded) {
                                     "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
                                 } else {
                                     "Model AI lokal belum berhasil menyusun jawaban. Coba gunakan kalimat yang lebih sederhana atau periksa kecocokan model."

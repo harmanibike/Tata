@@ -277,6 +277,8 @@ internal class TataLogicReasoningEngine {
             return "Ada setidaknya dua penjelasan yang perlu dibandingkan untuk '$observation': (1) $first; (2) $second. Dari kalimat ini saja Tata belum dapat menentukan mana yang benar. Cari bukti pembeda yang relevan—misalnya catatan waktu, kondisi sekitar, pengamatan langsung, atau sumber independen—lalu periksa apakah bukti itu lebih sesuai dengan salah satu penjelasan. Kemungkinan lain juga masih dapat ada."
         }
 
+        // Check explicit causal wording before the generic observation-to-conclusion pattern.
+        // This prevents a valid causal discussion from being swallowed as a generic inference.
         // Flag a common hidden assumption in observation-to-conclusion arguments.
         val observationInference = Regex("^(.+?), (?:berarti|jadi|maka|pasti|tentu) (.+)$").matchEntire(premise)
         if (explicit && observationInference != null) {
@@ -293,7 +295,7 @@ internal class TataLogicReasoningEngine {
                 "Premis/pengamatan: $observation.\n" +
                 "Asumsi tersembunyi: $hiddenAssumption.\n" +
                 "Bukti tersedia: kalimat belum memberikan bukti pembeda atau premis penghubung yang cukup.\n" +
-                "Kesimpulan sementara: '$conclusion' belum dapat dipastikan dari pengamatan saja. Periksa kemungkinan penjelasan lain atau tambahkan bukti yang relevan."
+                "Kesimpulan sementara: '$conclusion' belum pasti dan belum dapat dipastikan dari pengamatan saja. Periksa kemungkinan penjelasan lain atau tambahkan bukti yang relevan."
         }
 
         val causal = Regex("\\b(karena|disebabkan oleh|akibat)\\b").containsMatchIn(premise)

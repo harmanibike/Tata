@@ -148,10 +148,10 @@ class CommandRouter(
         val assessment = UntrustedContentGuard.assess(research)
         if (!localLlmEngine.isLoaded || assessment.suspicious) {
             return buildString {
-                if (assessment.warning != null) append(assessment.warning).append("\\n\\n")
+                if (assessment.warning != null) append(assessment.warning).append("\n\n")
                 append(research)
                 if (!localLlmEngine.isLoaded) {
-                    append("\\n\\n")
+                    append("\n\n")
                     append("Catatan: model generatif lokal belum aktif. Tata menampilkan hasil pencarian dan perbandingan awal, bukan sintesis AI penuh.")
                 }
             }
@@ -171,7 +171,7 @@ class CommandRouter(
             localLlmEngine.generate(prompt)
         }?.trim()?.takeIf { it.isNotBlank() }
         return if (synthesized == null) research else
-            "$synthesized\\n\\nRincian sumber dan perbandingan:\\n$research"
+            "$synthesized\n\nRincian sumber dan perbandingan:\n$research"
     }
 
     companion object {

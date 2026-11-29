@@ -418,9 +418,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
         val readableCount = evidence.count { it.content.isNotBlank() }
         val points = evidence.map { it to keySentences(it) }
-        val sourceTexts = evidence.map { "\${it.title}. \${it.snippet} \${it.content}" }
+        val sourceTexts = evidence.map { "${it.title}. ${it.snippet} ${it.content}" }
         val recurring = evidence.map { item ->
-            Regex("[\\p{L}]{4,}").findAll("\${item.title} \${item.snippet} \${item.content}".lowercase(Locale.ROOT))
+            Regex("[\\p{L}]{4,}").findAll("${item.title} ${item.snippet} ${item.content}".lowercase(Locale.ROOT))
                 .map { it.value }.filterNot { it in ignored }.toSet()
         }.flatten().groupingBy { it }.eachCount()
             .filter { it.value >= 2 }.keys.sortedByDescending { it.length }.take(6)

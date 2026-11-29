@@ -34,7 +34,12 @@ class TataSafetyFilterTest {
         assertTrue(!safe.contains(internationalPhone))
         assertTrue(!safe.contains(localPhone))
         assertTrue(!safe.contains(card))
-        assertTrue(safe.contains("[NOMOR KARTU DISAMARKAN]"))
+        // A bare 16-digit value is indistinguishable from an Indonesian NIK,
+        // so either specific redaction marker is acceptable; the raw value must never remain.
+        assertTrue(
+            safe.contains("[NOMOR KARTU DISAMARKAN]") ||
+                safe.contains("[NIK DISAMARKAN]")
+        )
     }
 
     @Test

@@ -1058,9 +1058,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun processCommand(spoken: String) {
-        val normalized = spoken.lowercase(Locale("id", "ID")).trim()
+        val safeSpoken = TataSafetyFilter.redactPrivateData(spoken)
+        val refusal = TataSafetyFilter.refusalFor(safeSpoken)
+        if (refusal != null) {
+            appendLog("Anda", safeSpoken)
+            appendLog("Tata AI", refusal)
+            speakAssistant(refusal)
+            return
+        }
+        val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
         if (TataIdentity.isIdentityQuestion(normalized)) {
-            appendLog("Anda", spoken)
+            appendLog("Anda", safeSpoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
             val identity = TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded)
             appendLog("Tata AI", identity)
@@ -1068,7 +1076,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (conversationModeActive && listOf("tata berhenti", "berhenti tata", "akhiri obrolan", "hentikan ngobrol", "stop ngobrol").any { normalized.contains(it) }) {
-            appendLog("Anda", spoken)
+            appendLog("Anda", safeSpoken)
             conversationModeActive = false
             conversationHandler.removeCallbacksAndMessages(null)
             localLlmEngine.cancel()
@@ -1077,25 +1085,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateListenButton("▶  Mulai ngobrol otomatis")
             return
         }
-        val contextualQuery = conversationContext.resolveQuestion(spoken)
-        val contextualPrompt = conversationContext.buildPrompt(spoken)
+        val contextualQuery = conversationContext.resolveQuestion(safeSpoken)
+        val contextualPrompt = conversationContext.buildPrompt(safeSpoken)
         activityScope.launch {
-            val answer = runCatching { router.handle(spoken, contextualQuery, contextualPrompt) }.getOrElse {
+            val rawAnswer = runCatching { router.handle(safeSpoken, contextualQuery, contextualPrompt) }.getOrElse {
                 "Maaf, terjadi kendala saat memproses pertanyaan ini. Coba kirim ulang dengan kalimat lebih singkat."
             }
+            val answer = if (rawAnswer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX) || rawAnswer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) rawAnswer else TataSafetyFilter.protectOutput(rawAnswer)
             if (answer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) {
-                appendLog("Anda", spoken)
+                appendLog("Anda", safeSpoken)
                 showClearKnowledgeConfirmation()
             } else if (answer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX)) {
                 // Unknown questions and the research prompt remain visible only in this session.
                 // They are deliberately excluded from both knowledge and chat-history storage.
-                appendLog("Anda", spoken, persist = false)
+                appendLog("Anda", safeSpoken, persist = false)
                 val question = answer.removePrefix(CommandRouter.UNKNOWN_QUERY_PREFIX).trim().ifBlank { spoken }
                 showResearchOptions(question)
             } else {
-                appendLog("Anda", spoken)
+                appendLog("Anda", safeSpoken)
                 appendLog("Tata AI", answer)
-                conversationContext.remember(spoken, answer)
+                conversationContext.remember(safeSpoken, answer)
                 speakAssistant(answer)
             }
         }

@@ -37,6 +37,17 @@ object ResearchIntent {
             query.endsWith("?") && query.split(Regex("\\s+")).size >= 4
     }
 
+    fun isHealthQuestion(rawText: String): Boolean {
+        val terms = listOf(
+            "kesehatan", "penyakit", "obat", "gejala", "demam", "flu", "influenza",
+            "diabetes", "hipertensi", "darah tinggi", "jantung", "stroke", "kanker",
+            "infeksi", "virus", "bakteri", "kehamilan", "ibu hamil", "bayi", "anak",
+            "dosis", "antibiotik", "vaksin", "imunisasi", "dbd", "dengue", "medis"
+        )
+        val query = rawText.lowercase(java.util.Locale.ROOT)
+        return terms.any { query.contains(it) }
+    }
+
     fun isNewsSearch(rawText: String): Boolean =
         Regex("(?i)\\b(?:berita|kabar|headline)\\b").containsMatchIn(rawText)
 

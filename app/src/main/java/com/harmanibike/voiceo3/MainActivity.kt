@@ -915,7 +915,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setMessage(confirmation)
             .setPositiveButton("Konfirmasi & aktifkan") { _, _ ->
                 runCatching {
-                    knowledgeStore.add(record.question, LearningKeywordExtractor.extract(record.question, record.correction), record.correction)
+                    knowledgeStore.add(record.question, LearningKeywordExtractor.extract(record.question, record.correction), record.correction, record.source)
                     knowledgeStore.updateLearningStatus(record.id, "diterapkan")
                 }.onSuccess {
                     Toast.makeText(this, "Pengetahuan berhasil diaktifkan. Silakan uji jawaban Tata.", Toast.LENGTH_LONG).show()

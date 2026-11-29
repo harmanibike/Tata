@@ -61,16 +61,16 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
         if (rssResults.isNotEmpty()) {
             return@withContext buildString {
-                append("Hasil pencarian berita untuk: ").append(cleanQuery).append("\\n")
-                append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\\n\\n")
+                append("Hasil pencarian berita untuk: ").append(cleanQuery).append("\n")
+                append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
                 val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
                 rssResults.forEachIndexed { index, item ->
-                    append(index + 1).append(". ").append(item.title).append("\\n")
-                    if (item.description.isNotBlank()) append(item.description.take(300)).append("\\n")
-                    append("Tanggal: ").append(dateFormat.format(item.publishedAt)).append(" WIB\\n")
-                    append("Sumber: ").append(item.source).append("\\n")
+                    append(index + 1).append(". ").append(item.title).append("\n")
+                    if (item.description.isNotBlank()) append(item.description.take(300)).append("\n")
+                    append("Tanggal: ").append(dateFormat.format(item.publishedAt)).append(" WIB\n")
+                    append("Sumber: ").append(item.source).append("\n")
                     append("Tautan: ").append(item.link)
-                    if (index != rssResults.lastIndex) append("\\n\\n")
+                    if (index != rssResults.lastIndex) append("\n\n")
                 }
             }.take(5000)
         }
@@ -103,15 +103,15 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val usable = pages.filter { it.snippet.isNotBlank() || it.content.isNotBlank() }
             buildString {
-                append("Hasil pencarian web untuk: ").append(cleanQuery).append("\\n")
-                append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\\n\\n")
+                append("Hasil pencarian web untuk: ").append(cleanQuery).append("\n")
+                append("Hasil diambil langsung dari web; periksa tanggal dan konteks sumber.\n\n")
                 val display = if (usable.isNotEmpty()) usable else results
                 display.forEachIndexed { i, item ->
-                    append(i + 1).append(". ").append(item.title).append("\\n")
-                    if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\\n")
-                    if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\\n")
+                    append(i + 1).append(". ").append(item.title).append("\n")
+                    if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\n")
+                    if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\n")
                     append("Sumber: ").append(item.url)
-                    if (i != display.lastIndex) append("\\n\\n")
+                    if (i != display.lastIndex) append("\n\n")
                 }
             }.take(6000)
         } catch (error: Exception) {

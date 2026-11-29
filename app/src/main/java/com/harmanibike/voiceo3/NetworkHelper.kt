@@ -77,7 +77,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             val googleItems = runCatching { readFeed(googleUrl, "Google News") }
                 .getOrDefault(emptyList())
                 .sortedByDescending { it.publishedAt }
-                .take(10)
+                .take(5)
                 .map { normalizeGoogleNewsItem(it) }
             val candidates = (customItems + googleItems)
                 .distinctBy { newsDeduplicationKey(it) }
@@ -263,8 +263,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             val connection = (URL(link).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 requestMethod = "GET"
-                connectTimeout = 4_000
-                readTimeout = 4_000
+                connectTimeout = 2_000
+                readTimeout = 2_000
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
                 setRequestProperty("Range", "bytes=0-0")
             }

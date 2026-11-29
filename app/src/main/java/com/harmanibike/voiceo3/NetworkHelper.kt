@@ -348,17 +348,17 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         return buildString {
             append("Hasil riset Tata")
             if (query.isNotBlank()) append(" tentang ").append(query)
-            append("\\n\\nRingkasan data: ditemukan ").append(items.size).append(" ringkasan dari ").append(publishers.size).append(" penerbit.\\n")
-            append("Penerbit yang terjangkau: ").append(publishers.joinToString(", ")).append("\\n")
+            append("\n\\nRingkasan data: ditemukan ").append(items.size).append(" ringkasan dari ").append(publishers.size).append(" penerbit.\\n")
+            append("Penerbit yang terjangkau: ").append(publishers.joinToString(", ")).append("\n")
             if (terms.isNotEmpty()) {
                 append("Topik yang sering muncul pada ringkasan: ").append(terms.joinToString(", ") { it.key + " (" + it.value + ")" }).append(". Pola kata bukan bukti kebenaran.\\n")
             } else append("Belum terlihat pola topik berulang yang kuat.\\n")
-            append("\\nAnalisis Tata: data yang tersedia masih berupa judul dan cuplikan RSS, belum pemeriksaan isi lengkap artikel. Tata tidak menarik kesimpulan sebab-akibat atau menyatakan klaim sebagai fakta terverifikasi dari data terbatas ini.")
-            append("\\n\\nReferensi untuk pemeriksaan:")
+            append("\nAnalisis Tata: data yang tersedia masih berupa judul dan cuplikan RSS, belum pemeriksaan isi lengkap artikel. Tata tidak menarik kesimpulan sebab-akibat atau menyatakan klaim sebagai fakta terverifikasi dari data terbatas ini.")
+            append("\n\\nReferensi untuk pemeriksaan:")
             items.forEachIndexed { index, item ->
-                append("\\n").append(index + 1).append(". ").append(item.title)
-                append("\\n   Penerbit: ").append(item.source)
-                append("\\n   Tautan: ").append(item.link)
+                append("\n").append(index + 1).append(". ").append(item.title)
+                append("\n   Penerbit: ").append(item.source)
+                append("\n   Tautan: ").append(item.link)
             }
         }
     }

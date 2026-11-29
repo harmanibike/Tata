@@ -905,6 +905,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .setNegativeButton("Nanti", null).show()
             return
         }
+        val proposedKeywords = LearningKeywordExtractor.extract(record.question, record.correction)
+        val similar = knowledgeStore.findSimilarKnowledge(record.question, proposedKeywords)
+        if (similar.isNotEmpty()) {
+            val preview = similar.joinToString("\n\n") { "• ${it.question}" }
+            AlertDialog.Builder(this)
+                .setTitle("Topik mirip sudah ada")
+                .setMessage("Tata menemukan pengetahuan aktif dengan topik yang mungkin serupa:\n\n$preview\n\nPeriksa data lama agar tidak menambah duplikat. Jika memang berbeda, Anda tetap dapat menyimpan sebagai pengetahuan terpisah.")
+                .setPositiveButton("Periksa pengetahuan") { _, _ -> showKnowledgeManager() }
+                .setNeutralButton("Tetap lanjutkan") { _, _ -> showLearningActivationConfirmation(record, proposedKeywords) }
+                .setNegativeButton("Batal", null).show()
+            return
+        }
+        showLearningActivationConfirmation(record, proposedKeywords)
+    }
+
+    private fun showLearningActivationConfirmation(record: LearningRecord, proposedKeywords: List<String>) {
         val confirmation = buildString {
             append("Pertanyaan:\n").append(record.question)
             append("\n\nJawaban yang akan diaktifkan:\n").append(record.correction)
@@ -915,7 +931,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setMessage(confirmation)
             .setPositiveButton("Konfirmasi & aktifkan") { _, _ ->
                 runCatching {
-                    knowledgeStore.add(record.question, LearningKeywordExtractor.extract(record.question, record.correction), record.correction, record.source)
+                    knowledgeStore.add(record.question, proposedKeywords, record.correction, record.source)
                     knowledgeStore.updateLearningStatus(record.id, "diterapkan")
                 }.onSuccess {
                     Toast.makeText(this, "Pengetahuan berhasil diaktifkan. Silakan uji jawaban Tata.", Toast.LENGTH_LONG).show()

@@ -8,6 +8,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeviceIdentityCryptoTest {
+
+    @Test
+    fun eachTransferGetsADifferentEphemeralKeyPair() {
+        val firstTransfer = DeviceIdentityCrypto.generateEphemeralKeyPair()
+        val secondTransfer = DeviceIdentityCrypto.generateEphemeralKeyPair()
+
+        assertNotEquals(
+            DeviceIdentityCrypto.fingerprint(firstTransfer.public),
+            DeviceIdentityCrypto.fingerprint(secondTransfer.public)
+        )
+    }
+
     @Test
     fun publicKeyCanBeExportedImportedAndFingerprintIsStable() {
         val identity = DeviceIdentityCrypto.generateKeyPair()

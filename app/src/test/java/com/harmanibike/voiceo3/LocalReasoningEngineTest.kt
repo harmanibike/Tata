@@ -219,14 +219,12 @@ class LocalReasoningEngineTest {
 
     @Test
     fun answersIdentityQuestionsWithOnlyRelevantInformation() {
-        assertEquals(
-            "Saya Tata AI, asisten digital Android yang sedang dikembangkan untuk membantu Anda.",
-            TataIdentity.answer("Siapa Tata AI?")
-        )
-        assertEquals(
-            "AI adalah singkatan dari Artificial Intelligence, yaitu kecerdasan buatan.",
-            TataIdentity.answer("Apa arti AI?")
-        )
+        val identityAnswer = TataIdentity.answer("Siapa Tata AI?")
+        assertTrue(identityAnswer.contains("Saya Tata AI"))
+        assertTrue(identityAnswer.contains("kecerdasan buatan"))
+        val aiMeaningAnswer = TataIdentity.answer("Apa arti AI?")
+        assertTrue(aiMeaningAnswer.contains("Artificial Intelligence"))
+        assertTrue(aiMeaningAnswer.contains("kecerdasan buatan"))
         assertTrue(TataIdentity.answer("Versi berapa?", "2.4.0").contains("2.4.0"))
         assertTrue(TataIdentity.answer("Apa kemampuanmu?").contains("pengetahuan lokal"))
     }

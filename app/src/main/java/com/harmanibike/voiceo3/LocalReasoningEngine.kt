@@ -11,7 +11,10 @@ import java.util.Locale
  */
 class LocalReasoningEngine {
     fun calculate(rawText: String): String? {
+        // Tanda "=" di akhir lazim dipakai saat pengguna mengetik soal langsung
+        // (misalnya "125+25="). Terima hanya sebagai penanda akhir, bukan operator.
         val normalizedText = rawText.lowercase(Locale("id", "ID")).trim()
+            .let { if (it.endsWith("=")) it.dropLast(1).trimEnd() else it }
         convertUnit(normalizedText)?.let { return it }
         calculateBusiness(normalizedText)?.let { return it }
 

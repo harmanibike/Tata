@@ -187,15 +187,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         composerShell.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)).apply { leftMargin = dp(7) })
-        val voice = TextView(this).apply {
-            text = "◉"
-            textSize = 23f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(54, 62, 76))
-            contentDescription = "Mulai percakapan suara"
+        val voice = CircleSpectrumView(this).apply {
+            contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
             setOnClickListener { toggleConversationMode() }
         }
-        composerShell.addView(voice, LinearLayout.LayoutParams(dp(44), dp(46)).apply { leftMargin = dp(3) })
+        listenButton = voice
+        composerShell.addView(voice, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(3) })
         root.addView(composerShell)
         setContentView(root)
     }

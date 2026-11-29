@@ -59,23 +59,27 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
 
         // RSS berita hanya dipakai untuk permintaan berita. Pencarian layanan,
         // produk, dan web umum langsung menuju mesin pencari web.
-        val rssUrl = if (cleanQuery.isBlank()) {
-            "https://news.google.com/rss?hl=id&gl=ID&ceid=ID:id"
-        } else {
-            "https://news.google.com/rss/search?q=" +
-                android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
-        }
         val cutoff = dateWindowDays?.let { days ->
             Date(System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L)
         }
         val rssResults = if (newsSearch) {
-            runCatching { readFeed(rssUrl, "Google News") }
-                .getOrDefault(emptyList())
+            val enabledFeeds = knowledgeStore.getEnabledNewsSources()
+                .filter { (name, url) -> name.isNotBlank() && (url.startsWith("https://") || url.startsWith("http://")) }
+            val customItems = enabledFeeds.flatMap { (source, url) ->
+                runCatching { readFeed(url, source) }.getOrDefault(emptyList())
+            }
+            val googleUrl = if (cleanQuery.isBlank()) {
+                "https://news.google.com/rss?hl=id&gl=ID&ceid=ID:id"
+            } else {
+                "https://news.google.com/rss/search?q=" +
+                    android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
+            }
+            val candidates = (customItems + runCatching { readFeed(googleUrl, "Google News") }.getOrDefault(emptyList()))
                 .distinctBy { it.link }
                 .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
                 .filter { cutoff == null || !it.publishedAt.before(cutoff) }
                 .sortedByDescending { it.publishedAt }
-                .take(resultLimit)
+            distributeBySource(candidates, resultLimit)
         } else emptyList()
 
         if (rssResults.isNotEmpty()) {
@@ -83,16 +87,8 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 append("Berita terbaru")
                 if (cleanQuery.isNotBlank()) append(" tentang ").append(cleanQuery)
                 append(" (maksimal ").append(resultLimit).append(" hasil)\n")
-                append("Sumber hasil: Google News RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
-                val dateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
-                rssResults.forEachIndexed { index, item ->
-                    append(index + 1).append(". ").append(item.title).append("\n")
-                    if (item.description.isNotBlank()) append(item.description.take(300)).append("\n")
-                    append("Tanggal: ").append(dateFormat.format(item.publishedAt)).append(" WIB\n")
-                    append("Sumber: ").append(item.source).append("\n")
-                    append("Tautan: ").append(item.link)
-                    if (index != rssResults.lastIndex) append("\n\n")
-                }
+                append("Berita dikelompokkan berdasarkan sumber RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
+                append(formatNewsGroups(rssResults))
             }.take(5000)
         }
 
@@ -201,7 +197,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
         }
 
-        val latest = allNews.distinctBy { it.link }.sortedByDescending { it.publishedAt }.take(5)
+        val latest = distributeBySource(
+            allNews.distinctBy { it.link }.sortedByDescending { it.publishedAt },
+            5
+        )
         if (latest.isEmpty()) {
             return@withContext if (errors.size == feeds.size) {
                 "Maaf, semua sumber berita sedang tidak dapat diakses. Coba lagi beberapa saat."
@@ -217,18 +216,49 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(". Ditemukan ")
             append(latest.size)
             append(" berita terbaru.\n\n")
-            latest.forEachIndexed { index, item ->
-                append(index + 1).append(". ").append(item.title).append("\n")
-                if (item.description.isNotBlank()) {
-                    append(item.description.take(260)).append(if (item.description.length > 260) "…" else "").append("\n")
-                }
-                append("Sumber: ").append(item.source)
-                    .append(" • ").append(timeFormat.format(item.publishedAt)).append(" WIB\n")
-                append("Tautan: ").append(item.link)
-                if (index != latest.lastIndex) append("\n\n")
-            }
+            append(formatNewsGroups(latest, timeFormat))
         }
     }
+
+    /** Selects newest items while rotating between publishers to avoid one feed dominating. */
+    private fun distributeBySource(items: List<NewsItem>, limit: Int): List<NewsItem> {
+        val queues = items.groupBy { it.source }.mapValues { (_, values) ->
+            values.sortedByDescending { it.publishedAt }
+        }
+        val sources = queues.keys.sorted()
+        val result = mutableListOf<NewsItem>()
+        var round = 0
+        while (result.size < limit) {
+            var added = false
+            sources.forEach { source ->
+                val item = queues[source]?.getOrNull(round)
+                if (item != null && result.size < limit) {
+                    result += item
+                    added = true
+                }
+            }
+            if (!added) break
+            round++
+        }
+        return result
+    }
+
+    /** Keeps publisher feeds visually separate instead of mixing all articles into one list. */
+    private fun formatNewsGroups(
+        items: List<NewsItem>,
+        timeFormat: SimpleDateFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID"))
+    ): String = buildString {
+        var number = 1
+        items.groupBy { it.source }.forEach { (source, articles) ->
+            append("【").append(source).append("】\n")
+            articles.sortedByDescending { it.publishedAt }.forEach { item ->
+                append(number++).append(". ").append(item.title).append("\n")
+                if (item.description.isNotBlank()) append(item.description.take(260)).append("\n")
+                append("Tanggal: ").append(timeFormat.format(item.publishedAt)).append(" WIB\n")
+                append("Tautan: ").append(item.link).append("\n\n")
+            }
+        }
+    }.trim()
 
     private fun readFeed(feedUrl: String, source: String): List<NewsItem> {
         val connection = (URL(feedUrl).openConnection() as HttpURLConnection)

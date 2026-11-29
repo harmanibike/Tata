@@ -45,7 +45,7 @@ internal object ResearchEvidenceAnalyzer {
     fun compareStatements(sourceTexts: List<String>, limit: Int = 3): List<String> {
         val stopWords = setOf(
             "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah",
-            "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena",
+            "akan", "bisa", "dapat", "juga", "lebih", "saat", "oleh", "karena",
             "para", "agar", "sebagai", "tersebut", "ini", "itu", "the", "and", "for",
             "with", "from", "that", "this", "are", "was", "were", "have", "has"
         )
@@ -70,7 +70,18 @@ internal object ResearchEvidenceAnalyzer {
                         Triple(candidate.first, intersection.toDouble() / union, intersection)
                     }.maxByOrNull { it.second }
                     if (best != null && best.second >= 0.55 && best.third >= 5) {
-                        matches += "Sumber ${left + 1} dan ${right + 1} memuat pernyataan dengan kemiripan istilah: “${sentence.take(170)}”"
+                        val negationTerms = setOf("tidak", "bukan", "belum", "tanpa", "never", "not", "no")
+                        val leftNegated = leftTokens.any { it in negationTerms }
+                        val rightNegated = best.first.lowercase(Locale.ROOT).let { candidate ->
+                            Regex("[\\p{L}\\p{N}]{3,}").findAll(candidate)
+                                .map { it.value }.any { it in negationTerms }
+                        }
+                        val note = if (leftNegated != rightNegated) {
+                            "INDIKASI PERBEDAAN (ada/tidaknya penyangkalan berbeda; perlu baca konteks lengkap)"
+                        } else {
+                            "Kemiripan istilah, belum membuktikan kesepakatan fakta"
+                        }
+                        matches += "Sumber ${left + 1} dan ${right + 1}: $note. Pernyataan: “${sentence.take(170)}”"
                         if (matches.size >= limit.coerceIn(1, 5)) return matches.distinct()
                     }
                 }

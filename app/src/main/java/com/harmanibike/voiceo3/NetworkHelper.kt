@@ -105,7 +105,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         try {
             val browserAgent = "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
             // Collect each provider independently. A failure from one host does not stop others.
-            val duckResults = runCatching {
+            val duckAttempt = runCatching {
                 val doc = Jsoup.connect("https://html.duckduckgo.com/html/").data("q", cleanQuery)
                     .userAgent(browserAgent).timeout(12_000).maxBodySize(1_500_000).get()
                 doc.select("a.result__a").mapNotNull { link ->
@@ -116,9 +116,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     if (title.isBlank() || !url.startsWith("https://") || !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                     else WebResult(title, url, snippet, searchProvider = "DuckDuckGo")
                 }
-            }.getOrDefault(emptyList())
+            }
+            val duckResults = duckAttempt.getOrDefault(emptyList())
 
-            val bingResults = runCatching {
+            val bingAttempt = runCatching {
                 val doc = Jsoup.connect("https://www.bing.com/search").data("q", cleanQuery)
                     .userAgent(browserAgent).timeout(12_000).maxBodySize(1_500_000).get()
                 doc.select("li.b_algo").mapNotNull { result ->
@@ -129,9 +130,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                     if (title.isBlank() || !url.startsWith("https://") || !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                     else WebResult(title, url, snippet, searchProvider = "Bing")
                 }
-            }.getOrDefault(emptyList())
+            }
+            val bingResults = bingAttempt.getOrDefault(emptyList())
 
-            val googleResults = runCatching {
+            val googleAttempt = runCatching {
                 val doc = Jsoup.connect("https://www.google.com/search").data("q", cleanQuery)
                     .userAgent(browserAgent).header("Accept-Language", "id-ID,id;q=0.9,en;q=0.8")
                     .timeout(12_000).maxBodySize(1_500_000).get()
@@ -147,10 +149,34 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                         !NewsTopicMatcher.matches(cleanQuery, title, snippet)) null
                     else WebResult(title, url, snippet, searchProvider = "Google")
                 }
-            }.getOrDefault(emptyList())
+            }
+            val googleResults = googleAttempt.getOrDefault(emptyList())
 
-            val providerCount = listOf(duckResults, bingResults, googleResults).count { it.isNotEmpty() }
-            val results = (duckResults + bingResults + googleResults)
+            // Public Google News RSS is a lightweight fallback when search-page HTML
+            // is blocked or its markup changes. It does not require an API key.
+            val rssFallbackAttempt = runCatching {
+                val rssUrl = "https://news.google.com/rss/search?q=" +
+                    android.net.Uri.encode(cleanQuery) + "&hl=id&gl=ID&ceid=ID:id"
+                readFeed(rssUrl, "Google News RSS")
+                    .filter { NewsTopicMatcher.matches(cleanQuery, it.title, it.description) }
+                    .sortedByDescending { it.publishedAt }
+                    .take(resultLimit)
+                    .map { item ->
+                        val normalized = normalizeGoogleNewsItem(item)
+                        WebResult(normalized.title, normalized.link, normalized.description, searchProvider = "Google News RSS")
+                    }
+            }
+            val rssFallbackResults = rssFallbackAttempt.getOrDefault(emptyList())
+
+            val providerFailures = listOf(
+                "DuckDuckGo" to duckAttempt.exceptionOrNull(),
+                "Bing" to bingAttempt.exceptionOrNull(),
+                "Google" to googleAttempt.exceptionOrNull(),
+                "Google News RSS" to rssFallbackAttempt.exceptionOrNull()
+            ).mapNotNull { (provider, error) -> error?.let { provider + ": " + describeSearchFailure(it) } }
+
+            val providerCount = listOf(duckResults, bingResults, googleResults, rssFallbackResults).count { it.isNotEmpty() }
+            val results = (duckResults + bingResults + googleResults + rssFallbackResults)
                 .groupBy { it.url.substringBefore("#").trimEnd('/') }
                 .map { (_, matches) ->
                     val first = matches.first()
@@ -162,7 +188,14 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 .sortedWith(compareByDescending<WebResult> { ResearchEvidenceAnalyzer.authorityScore(it.url) }
                     .thenByDescending { it.snippet.length })
                 .take(resultLimit)
-            if (providerCount == 0) throw java.io.IOException("Semua mesin pencari tidak mengembalikan hasil")
+            if (providerCount == 0) {
+                val details = providerFailures.take(4).joinToString("; ")
+                return@withContext buildString {
+                    append("Pencarian Tata gagal pada semua jalur. ")
+                    if (details.isNotBlank()) append("Pemeriksaan: ").append(details).append(". ")
+                    append("Koneksi HP terdeteksi, tetapi akses mesin pencari dari aplikasi belum berhasil. Coba lagi nanti.")
+                }.take(900)
+            }
 
             if (results.isEmpty()) {
                 return@withContext "Tidak ditemukan hasil yang cukup relevan dengan topik “$cleanQuery”. Tata tidak menggantinya dengan berita umum agar tidak menyesatkan. Coba kata kunci yang lebih spesifik."
@@ -259,6 +292,17 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(items.map { ResearchEvidenceAnalyzer.sourceLabel(it.url) }.distinct().joinToString("; "))
             append(". Label domain hanya petunjuk awal, bukan jaminan mutu isi.\n")
             append("Kesimpulan sementara: klaim penting tetap perlu pemeriksaan bukti isi. Kemiripan kata dan jumlah situs bukan jaminan kebenaran.")
+        }
+    }
+
+    private fun describeSearchFailure(error: Throwable): String {
+        val chain = generateSequence(error) { it.cause }.toList()
+        return when {
+            chain.any { it is javax.net.ssl.SSLPeerUnverifiedException || it is javax.net.ssl.SSLHandshakeException } -> "SSL/sertifikat"
+            chain.any { it is java.net.SocketTimeoutException } -> "timeout"
+            chain.any { it is java.net.UnknownHostException } -> "DNS/tidak dapat menemukan host"
+            chain.any { it is java.net.ConnectException } -> "koneksi ditolak/terputus"
+            else -> (error.javaClass.simpleName + (error.message?.let { ": " + it } ?: "")).take(120)
         }
     }
 

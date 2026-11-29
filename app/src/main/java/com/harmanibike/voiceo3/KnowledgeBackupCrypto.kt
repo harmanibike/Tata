@@ -1,6 +1,6 @@
 package com.harmanibike.voiceo3
 
-import android.util.Base64
+import java.util.Base64
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
@@ -51,9 +51,9 @@ object KnowledgeBackupCrypto {
                 .put("version", VERSION)
                 .put("kdf", "PBKDF2WithHmacSHA256")
                 .put("iterations", ITERATIONS)
-                .put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
-                .put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-                .put("ciphertext", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                .put("salt", Base64.getEncoder().encodeToString(salt))
+                .put("iv", Base64.getEncoder().encodeToString(iv))
+                .put("ciphertext", Base64.getEncoder().encodeToString(encrypted))
                 .toString()
                 .also { require(it.toByteArray(StandardCharsets.UTF_8).size <= MAX_ENVELOPE_BYTES) }
         } finally {
@@ -77,7 +77,7 @@ object KnowledgeBackupCrypto {
         require(iterations in 100_000..500_000) { "Pengaturan keamanan cadangan tidak valid." }
         val salt = decodeField(json, "salt", SALT_BYTES)
         val iv = decodeField(json, "iv", IV_BYTES)
-        val encrypted = Base64.decode(json.getString("ciphertext"), Base64.NO_WRAP)
+        val encrypted = Base64.getDecoder().decode(json.getString("ciphertext"))
         require(encrypted.size in 16..(MAX_PLAINTEXT_BYTES + 16)) { "Isi cadangan tidak valid atau terlalu besar." }
         val key = deriveKey(password, salt, iterations)
         return try {
@@ -101,7 +101,7 @@ object KnowledgeBackupCrypto {
     }
 
     private fun decodeField(json: JSONObject, key: String, expectedSize: Int): ByteArray {
-        val decoded = Base64.decode(json.getString(key), Base64.NO_WRAP)
+        val decoded = Base64.getDecoder().decode(json.getString(key))
         require(decoded.size == expectedSize) { "Metadata keamanan cadangan tidak valid." }
         return decoded
     }

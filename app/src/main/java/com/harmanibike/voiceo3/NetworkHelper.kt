@@ -90,7 +90,13 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }.take(5000)
         }
 
-        // Fallback untuk pencarian web umum.
+        // Rentang waktu hanya dapat dijamin dari feed berita yang menyediakan tanggal.
+        // Jangan mengganti hasil kosong dengan halaman web tanpa tanggal terverifikasi.
+        if (newsSearch && dateWindowDays != null) {
+            return@withContext "Tidak ditemukan berita yang cocok dengan topik “$cleanQuery” dalam $dateWindowDays hari terakhir. Tata tidak menggantinya dengan hasil tanpa tanggal yang jelas."
+        }
+
+        // Pencarian web umum dan layanan.
         try {
             val searchDoc = Jsoup.connect("https://html.duckduckgo.com/html/")
                 .data("q", cleanQuery)

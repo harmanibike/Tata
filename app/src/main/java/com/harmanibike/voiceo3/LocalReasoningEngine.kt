@@ -269,7 +269,7 @@ internal class LogicContextEngine {
         }
 
         val fiction = Regex("\\b(fiksi|fantasi|dongeng|khayalan|cerita rekaan|dalam cerita|di dunia cerita|sihir|tokoh cerita|buat cerita|ceritakan kisah)\\b")
-            .containsMatchIn(text) ||
+            .containsMatchIn(target) ||
             (explicitClassification && Regex("\\b(naga|peri|unicorn|manusia bersayap)\\b").containsMatchIn(target))
         if (fiction) {
             return "Klasifikasi: FIKSI/FANTASI. Pernyataan ini ditempatkan dalam dunia rekaan. Peristiwanya boleh terjadi sesuai aturan cerita, tetapi tidak otomatis menjadi fakta di dunia nyata. Saya akan memeriksa konsistensi ceritanya berdasarkan aturan yang diberikan."

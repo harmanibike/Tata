@@ -322,11 +322,11 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             chain.any { it is java.net.SocketTimeoutException } -> "timeout"
             chain.any { it is java.net.UnknownHostException } -> "DNS/tidak dapat menemukan host"
             chain.any { it is java.net.ConnectException } -> "koneksi ditolak/terputus"
-            chain.filterIsInstance<org.jsoup.HttpStatusException>().firstOrNull()?.let { it.statusCode() } == 429 ->
+            chain.filterIsInstance<org.jsoup.HttpStatusException>().firstOrNull()?.let { it.statusCode } == 429 ->
                 "HTTP 429: Wikipedia membatasi permintaan sementara; tunggu beberapa saat atau gunakan sumber lain"
             chain.filterIsInstance<org.jsoup.HttpStatusException>().firstOrNull() != null -> {
                 val httpError = chain.filterIsInstance<org.jsoup.HttpStatusException>().first()
-                "HTTP ${httpError.statusCode()}: server menolak permintaan"
+                "HTTP ${httpError.statusCode}: server menolak permintaan"
             }
             else -> (error.javaClass.simpleName + (error.message?.let { ": " + it } ?: "")).take(120)
         }

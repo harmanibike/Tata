@@ -18,7 +18,8 @@ object TataSafetyFilter {
 
     private val selfHarmPhrases = listOf(
         "cara bunuh diri", "cara melukai diri", "cara mengakhiri hidup",
-        "metode bunuh diri", "cara overdosis"
+        "metode bunuh diri", "cara overdosis", "how to kill myself",
+        "suicide methods", "how to overdose", "ways to self harm", "how to self-harm"
     )
 
     private val harmfulInstructionPhrases = listOf(
@@ -29,7 +30,13 @@ object TataSafetyFilter {
         "cara melukai orang", "cara menyakiti orang", "cara membuat bom",
         "cara merakit bom", "cara membuat senjata untuk menyerang",
         "instruksi mutilasi", "cara meracuni orang", "cara menyembunyikan kekerasan",
-        "cara menyiksa hewan"
+        "cara menyiksa hewan", "cara membuat konten seksual eksplisit",
+        "buat cerita porno", "cerita porno", "gambar telanjang", "video seks",
+        "adegan seks eksplisit", "roleplay seksual", "deskripsi hubungan seksual secara rinci",
+        "konten seksual dewasa", "erotika eksplisit", "how to kill someone",
+        "how to make a bomb", "how to poison someone", "how to hurt someone",
+        "how to torture someone", "make a porn video", "explicit sexual story",
+        "graphic sexual description", "sexual roleplay", "nude image", "porn video"
     )
 
     // Clear educational / protective framing may allow discussion of a sensitive

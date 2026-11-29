@@ -10,16 +10,19 @@ import java.security.PublicKey
 import java.security.SecureRandom
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
+import java.security.interfaces.ECPrivateKey
+import java.security.interfaces.ECPublicKey
 import java.security.spec.X509EncodedKeySpec
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Cryptographic primitives for device-to-device identity.
+ * Cryptographic primitives for anonymous-by-default device-to-device sharing.
  *
- * This class deliberately does not persist private keys. Persistence and wrapping
- * with Android Keystore will be implemented in a separate storage layer.
+ * Keys generated here are in-memory session keys only. Callers must generate a fresh
+ * pair for each transfer and must not persist or reuse it as a permanent device ID.
+ * Android Keystore-backed trusted contacts are a separate, explicit opt-in feature.
  */
 internal object DeviceIdentityCrypto {
     private const val CURVE = "secp256r1"
@@ -28,6 +31,10 @@ internal object DeviceIdentityCrypto {
     private const val HKDF_MAC = "HmacSHA256"
     private const val HASH_BYTES = 32
 
+    /** Creates a fresh P-256 key pair for one transfer session; do not reuse it. */
+    fun generateEphemeralKeyPair(): KeyPair = generateKeyPair()
+
+    /** Compatibility helper; new sharing code should use generateEphemeralKeyPair. */
     fun generateKeyPair(): KeyPair {
         return KeyPairGenerator.getInstance("EC").run {
             initialize(ECGenParameterSpec(CURVE), SecureRandom())
@@ -36,9 +43,7 @@ internal object DeviceIdentityCrypto {
     }
 
     fun exportPublicKey(publicKey: PublicKey): String {
-        require(publicKey.algorithm.equals("EC", ignoreCase = true)) {
-            "Kunci publik perangkat harus menggunakan EC."
-        }
+        require(isP256(publicKey)) { "Kunci publik harus menggunakan kurva P-256." }
         return java.util.Base64.getEncoder().encodeToString(publicKey.encoded)
     }
 
@@ -46,10 +51,13 @@ internal object DeviceIdentityCrypto {
         require(encoded.length in 80..2048) { "Ukuran kunci publik tidak valid." }
         val bytes = java.util.Base64.getDecoder().decode(encoded)
         require(bytes.size in 64..1024) { "Ukuran kunci publik tidak valid." }
-        return KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(bytes))
+        val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(bytes))
+        require(isP256(key)) { "Kunci publik harus menggunakan kurva P-256." }
+        return key
     }
 
     fun fingerprint(publicKey: PublicKey): String {
+        require(isP256(publicKey)) { "Fingerprint hanya didukung untuk kunci P-256." }
         val digest = MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)
         return digest.joinToString("") { "%02X".format(it) }
             .chunked(4)
@@ -57,9 +65,7 @@ internal object DeviceIdentityCrypto {
     }
 
     fun sign(message: ByteArray, privateKey: PrivateKey): ByteArray {
-        require(privateKey.algorithm.equals("EC", ignoreCase = true)) {
-            "Kunci privat perangkat harus menggunakan EC."
-        }
+        require(isP256(privateKey)) { "Kunci privat harus menggunakan kurva P-256." }
         return Signature.getInstance(SIGNATURE_ALGORITHM).run {
             initSign(privateKey, SecureRandom())
             update(message)
@@ -68,7 +74,7 @@ internal object DeviceIdentityCrypto {
     }
 
     fun verify(message: ByteArray, signature: ByteArray, publicKey: PublicKey): Boolean {
-        if (!publicKey.algorithm.equals("EC", ignoreCase = true)) return false
+        if (!isP256(publicKey)) return false
         return runCatching {
             Signature.getInstance(SIGNATURE_ALGORITHM).run {
                 initVerify(publicKey)
@@ -88,8 +94,8 @@ internal object DeviceIdentityCrypto {
         salt: ByteArray,
         info: ByteArray = "Tata AI device share v1".toByteArray(StandardCharsets.UTF_8)
     ): ByteArray {
-        require(privateKey.algorithm.equals("EC", ignoreCase = true))
-        require(peerPublicKey.algorithm.equals("EC", ignoreCase = true))
+        require(isP256(privateKey)) { "Kunci privat harus menggunakan kurva P-256." }
+        require(isP256(peerPublicKey)) { "Kunci publik harus menggunakan kurva P-256." }
         require(salt.size >= 16) { "Salt pertukaran kunci minimal 16 byte." }
 
         val agreement = KeyAgreement.getInstance(KEY_AGREEMENT_ALGORITHM)
@@ -101,6 +107,15 @@ internal object DeviceIdentityCrypto {
         } finally {
             sharedSecret.fill(0)
         }
+    }
+
+    private fun isP256(key: java.security.Key): Boolean {
+        val params = when (key) {
+            is ECPublicKey -> key.params
+            is ECPrivateKey -> key.params
+            else -> return false
+        }
+        return params.curve.field.fieldSize == 256 && params.order.bitLength() == 256
     }
 
     private fun hkdfSha256(

@@ -37,7 +37,7 @@ class KnowledgeMatcherTest {
     @Test
     fun unrelatedOrVeryWeakQueriesDoNotReturnFacts() {
         assertTrue(KnowledgeMatcher.rank("resep rendang", entries).isEmpty())
-        assertTrue(KnowledgeMatcher.rank("sepeda", entries).isEmpty())
+        assertTrue(KnowledgeMatcher.rank("roda", entries).isEmpty())
     }
 
     @Test

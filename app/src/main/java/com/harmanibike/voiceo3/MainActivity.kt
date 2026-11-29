@@ -671,12 +671,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun showResearchSavePrompt(question: String, research: String) {
         temporaryResearchText = research.take(6000)
-        val references = Regex("https?://[^\\\\s]+")
+        val references = Regex("https?://[^\\s]+")
             .findAll(research)
             .map { it.value.trimEnd('.', ',', ')', ']') }
             .distinct()
             .take(10)
-            .joinToString("\\n")
+            .joinToString("\n")
         AlertDialog.Builder(this)
             .setTitle("Tinjau hasil riset Tata")
             .setMessage(
@@ -1560,8 +1560,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             .joinToString(System.lineSeparator())
         return withoutLinkLines
-            .replace(Regex("https?://[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("www\\\\.[^\\\\s<>]+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("https?://[^\\s<>]+", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("www\\\\.[^\\s<>]+", RegexOption.IGNORE_CASE), "")
             // Avoid speaking an accidentally duplicated "tanggal" label twice.
             .replace(Regex("\\b(tanggal)(\\s+\\1)+\\b", RegexOption.IGNORE_CASE), "$1")
             .replace(Regex("[ \\t]{2,}"), " ")

@@ -1693,7 +1693,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(if (isUser) Color.WHITE else Color.rgb(32, 33, 36))
             setPadding(0, dp(2), 0, dp(2))
             setLineSpacing(dp(4).toFloat(), 1.02f)
-            textIsSelectable = true
+            setTextIsSelectable(true)
         }
         column.addView(body, LinearLayout.LayoutParams(-1, -2))
         if (isUser) lastUserQuestionForCorrection = message

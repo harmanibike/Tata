@@ -92,6 +92,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 2) createDynamicCapabilityTables(db)
         if (oldVersion < 3) createLearningTable(db)
         if (oldVersion < 4) createKnowledgeRevisionTable(db)
+        if (oldVersion < 5) insertDefaultNewsSources(db)
     }
 
     private fun createKnowledgeRevisionTable(db: SQLiteDatabase) {
@@ -143,14 +144,23 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
                 "VALUES ('news_reader', 'Pembaca berita', 'Mengambil dan membacakan berita dari sumber RSS yang diaktifkan.', 1, 1, '{}', ?)",
             arrayOf(System.currentTimeMillis())
         )
-        db.execSQL(
-            "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
-            arrayOf("ANTARA", "https://www.antaranews.com/rss/terkini.xml", System.currentTimeMillis())
+        insertDefaultNewsSources(db)
+    }
+
+    /** Seed only missing defaults; never overwrites or disables sources configured by the user. */
+    private fun insertDefaultNewsSources(db: SQLiteDatabase) {
+        val defaults = listOf(
+            "ANTARA" to "https://www.antaranews.com/rss/terkini.xml",
+            "CNA Indonesia" to "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml",
+            "CNN Indonesia" to "https://www.cnnindonesia.com/rss",
+            "CNN Indonesia" to "https://www.cnnindonesia.com/nasional/rss"
         )
-        db.execSQL(
-            "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
-            arrayOf("CNA Indonesia", "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml", System.currentTimeMillis())
-        )
+        defaults.forEach { (name, url) ->
+            db.execSQL(
+                "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
+                arrayOf(name, url, System.currentTimeMillis())
+            )
+        }
     }
 
     @Synchronized
@@ -631,6 +641,6 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 5
     }
 }

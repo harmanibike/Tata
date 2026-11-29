@@ -155,6 +155,46 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         }
     }
 
+    /**
+     * A transparent, lightweight comparison: reports recurring terms and each
+     * source's own coverage without claiming semantic fact verification.
+     */
+    private fun buildCrossSourceAnalysis(items: List<WebResult>): String {
+        if (items.isEmpty()) return "Analisis: belum ada isi halaman yang cukup untuk dibandingkan."
+        val ignored = setOf(
+            "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah",
+            "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena",
+            "apa", "bagaimana", "mengapa", "kenapa", "the", "and", "for", "with", "from",
+            "this", "that", "are", "was", "were", "have", "has"
+        )
+        val sourceTerms = items.map { item ->
+            Regex("[\\\\p{L}\\\\p{N}]{4,}")
+                .findAll("${item.title} ${item.snippet} ${item.content}")
+                .map { it.value.lowercase(Locale.ROOT) }
+                .filterNot { it in ignored }
+                .toSet()
+        }
+        val recurring = sourceTerms.flatten().groupingBy { it }.eachCount()
+            .filter { it.value >= 2 }
+            .keys.sortedByDescending { it.length }.take(8)
+        return buildString {
+            append("Analisis perbandingan awal:\\n")
+            if (recurring.isNotEmpty()) {
+                append("Topik/kata kunci yang muncul pada beberapa sumber: ")
+                append(recurring.joinToString(", "))
+                append(". Ini menunjukkan kesamaan cakupan, bukan bukti otomatis bahwa semua klaim benar.\\n")
+            } else {
+                append("Belum terlihat pokok bahasan yang berulang secara tekstual. Sumber perlu diperiksa lebih lanjut.\\n")
+            }
+            items.forEachIndexed { index, item ->
+                append(index + 1).append(". ").append(item.title).append("\\n")
+                val detail = item.snippet.ifBlank { item.content }.take(260)
+                if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\\n")
+            }
+            append("Kesimpulan: gunakan bagian yang didukung beberapa sumber; perbedaan atau klaim penting perlu verifikasi lebih lanjut. Tata tidak menganggap jumlah situs sebagai jaminan kebenaran.")
+        }
+    }
+
     private data class WebResult(
         val title: String,
         val url: String,

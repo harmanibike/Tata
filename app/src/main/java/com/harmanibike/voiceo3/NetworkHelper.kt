@@ -88,13 +88,7 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
         } else emptyList()
 
         if (rssResults.isNotEmpty()) {
-            return@withContext buildString {
-                append("Berita terbaru")
-                if (cleanQuery.isNotBlank()) append(" tentang ").append(cleanQuery)
-                append(" (maksimal ").append(resultLimit).append(" hasil)\n")
-                append("Berita dikelompokkan berdasarkan sumber RSS. Periksa tanggal dan isi artikel pada tautan sumber.\n\n")
-                append(formatNewsGroups(rssResults))
-            }.take(5000)
+            return@withContext buildNewsResearchSummary(rssResults, cleanQuery).take(5000)
         }
 
         if (newsSearch && cleanQuery.isBlank()) {
@@ -180,9 +174,9 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             }
             val usable = pages.filter { it.snippet.isNotBlank() || it.content.isNotBlank() }
             buildString {
-                append(if (newsSearch) "Hasil pencarian berita" else "Hasil pencarian web")
-                    .append(" (maksimal ").append(resultLimit).append(" hasil) untuk: ").append(cleanQuery).append("\n")
-                append("Tata membaca hingga tiga halaman relevan dan membandingkan cakupan sumber.\n\n")
+                append(if (newsSearch) "Analisis informasi dari web" else "Hasil riset Tata")
+                    .append(" untuk: ").append(cleanQuery).append("\n")
+                append("Tata menggunakan hasil pencarian sebagai bahan analisis, bukan menampilkan artikel sebagai jawaban.\n\n")
                 append(buildCrossSourceAnalysis(usable)).append("\n\n")
                 if (ResearchIntent.isHealthQuestion(cleanQuery)) {
                     val authorityCount = usable.count { ResearchEvidenceAnalyzer.authorityScore(it.url) >= 2 }
@@ -197,10 +191,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
                 display.forEachIndexed { i, item ->
                     val untrustedWarning = UntrustedContentGuard.displayWarning(item.title + "\n" + item.snippet + "\n" + item.content)
                     if (untrustedWarning != null) append(untrustedWarning).append("\n")
-                    append(i + 1).append(". ").append(item.title).append("\n")\n                    append("Ditemukan melalui: ").append(item.searchProvider).append("\n")
-                    if (item.snippet.isNotBlank()) append("Cuplikan: ").append(item.snippet.take(350)).append("\n")
-                    if (item.content.isNotBlank()) append("Isi halaman: ").append(item.content.take(1200)).append("\n")
-                    append("Sumber: ").append(item.url)
+                    append(i + 1).append(". ").append(item.title).append("\n")
+                    append("Mesin pencari: ").append(item.searchProvider).append("\n")
+                    append("Jenis sumber: ").append(ResearchEvidenceAnalyzer.sourceLabel(item.url)).append("\n")
+                    append("Tautan: ").append(item.url)
                     if (i != display.lastIndex) append("\n\n")
                 }
             }.take(6000)
@@ -255,13 +249,10 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             } else {
                 append("Belum ditemukan pernyataan dengan kemiripan tekstual yang cukup pada sumber berbeda. Ini bukan bukti bahwa sumber saling bertentangan.\n")
             }
-            items.forEachIndexed { index, item ->
-                append(index + 1).append(". ").append(item.title).append("\n")
-                append("   Penilaian domain: ").append(ResearchEvidenceAnalyzer.sourceLabel(item.url)).append("\n")
-                val detail = item.snippet.ifBlank { item.content }.take(260)
-                if (detail.isNotBlank()) append("   Fokus sumber: ").append(detail).append("\n")
-            }
-            append("Kesimpulan: gunakan bagian yang didukung beberapa sumber; perbedaan atau klaim penting perlu verifikasi lebih lanjut. Tata tidak menganggap jumlah situs sebagai jaminan kebenaran.")
+            append("Cakupan sumber: ")
+            append(items.map { ResearchEvidenceAnalyzer.sourceLabel(it.url) }.distinct().joinToString("; "))
+            append(". Label domain hanya petunjuk awal, bukan jaminan mutu isi.\n")
+            append("Kesimpulan sementara: klaim penting tetap perlu pemeriksaan bukti isi. Kemiripan kata dan jumlah situs bukan jaminan kebenaran.")
         }
     }
 
@@ -342,6 +333,33 @@ class NetworkHelper(context: Context, private val knowledgeStore: KnowledgeStore
             append(latest.size)
             append(" berita terbaru.\n\n")
             append(formatNewsGroups(latest, timeFormat))
+        }
+    }
+
+    /** News feeds become a compact research summary, not an article list. */
+    private fun buildNewsResearchSummary(items: List<NewsItem>, query: String): String {
+        val ignored = setOf("yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah", "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh", "karena")
+        val terms = items.flatMap { item ->
+            Regex("[\\p{L}]{4,}").findAll(item.title + " " + item.description)
+                .map { it.value.lowercase(Locale.ROOT) }.filterNot { it in ignored }.toList()
+        }.groupingBy { it }.eachCount().filter { it.value >= 2 }
+            .entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length }).take(8)
+        val publishers = items.map { it.source }.distinct()
+        return buildString {
+            append("Hasil riset Tata")
+            if (query.isNotBlank()) append(" tentang ").append(query)
+            append("\\n\\nRingkasan data: ditemukan ").append(items.size).append(" ringkasan dari ").append(publishers.size).append(" penerbit.\\n")
+            append("Penerbit yang terjangkau: ").append(publishers.joinToString(", ")).append("\\n")
+            if (terms.isNotEmpty()) {
+                append("Topik yang sering muncul pada ringkasan: ").append(terms.joinToString(", ") { it.key + " (" + it.value + ")" }).append(". Pola kata bukan bukti kebenaran.\\n")
+            } else append("Belum terlihat pola topik berulang yang kuat.\\n")
+            append("\\nAnalisis Tata: data yang tersedia masih berupa judul dan cuplikan RSS, belum pemeriksaan isi lengkap artikel. Tata tidak menarik kesimpulan sebab-akibat atau menyatakan klaim sebagai fakta terverifikasi dari data terbatas ini.")
+            append("\\n\\nReferensi untuk pemeriksaan:")
+            items.forEachIndexed { index, item ->
+                append("\\n").append(index + 1).append(". ").append(item.title)
+                append("\\n   Penerbit: ").append(item.source)
+                append("\\n   Tautan: ").append(item.link)
+            }
         }
     }
 

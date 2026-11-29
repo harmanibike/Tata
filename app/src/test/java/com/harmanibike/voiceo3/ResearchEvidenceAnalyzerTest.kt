@@ -52,4 +52,23 @@ class ResearchEvidenceAnalyzerTest {
         assertTrue(result.first().contains("INDIKASI PERBEDAAN"))
         assertTrue(result.first().contains("perlu baca konteks"))
     }
+    @Test
+    fun extractsNumbersWithTheirSentenceContextAndSource() {
+        val result = ResearchEvidenceAnalyzer.extractNumericStatements(
+            listOf("Pada tahun 2025, jumlah kasus mencapai 1.250 kasus, naik 12 persen.")
+        )
+        assertTrue(result.size == 1)
+        assertTrue(result.first().contains("Sumber 1"))
+        assertTrue(result.first().contains("2025"))
+        assertTrue(result.first().contains("12 persen"))
+    }
+
+    @Test
+    fun ignoresBareNumbersWithoutRecognizedContext() {
+        val result = ResearchEvidenceAnalyzer.extractNumericStatements(
+            listOf("Kode produk 12345 tersedia di halaman ini.")
+        )
+        assertTrue(result.isEmpty())
+    }
+
 }

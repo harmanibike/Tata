@@ -51,7 +51,7 @@ object TataMultiIntentParser {
         )
         val rewrite = suffixRewrites.firstOrNull { lower == it.first }
         if (rewrite != null && !subject.isNullOrBlank()) {
-            return "${rewrite.second} ${subject.trim().trimEnd('.', '?')}?"
+            return "${rewrite.second} ${subject.trim().trimEnd('.', '?').replaceFirstChar { it.lowercase(Locale("id", "ID")) }}?"
         }
         if (lower.startsWith("apa penyebabnya") && !subject.isNullOrBlank()) {
             val detail = clean.substringAfter("apa penyebabnya", "").trim()

@@ -24,6 +24,7 @@ class LocalConversationContext(
             extractTopic(turns.lastOrNull()?.first.orEmpty())
         }
         return if (topic.isBlank()) question else "$question $topic"
+    }
 
     /**
      * Reframes a clear Indonesian subject-first "why?" question without
@@ -42,7 +43,6 @@ class LocalConversationContext(
         val subject = clean.dropLast(ending.first.length).trim()
         if (subject.split(Regex("\\s+")).size < 2 || subject.length < 6) return null
         return "${ending.second} ${subject.replaceFirstChar { it.lowercase(Locale("id", "ID")) }}?"
-    }
     }
 
     private fun extractTopic(question: String): String {

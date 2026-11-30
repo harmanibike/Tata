@@ -145,9 +145,9 @@ internal class TataLogicReasoningEngine {
                 val conclusion = sufficientParts[2].removePrefix("maka ").trim()
                 when {
                     second == condition && conclusion == result ->
-                        return "Penalaran valid (syarat cukup): '$result jika $condition' berarti jika '$condition' terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                        return "Penalaran valid (syarat cukup): '$result jika $condition' berarti '$condition' adalah kondisi yang cukup untuk menghasilkan '$result' menurut aturan. Jika kondisi terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
                     second == result && conclusion == condition ->
-                        return "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul melalui kondisi lain."
+                        return "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul karena penyebab lain."
                 }
             }
         }
@@ -160,9 +160,9 @@ internal class TataLogicReasoningEngine {
             val conclusion = ifCondition.groupValues[4].trim()
             return when {
                 second == condition && conclusion == result ->
-                    "Penalaran valid (syarat cukup): '$result jika $condition' berarti jika '$condition' terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                    "Penalaran valid (syarat cukup): '$result jika $condition' berarti '$condition' adalah kondisi yang cukup untuk menghasilkan '$result' menurut aturan. Jika kondisi terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
                 second == result && conclusion == condition ->
-                    "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul melalui kondisi lain."
+                    "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul karena penyebab lain."
                 second == "tidak $condition" && conclusion == "tidak $result" ->
                     "Kesimpulan tidak valid (menyangkal syarat): tidak terpenuhinya '$condition' belum membuktikan '$result' tidak terjadi melalui cara lain."
                 else ->

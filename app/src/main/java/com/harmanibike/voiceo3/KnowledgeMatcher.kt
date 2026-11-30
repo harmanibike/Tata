@@ -24,42 +24,89 @@ object KnowledgeMatcher {
         val queryTokens = tokens(query)
         if (queryNormalized.isBlank() || limit <= 0) return emptyList()
 
+        val queryIntent = intentOf(query)
+        val documentFrequency = queryTokens.associateWith { token ->
+            entries.count { entry ->
+                (listOf(entry.question) + entry.keywords).flatMap(::tokens).contains(token)
+            }
+        }
+
         return entries.mapNotNull { entry ->
             val questionNormalized = normalize(entry.question)
             val allTerms = listOf(entry.question) + entry.keywords
             val entryTokens = allTerms.flatMap(::tokens).toSet()
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
-            // Avoid treating a broad one-word substring (for example, "sepeda")
-            // as sufficient evidence. A single-token phrase must be distinctive.
             val phraseIsSpecific = queryTokens.size >= 2 ||
                 (queryTokens.size == 1 && queryTokens.first().length >= 7)
-            // "Tata AI" adalah nama entitas khusus. Izinkan pertanyaan
-            // seperti "apa itu Tata AI?" menemukan catatan berjudul "Tata AI",
-            // tanpa melonggarkan pencocokan satu kata umum untuk topik lain.
             val namedEntityPhrase = queryNormalized.contains("tata ai") &&
                 questionNormalized.contains("tata ai")
             val containsPhrase = namedEntityPhrase || (phraseIsSpecific && (
                 questionNormalized.contains(queryNormalized) ||
                     queryNormalized.contains(questionNormalized).takeIf { questionNormalized.length >= 8 } == true
                 ))
-            val coverage = overlap.size.toDouble() / queryTokens.size.toDouble()
+
+            // Rare topic terms carry more weight than common words shared by many notes.
+            val totalWeight = queryTokens.sumOf { token ->
+                kotlin.math.ln((entries.size + 1.0) / (documentFrequency[token]!! + 1.0)) + 1.0
+            }.coerceAtLeast(1.0)
+            val matchedWeight = overlap.sumOf { token ->
+                kotlin.math.ln((entries.size + 1.0) / (documentFrequency[token]!! + 1.0)) + 1.0
+            }
+            val coverage = matchedWeight / totalWeight
             val specificity = overlap.sumOf { token -> if (token.length >= 7) 1.5 else 1.0 }
-            val score = when {
+
+            val entryIntent = intentOf(entry.question)
+            val intentMismatch = queryIntent != null && entryIntent != null && queryIntent != entryIntent
+            val intentAdjustment = when {
+                queryIntent == null || entryIntent == null -> 0.0
+                intentMismatch -> -7.0
+                else -> 8.0
+            }
+            val baseScore = when {
                 exactPhrase -> 100.0
                 namedEntityPhrase -> 30.0 + coverage * 10.0
                 containsPhrase -> 20.0 + coverage * 10.0
                 overlap.isEmpty() -> 0.0
                 else -> coverage * 10.0 + specificity
             }
+            val score = if (exactPhrase) baseScore else baseScore + intentAdjustment
+
+            // A shared entity name alone is not enough when the requested answer type
+            // conflicts with the stored note (e.g. repair instructions vs. a definition).
             val enoughEvidence = exactPhrase || namedEntityPhrase ||
-                (queryTokens.isNotEmpty() && containsPhrase) ||
-                (overlap.size >= 2 && coverage >= 0.5) ||
-                // A short paraphrase may share only one distinctive technical term
-                // (for example, "mekanisme ratchet"). Allow that narrow case.
-                (overlap.size == 1 && queryTokens.size <= 3 && overlap.first().length >= 7 && overlap.first() !in canonicalTerms.values)
+                (queryTokens.isNotEmpty() && containsPhrase && !intentMismatch) ||
+                (overlap.size >= 2 && coverage >= 0.35) ||
+                (!intentMismatch && overlap.size == 1 && queryTokens.size <= 3 &&
+                    overlap.first().length >= 7 && overlap.first() !in canonicalTerms.values)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null
         }.sortedByDescending { it.score }.take(limit)
+    }
+
+    private enum class QuestionIntent {
+        DEFINITION, FUNCTION, PROCEDURE, MECHANISM, CAUSE, EFFECT, COMPARISON
+    }
+
+    /** Detects the requested answer shape without guessing the topic's factual meaning. */
+    private fun intentOf(value: String): QuestionIntent? {
+        val text = normalize(value)
+        return when {
+            Regex("\\b(perbedaan|bedanya|berbeda|dibandingkan)\\b").containsMatchIn(text) ->
+                QuestionIntent.COMPARISON
+            Regex("\\b(penyebab|penyebabnya|alasan|mengapa|kenapa)\\b").containsMatchIn(text) ->
+                QuestionIntent.CAUSE
+            Regex("\\b(dampak|dampaknya|akibat|akibatnya)\\b").containsMatchIn(text) ->
+                QuestionIntent.EFFECT
+            Regex("\\b(fungsi|fungsinya|kegunaan|gunanya|manfaat|tujuan)\\b").containsMatchIn(text) ->
+                QuestionIntent.FUNCTION
+            Regex("\\b(cara|langkah|panduan|memperbaiki|mengatasi|merawat|membuat|menggunakan)\\b").containsMatchIn(text) ->
+                QuestionIntent.PROCEDURE
+            Regex("\\b(bekerja|mekanisme|proses kerja|cara kerja)\\b").containsMatchIn(text) ->
+                QuestionIntent.MECHANISM
+            Regex("\\b(pengertian|arti|maksud|apa itu|siapa itu)\\b").containsMatchIn(text) ->
+                QuestionIntent.DEFINITION
+            else -> null
+        }
     }
 
     /**

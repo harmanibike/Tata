@@ -1311,7 +1311,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val records = knowledgeStore.getLearningRecords()
         val preview = LearningTrainingCandidateExport.encode(records)
         if (preview.eligibleCount == 0) {
-            Toast.makeText(this, "Belum ada catatan yang memenuhi syarat dan memiliki izin pelatihan.", Toast.LENGTH_LONG).show()
+            AlertDialog.Builder(this)
+                .setTitle("Belum ada kandidat pelatihan")
+                .setMessage(
+                    "Tidak masalah jika daftar ini masih kosong. Agar sebuah catatan dapat diekspor, " +
+                        "catatan harus memenuhi semua syarat berikut:\n\n" +
+                        "1. Sudah disimpan di Learning Lab.\n" +
+                        "2. Statusnya Diterima, Diterapkan, atau Sudah diuji.\n" +
+                        "3. Izin pelatihan diberikan secara terpisah untuk catatan tersebut.\n" +
+                        "4. Pertanyaan dan koreksi tidak boleh kosong.\n" +
+                        "5. Pemeriksaan data sensitif harus lolos saat ekspor.\n\n" +
+                        "Menyetujui koreksi atau mengaktifkannya sebagai pengetahuan belum berarti memberi izin pelatihan. " +
+                        "Semua proses tetap lokal; ekspor tidak otomatis mengirim data atau melatih model."
+                )
+                .setPositiveButton("Buka Learning Lab") { _, _ -> showLearningLab() }
+                .setNegativeButton("Mengerti", null)
+                .show()
             return
         }
         val eligible = records.filter {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TataAI" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/tata_primary</item>
+        <item name="colorOnPrimary">@color/tata_on_primary</item>
+        <item name="colorPrimaryContainer">@color/tata_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/tata_on_primary_container</item>
+        <item name="colorSecondary">@color/tata_secondary</item>
+        <item name="colorOnSecondary">@color/tata_on_secondary</item>
+        <item name="colorSurface">@color/tata_surface</item>
+        <item name="colorOnSurface">@color/tata_on_surface</item>
+        <item name="colorOutline">@color/tata_outline</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/tata_surface</item>
+        <item name="android:navigationBarColor">@color/tata_surface</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/tata_surface</item>
+    </style>
+</resources>

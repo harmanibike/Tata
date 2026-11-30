@@ -39,6 +39,21 @@ class LinearEquationEngineTest {
     }
 
     @Test
+    fun solvesParenthesesAndFractionalLinearExpressions() {
+        assertTrue(engine.solve("(2x + 4) / 2 = 8")!!.contains("Jawaban: x = 6"))
+        assertTrue(engine.solve("2(x + 3) = 14")!!.contains("Jawaban: x = 4"))
+        assertTrue(engine.solve("3(x - 2) + 1 = 10")!!.contains("Jawaban: x = 5"))
+        assertTrue(engine.solve("x / 2 + 3 = 7")!!.contains("Jawaban: x = 8"))
+    }
+
+    @Test
+    fun rejectsNonLinearAndDivisionByVariableExpressions() {
+        assertNull(engine.solve("x * x = 9"))
+        assertNull(engine.solve("1 / x = 2"))
+        assertNull(engine.solve("(x + 1)(x - 1) = 0"))
+    }
+
+    @Test
     fun coordinatorRoutesLinearEquationQuestions() {
         val result = TataReasoningCoordinator().solveDeterministic("2x + 4 = 10")
         assertNotNull(result)

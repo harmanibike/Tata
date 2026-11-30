@@ -113,6 +113,44 @@ internal class TataLogicReasoningEngine {
             return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
+        // Natural-language necessary/sufficient conditions.
+        // "A hanya jika B" means A -> B; "A jika B" means B -> A.
+        val onlyIf = Regex("^(.+?) hanya jika (.+?), (.+?), maka (.+)$").matchEntire(premise)
+        if (onlyIf != null) {
+            val a = onlyIf.groupValues[1].trim()
+            val b = onlyIf.groupValues[2].trim()
+            val second = onlyIf.groupValues[3].trim()
+            val conclusion = onlyIf.groupValues[4].trim()
+            return when {
+                second == a && conclusion == b ->
+                    "Penalaran valid (syarat perlu): '$a hanya jika $b' berarti jika '$a' terjadi, '$b' harus terpenuhi. Premis menyatakan '$a', sehingga '$b' mengikuti. Ini menguji bentuk argumen, bukan kebenaran faktual premis."
+                second == "tidak $b" && conclusion == "tidak $a" ->
+                    "Penalaran valid (modus tollens): jika '$a' hanya terjadi apabila '$b', dan '$b' tidak terpenuhi, maka '$a' tidak dapat terjadi dalam aturan yang diberikan. Validitas bergantung pada konsistensi istilah dan kebenaran aturan."
+                second == b && conclusion == a ->
+                    "Kesimpulan tidak valid: '$a hanya jika $b' tidak berarti setiap '$b' pasti menghasilkan '$a'. '$b' adalah syarat perlu, bukan otomatis syarat cukup."
+                else ->
+                    "Pola syarat perlu terdeteksi: '$a hanya jika $b' berarti '$b' diperlukan untuk '$a'. Premis kedua dan kesimpulan belum cukup cocok untuk dinilai; periksa arah implikasinya."
+            }
+        }
+
+        val ifCondition = Regex("^(.+?) jika (.+?), (.+?), maka (.+)$").matchEntire(premise)
+        if (ifCondition != null) {
+            val result = ifCondition.groupValues[1].trim()
+            val condition = ifCondition.groupValues[2].trim()
+            val second = ifCondition.groupValues[3].trim()
+            val conclusion = ifCondition.groupValues[4].trim()
+            return when {
+                second == condition && conclusion == result ->
+                    "Penalaran valid (syarat cukup): '$result jika $condition' berarti jika '$condition' terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                second == result && conclusion == condition ->
+                    "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul melalui kondisi lain."
+                second == "tidak $condition" && conclusion == "tidak $result" ->
+                    "Kesimpulan tidak valid (menyangkal syarat): tidak terpenuhinya '$condition' belum membuktikan '$result' tidak terjadi melalui cara lain."
+                else ->
+                    "Pola syarat cukup terdeteksi: '$condition' merupakan kondisi yang cukup untuk '$result' menurut aturan yang diberikan. Premis kedua dan kesimpulan belum cocok dengan pola yang dapat dipastikan."
+            }
+        }
+
         // Conditional reasoning: distinguish modus ponens from common invalid reversals.
         val conditional = Regex("^jika (.+?) maka (.+?), (.+?), maka (.+)$").matchEntire(premise)
         if (conditional != null) {

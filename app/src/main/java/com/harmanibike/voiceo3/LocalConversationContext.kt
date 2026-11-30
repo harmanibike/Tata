@@ -26,9 +26,16 @@ class LocalConversationContext(
     private fun extractTopic(question: String): String {
         val clean = question.trim().trimEnd('?', '!', '.', ',')
         val lower = clean.lowercase(Locale("id", "ID"))
+        // Remove common Indonesian question openings before extracting the subject.
+        // This keeps follow-ups connected even when the first question is phrased
+        // as a function, benefit, comparison, or how-it-works question.
         val markers = listOf(
-            "tentang ", "mengenai ", "apa itu ", "jelaskan ", "terangkan ", "berita tentang ", "informasi tentang ",
-            "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
+            "apa perbedaan ", "apa bedanya ", "apa fungsi ", "apa manfaat ",
+            "apa tujuan ", "apa kegunaan ", "bagaimana cara kerja ",
+            "bagaimana mekanisme ", "bagaimana proses ", "apa itu ",
+            "tentang ", "mengenai ", "jelaskan ", "terangkan ",
+            "berita tentang ", "informasi tentang ", "definisi ",
+            "pengertian ", "sejarah ", "fungsi ", "manfaat "
         )
         val marker = markers.firstOrNull { lower.startsWith(it) }
         if (marker != null) return clean.drop(marker.length).trim().take(100)

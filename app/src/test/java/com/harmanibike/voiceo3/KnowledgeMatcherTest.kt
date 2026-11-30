@@ -142,6 +142,43 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun rejectsSameTopicWhenStoredAnswerIntentDoesNotMatchTheQuestion() {
+        val functionNote = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara memperbaiki freehub?", listOf(functionNote)).isEmpty())
+    }
+
+    @Test
+    fun prefersTheNoteWithTheSameQuestionIntentForOneTopic() {
+        val procedure = KnowledgeEntry(
+            question = "Bagaimana cara merawat freehub?",
+            keywords = listOf("freehub", "pelumasan", "pembersihan"),
+            answer = "Bersihkan dan lumasi freehub sesuai petunjuk pabrik."
+        )
+        val function = KnowledgeEntry(
+            question = "Apa fungsi freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan dan memungkinkan roda meluncur."
+        )
+        val result = KnowledgeMatcher.rank("Apa kegunaan freehub?", listOf(procedure, function), 2)
+        assertEquals(function.answer, result.first().entry.answer)
+    }
+
+    @Test
+    fun recognizesDefinitionParaphrasesWithoutExactQuestionWords() {
+        val note = KnowledgeEntry(
+            question = "Apa itu fotosintesis?",
+            keywords = listOf("tumbuhan", "klorofil", "cahaya matahari"),
+            answer = "Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya."
+        )
+        val result = KnowledgeMatcher.rank("Jelaskan pengertian fotosintesis", listOf(note))
+        assertEquals(note.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
     fun answerComposerDoesNotInventWhenThereIsNoMatch() {
         assertNull(KnowledgeAnswerComposer.compose("resep rendang", emptyList()))
     }

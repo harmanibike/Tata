@@ -249,13 +249,13 @@ internal class TataLogicReasoningEngine {
             val stronger = multiEvidence.groupValues[2]
             val weaker = multiEvidence.groupValues[3]
             val additional = multiEvidence.groupValues[4].takeIf { it.isNotBlank() }
-            val extraLine = additional?.let { "Bukti tambahan yang perlu diperiksa: $it.\\n" } ?: ""
-            return "Sintesis beberapa bukti:\\n" +
-                "Klaim yang dinilai: $claim.\\n" +
-                "Bukti yang disebut kuat (label dari pengguna): $stronger.\\n" +
-                "Bukti yang disebut lemah (label dari pengguna): $weaker.\\n" +
+            val extraLine = additional?.let { "Bukti tambahan yang perlu diperiksa: $it.\n" } ?: ""
+            return "Sintesis beberapa bukti:\n" +
+                "Klaim yang dinilai: $claim.\n" +
+                "Bukti yang disebut kuat (label dari pengguna): $stronger.\n" +
+                "Bukti yang disebut lemah (label dari pengguna): $weaker.\n" +
                 extraLine +
-                "Hubungan antar-bukti: kedua kelompok bukti perlu dinilai bersama; bukti yang disebut kuat tidak otomatis menghapus bukti yang berlawanan, dan bukti lemah tidak otomatis tidak berguna.\\n" +
+                "Hubungan antar-bukti: kedua kelompok bukti perlu dinilai bersama; bukti yang disebut kuat tidak otomatis menghapus bukti yang berlawanan, dan bukti lemah tidak otomatis tidak berguna.\n" +
                 "Kesimpulan sementara: BELUM DAPAT DIPASTIKAN hanya dari label tersebut. Periksa sumber asli, relevansi terhadap klaim, metode, waktu, independensi, dan apakah bukti dapat diuji ulang. Cari bukti pembeda sebelum memilih kesimpulan. Tata belum memverifikasi isi bukti atau label kekuatannya."
         }
 
@@ -278,11 +278,11 @@ internal class TataLogicReasoningEngine {
                 else ->
                     "BELUM CUKUP untuk menilai kualitas sumber. Identitas penerbit, keahlian, metode, tanggal, dan bukti pendukung perlu diperiksa."
             }
-            return "Penilaian awal kualitas sumber:\\n" +
-                "Klaim yang diperiksa: $claim.\\n" +
-                "Sumber yang disebutkan: $source.\\n" +
-                "Bukti yang disebutkan: $evidence.\\n" +
-                "Kategori sementara: $sourceQuality\\n" +
+            return "Penilaian awal kualitas sumber:\n" +
+                "Klaim yang diperiksa: $claim.\n" +
+                "Sumber yang disebutkan: $source.\n" +
+                "Bukti yang disebutkan: $evidence.\n" +
+                "Kategori sementara: $sourceQuality\n" +
                 "Catatan: kategori ini hanya berdasarkan deskripsi dalam pertanyaan, bukan pemeriksaan keaslian atau verifikasi isi sumber. Cocokkan dengan sumber asli dan sumber independen."
         }
 
@@ -314,11 +314,11 @@ internal class TataLogicReasoningEngine {
             val evidence = evidenceComparison.groupValues[2]
             val stronger = evidenceComparison.groupValues[3]
             val alternative = evidenceComparison.groupValues[4]
-            return "Perbandingan bukti:\\n" +
-                "Pengamatan/masalah: $observation.\\n" +
-                "Bukti yang disebutkan: $evidence.\\n" +
-                "Hipotesis yang sementara lebih didukung: $stronger.\\n" +
-                "Hipotesis pembanding: $alternative.\\n" +
+            return "Perbandingan bukti:\n" +
+                "Pengamatan/masalah: $observation.\n" +
+                "Bukti yang disebutkan: $evidence.\n" +
+                "Hipotesis yang sementara lebih didukung: $stronger.\n" +
+                "Hipotesis pembanding: $alternative.\n" +
                 "Batas penilaian: Tata baru mencatat hubungan dukungan yang dinyatakan dalam pertanyaan; Tata belum memverifikasi bukti tersebut atau memastikan hipotesis pertama benar. Periksa keandalan sumber, kemungkinan penjelasan lain, dan apakah bukti yang sama juga cocok dengan hipotesis pembanding."
         }
 

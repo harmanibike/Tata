@@ -837,6 +837,21 @@ class KnowledgeStore private constructor(
         return writableDatabase.insertOrThrow("chat_sessions", null, values)
     }
 
+    /** Permanently remove one conversation and all of its messages from local storage. */
+    @Synchronized
+    fun deleteChatSession(sessionId: Long): Int {
+        val db = writableDatabase
+        db.beginTransaction()
+        return try {
+            db.delete("chat_messages", "session_id=?", arrayOf(sessionId.toString()))
+            val deleted = db.delete("chat_sessions", "id=?", arrayOf(sessionId.toString()))
+            db.setTransactionSuccessful()
+            deleted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized
     fun getRecentChatSessions(limit: Int = 40): List<ChatSession> {
         val sessions = mutableListOf<ChatSession>()

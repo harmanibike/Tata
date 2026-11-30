@@ -13,7 +13,7 @@ internal class MathAnswerFormatter {
         val cleanAnswer = rawAnswer.trim()
         val lines = cleanAnswer.lines().filter { it.isNotBlank() }
         val answerIndex = lines.indexOfLast { line ->
-            Regex("(?i)^(jawaban akhir|jawaban|hasil paling sederhana|hasil perhitungannya adalah)\\s*: ?")
+            Regex("(?i)^(jawaban akhir|jawaban|hasil paling sederhana|hasil perhitungannya adalah)\\s*:?\\s*")
                 .containsMatchIn(line.trim())
         }
         val finalAnswer = if (answerIndex >= 0) {
@@ -45,7 +45,7 @@ internal class MathAnswerFormatter {
             Regex("\\bx\\s*[=+*/-]|\\([^)]*x[^)]*\\)").containsMatchIn(text) ||
                 text.contains("akar kuadrat") || text.contains("persamaan") ||
                 text.contains("variabel") -> Level.SMA
-            text.contains("persentase") || text.contains("persen") ||
+            text.contains("persentase") || text.contains("persen") || text.contains("%") ||
                 text.contains("perbandingan") || text.contains("proporsi") ||
                 text.contains("pecahan") || text.contains("desimal") ||
                 text.contains("fpb") || text.contains("kpk") -> Level.SMP

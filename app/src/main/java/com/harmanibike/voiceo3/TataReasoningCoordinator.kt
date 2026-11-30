@@ -48,46 +48,46 @@ internal class TataReasoningCoordinator(
             understanding.clarification?.let { return checkedResult(Kind.LOGIC, it) }
         }
         logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.LOGIC, it)
+            return checkedResult(Kind.LOGIC, it)
         }
         legacyLogic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.LOGIC, it)
+            return checkedResult(Kind.LOGIC, it)
         }
         numberTheory.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         percentDecimal.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         fractionConversion.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         fractionArithmetic.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         ratioProportion.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         linearEquation.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         geometry.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         basicMath.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         mathExplainer.explain(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         calculator.calculate(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.CALCULATION, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.CALCULATION, mathAnswerFormatter.format(rawText, it))
         }
         multiStepStorySolver.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.STORY_PROBLEM, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.STORY_PROBLEM, mathAnswerFormatter.format(rawText, it))
         }
         storySolver.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return Result(Kind.STORY_PROBLEM, mathAnswerFormatter.format(rawText, it))
+            return checkedResult(Kind.STORY_PROBLEM, mathAnswerFormatter.format(rawText, it))
         }
         return null
     }

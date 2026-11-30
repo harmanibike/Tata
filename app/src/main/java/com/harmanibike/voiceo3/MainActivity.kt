@@ -411,7 +411,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
-        addItem("Pertanyaan Latih Tata", R.drawable.ic_lab) { showLearningPractice() }
         addItem("Dashboard Model AI", R.drawable.ic_dashboard) { showModelDashboard() }
         addItem("Model AI lokal", R.drawable.ic_model) { showLocalModelsManager() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
@@ -941,7 +940,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "sudah_diuji" -> "Sudah diuji"
             else -> "Semua"
         }
-        val labels = records.map { record ->
+        val recordLabels = records.map { record ->
             val status = when (record.status) {
                 "diterima" -> "Diterima untuk ditinjau sebagai pengetahuan"
                 "ditolak" -> "Ditolak"
@@ -949,11 +948,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 "sudah_diuji" -> "Sudah diuji"
                 else -> "Perlu ditinjau"
             }
-            "${record.question.take(58)}\n$status"
-        }.toTypedArray()
+            "${record.question.take(58)}\\n$status"
+        }
+        val labels = (listOf("▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Learning Lab · $filterLabel (${records.size}/${allRecords.size})")
-            .setItems(labels) { _, which -> showLearningRecordDetail(records[which]) }
+            .setItems(labels) { _, which ->
+                if (which == 0) showLearningPractice() else showLearningRecordDetail(records[which - 1])
+            }
             .setPositiveButton("Tambah koreksi", null)
             .setNegativeButton("Tutup", null)
             .setNeutralButton("Pilih banyak", null)

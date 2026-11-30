@@ -962,6 +962,55 @@ class KnowledgeStore private constructor(
         return array.toString(2)
     }
 
+    /**
+     * Merge imported active knowledge without deleting existing entries.
+     * Exact question+answer duplicates are skipped; different answers remain reviewable facts.
+     */
+    @Synchronized
+    fun mergeKnowledgeJson(json: String): Int {
+        val source = JSONArray(json)
+        require(source.length() <= 10_000) { "Jumlah data dalam cadangan terlalu banyak." }
+        val validated = mutableListOf<KnowledgeEntry>()
+        for (i in 0 until source.length()) {
+            val item = source.optJSONObject(i)
+                ?: throw IllegalArgumentException("Format data ke-${i + 1} tidak valid.")
+            val question = item.optString("question").trim()
+            val answer = item.optString("answer").trim()
+            require(question.isNotBlank() && answer.isNotBlank()) {
+                "Pertanyaan atau jawaban pada data ke-${i + 1} kosong."
+            }
+            val raw = item.optJSONArray("keywords") ?: JSONArray()
+            val keywords = (0 until raw.length()).map { raw.optString(it).trim() }.filter { it.isNotBlank() }
+            validated += KnowledgeEntry(question, keywords, answer, item.optString("source").trim().take(1000))
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val existing = getAll().map {
+                normalize(it.question) + "\u0000" + normalize(it.answer)
+            }.toMutableSet()
+            var inserted = 0
+            validated.forEach { entry ->
+                val identity = normalize(entry.question) + "\u0000" + normalize(entry.answer)
+                if (existing.add(identity)) {
+                    val values = ContentValues().apply {
+                        put("question", entry.question)
+                        put("keywords", entry.keywords.joinToString("|"))
+                        put("answer", entry.answer)
+                        put("source", entry.source)
+                        put("created_at", System.currentTimeMillis())
+                    }
+                    db.insertOrThrow("knowledge", null, values)
+                    inserted++
+                }
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized
     fun importJson(json: String): Int {
         val source = JSONArray(json)

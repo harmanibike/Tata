@@ -29,7 +29,9 @@ data class LearningRecord(
     val correction: String,
     val source: String,
     val status: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val trainingConsent: Boolean = false,
+    val trainingConsentAt: Long = 0L
 )
 
 data class AssistantCapability(
@@ -120,6 +122,10 @@ class KnowledgeStore private constructor(
         if (oldVersion < 5) insertDefaultNewsSources(db)
         if (oldVersion < 6) createSecurityMetaTable(db)
         if (oldVersion < 7) db.execSQL("ALTER TABLE knowledge ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+        if (oldVersion < 8) {
+            db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     private fun createSecurityMetaTable(db: SQLiteDatabase) {
@@ -207,7 +213,9 @@ class KnowledgeStore private constructor(
                 source TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'perlu_ditinjau',
                 created_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL
+                updated_at INTEGER NOT NULL,
+                training_consent INTEGER NOT NULL DEFAULT 0,
+                training_consent_at INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_learning_created ON learning_records(created_at DESC)")
@@ -485,11 +493,12 @@ class KnowledgeStore private constructor(
     fun getLearningRecords(): List<LearningRecord> {
         val records = mutableListOf<LearningRecord>()
         readableDatabase.rawQuery(
-            "SELECT id, question, correction, source, status, created_at FROM learning_records ORDER BY id DESC", null
+            "SELECT id, question, correction, source, status, created_at, training_consent, training_consent_at FROM learning_records ORDER BY id DESC", null
         ).use { cursor ->
             while (cursor.moveToNext()) records += LearningRecord(
                 cursor.getLong(0), cursor.getString(1), cursor.getString(2),
-                cursor.getString(3), cursor.getString(4), cursor.getLong(5)
+                cursor.getString(3), cursor.getString(4), cursor.getLong(5),
+                cursor.getInt(6) == 1, cursor.getLong(7)
             )
         }
         return records
@@ -550,7 +559,11 @@ class KnowledgeStore private constructor(
             put("correction", nextCorrection)
             put("source", nextSource)
             // Setiap perubahan isi membatalkan persetujuan/pengujian sebelumnya.
-            if (changed) put("status", "perlu_ditinjau")
+            if (changed) {
+                put("status", "perlu_ditinjau")
+                put("training_consent", 0)
+                put("training_consent_at", 0L)
+            }
             put("updated_at", System.currentTimeMillis())
         }
         writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString()))
@@ -570,12 +583,32 @@ class KnowledgeStore private constructor(
 
         val values = ContentValues().apply {
             put("status", status)
+            if (!LearningTrainingConsentPolicy.canGrant(status)) {
+                put("training_consent", 0)
+                put("training_consent_at", 0L)
+            }
             put("updated_at", System.currentTimeMillis())
         }
         return writableDatabase.update(
             "learning_records", values, "id=? AND status=?",
             arrayOf(id.toString(), current)
         ) == 1
+    }
+
+    /** Persetujuan pelatihan dicatat per catatan dan dapat dicabut kapan saja. */
+    @Synchronized
+    fun setLearningTrainingConsent(id: Long, granted: Boolean): Boolean {
+        val status = readableDatabase.rawQuery(
+            "SELECT status FROM learning_records WHERE id=?", arrayOf(id.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: return false
+        if (granted && !LearningTrainingConsentPolicy.canGrant(status)) return false
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("training_consent", if (granted) 1 else 0)
+            put("training_consent_at", if (granted) now else 0L)
+            put("updated_at", now)
+        }
+        return writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString())) == 1
     }
 
     @Synchronized
@@ -789,6 +822,6 @@ class KnowledgeStore private constructor(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 7
+        private const val DATABASE_VERSION = 8
     }
 }

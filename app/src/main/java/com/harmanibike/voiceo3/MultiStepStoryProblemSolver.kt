@@ -37,7 +37,7 @@ internal class MultiStepStoryProblemSolver {
         for (index in 1 until matches.size) {
             val cueEnd = if (index + 1 < matches.size) matches[index + 1].range.first else text.length
             val cueRegion = text.substring(matches[index - 1].range.last + 1, cueEnd)
-            val operation = detectOperation(cueRegion) ?: return null
+            val operation = detectOperation(cueRegion, matches[index].range.first - (matches[index - 1].range.last + 1), matches[index].range.last + 1 - (matches[index - 1].range.last + 1)) ?: return null
             val step = calculate(current, values[index], operation) ?: return null
             steps += step
             current = step.result
@@ -57,15 +57,29 @@ internal class MultiStepStoryProblemSolver {
         }
     }
 
-    private fun detectOperation(region: String): Operation? {
+    private fun detectOperation(region: String, operandStart: Int, operandEnd: Int): Operation? {
         val cues = listOf(
             Operation.DIVIDE to listOf("dibagikan", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
             Operation.MULTIPLY to listOf("masing-masing berisi", "masing masing berisi", "masing2 berisi", "kali lipat"),
             Operation.SUBTRACT to listOf("memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai", "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar"),
             Operation.ADD to listOf("membeli", "mendapat", "ditambah", "menambahkan", "bertambah", "memperoleh", "menerima", "diterima")
         )
-        val found = cues.filter { (_, words) -> words.any(region::contains) }.map { it.first }.distinct()
-        return found.singleOrNull()
+        val candidates = cues.flatMap { (operation, words) ->
+            words.mapNotNull { cue ->
+                val position = region.indexOf(cue)
+                if (position < 0) null else {
+                    val cueEnd = position + cue.length
+                    val distance = when {
+                        cueEnd <= operandStart -> operandStart - cueEnd
+                        position >= operandEnd -> position - operandEnd
+                        else -> 0
+                    }
+                    operation to distance
+                }
+            }
+        }
+        val nearestDistance = candidates.minOfOrNull { it.second } ?: return null
+        return candidates.filter { it.second == nearestDistance }.map { it.first }.distinct().singleOrNull()
     }
 
     private fun calculate(left: BigDecimal, right: BigDecimal, operation: Operation): Step? {

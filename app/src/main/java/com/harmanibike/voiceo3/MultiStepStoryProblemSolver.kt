@@ -27,7 +27,7 @@ internal class MultiStepStoryProblemSolver {
 
     fun solve(rawText: String): String? {
         val text = rawText.lowercase(Locale("id", "ID"))
-        if (!listOf("berapa", "jumlah", "total", "sisa", "tersisa").any(text::contains)) return null
+        if (!listOf("berapa", "jumlah", "total", "sisa", "tersisa").any { text.contains(it) }) return null
         val matches = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?").findAll(text).toList()
         if (matches.size !in 3..5) return null
         val values = matches.map { it.value.replace(',', '.').toBigDecimalOrNull() ?: return null }
@@ -67,8 +67,8 @@ internal class MultiStepStoryProblemSolver {
         return found.singleOrNull()
     }
 
-    private fun calculate(left: BigDecimal, right: BigDecimal, operation: Operation): Step? =
-        when (operation) {
+    private fun calculate(left: BigDecimal, right: BigDecimal, operation: Operation): Step? {
+        return when (operation) {
             Operation.ADD -> {
                 val result = left.add(right).stripTrailingZeros()
                 Step(left, right, operation, result, "\${format(result)} − \${format(right)} = \${format(left)}")
@@ -89,6 +89,7 @@ internal class MultiStepStoryProblemSolver {
                 Step(left, right, operation, result, "\${format(result)} × \${format(right)} ≈ \${format(left)}", exact == null)
             }
         }
+    }
 
     private fun format(value: BigDecimal): String =
         DecimalFormat("0.########", DecimalFormatSymbols(Locale("id", "ID"))).format(value)

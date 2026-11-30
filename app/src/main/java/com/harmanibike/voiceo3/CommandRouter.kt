@@ -31,20 +31,22 @@ class CommandRouter(
         contextualQuery: String = rawQuestion,
         contextualPrompt: String = rawQuestion
     ): String = withContext(Dispatchers.Main) {
-        val question = rawQuestion.trim()
+        val question = TataTextNormalizer.normalize(rawQuestion).normalized.trim()
+        val query = TataTextNormalizer.normalize(contextualQuery).normalized
+        val prompt = TataTextNormalizer.normalize(contextualPrompt).normalized
         require(question.isNotBlank()) { "Pertanyaan tidak boleh kosong." }
         TataSmallTalk.respond(question)?.let { return@withContext it }
         val deterministic = reasoningCoordinator.solveDeterministic(question)
         if (deterministic != null) {
             deterministic.answer
         } else {
-            val relevant = knowledgeStore.searchRelevant(contextualQuery, 3)
-            val learned = KnowledgeAnswerComposer.compose(contextualQuery, relevant)
-            val builtIn = if (learned == null) BuiltInKnowledge.answer(contextualQuery) else null
-            val health = if (learned == null && builtIn == null) HealthKnowledge.answer(contextualQuery) else null
+            val relevant = knowledgeStore.searchRelevant(query, 3)
+            val learned = KnowledgeAnswerComposer.compose(query, relevant)
+            val builtIn = if (learned == null) BuiltInKnowledge.answer(query) else null
+            val health = if (learned == null && builtIn == null) HealthKnowledge.answer(query) else null
             val offline = if (learned == null && builtIn == null && health == null) offlineConversation.respond(question) else null
             val model = if (learned == null && builtIn == null && health == null && offline == null) {
-                withContext(Dispatchers.IO) { localLlmEngine.generate(contextualPrompt) }?.takeIf { it.isNotBlank() }
+                withContext(Dispatchers.IO) { localLlmEngine.generate(prompt) }?.takeIf { it.isNotBlank() }
             } else null
             val composed = if (learned == null && builtIn == null && health == null && offline == null && model == null) {
                 reasoningCoordinator.compose(question)?.answer
@@ -59,8 +61,11 @@ class CommandRouter(
         contextualQuery: String = rawCommand,
         contextualPrompt: String = rawCommand
     ): String = withContext(Dispatchers.Main) {
-        val command = rawCommand.lowercase(Locale("id", "ID")).trim()
-        TataSmallTalk.respond(rawCommand)?.let { return@withContext it }
+        val normalizedCommand = TataTextNormalizer.normalize(rawCommand).normalized
+        val normalizedQuery = TataTextNormalizer.normalize(contextualQuery).normalized
+        val normalizedPrompt = TataTextNormalizer.normalize(contextualPrompt).normalized
+        val command = normalizedCommand.lowercase(Locale("id", "ID")).trim()
+        TataSmallTalk.respond(normalizedCommand)?.let { return@withContext it }
         when {
             command.contains("hapus semua pengetahuan") ||
                 command.contains("hapus seluruh pengetahuan") ||
@@ -108,8 +113,8 @@ class CommandRouter(
                     type = "text/plain"
                     putExtra(Intent.EXTRA_TITLE, "Catatan Tata")
                 }, "aplikasi catatan")
-            ResearchIntent.isExplicitWebSearch(rawCommand) -> {
-                val query = ResearchIntent.cleanQuery(rawCommand)
+            ResearchIntent.isExplicitWebSearch(normalizedCommand) -> {
+                val query = ResearchIntent.cleanQuery(normalizedCommand)
                 val result = networkHelper.searchWeb(
                     query = query,
                     maxResults = ResearchIntent.resultLimit(rawCommand),
@@ -121,24 +126,24 @@ class CommandRouter(
             else -> {
                 // Klasifikasikan konteks fiksi, hipotesis, dan kontradiksi sebelum
                 // mesin pengetahuan atau model mencoba menjawabnya sebagai fakta.
-                val deterministicReasoning = reasoningCoordinator.solveDeterministic(rawCommand)
+                val deterministicReasoning = reasoningCoordinator.solveDeterministic(normalizedCommand)
                 if (deterministicReasoning != null) deterministicReasoning.answer
                 else {
                     val relevantKnowledge = knowledgeStore.searchRelevant(contextualQuery, 3)
-                    val localAnswer = KnowledgeAnswerComposer.compose(contextualQuery, relevantKnowledge)
+                    val localAnswer = KnowledgeAnswerComposer.compose(normalizedQuery, relevantKnowledge)
                     val builtInAnswer = if (localAnswer == null) {
-                        BuiltInKnowledge.answer(contextualQuery)
+                        BuiltInKnowledge.answer(normalizedQuery)
                     } else null
                     val healthAnswer = if (localAnswer == null && builtInAnswer == null) {
-                        HealthKnowledge.answer(contextualQuery)
+                        HealthKnowledge.answer(normalizedQuery)
                     } else null
                     val autoResearch = if (
                         localAnswer == null && builtInAnswer == null && healthAnswer == null &&
                         !ResearchIntent.isNewsSearch(rawCommand) &&
-                        ResearchIntent.isFactualQuestion(contextualQuery) &&
+                        ResearchIntent.isFactualQuestion(normalizedQuery) &&
                         networkHelper.hasInternetConnection()
                     ) {
-                        networkHelper.searchWeb(contextualQuery, maxResults = 5)
+                        networkHelper.searchWeb(normalizedQuery, maxResults = 5)
                     } else null
                     if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
@@ -148,17 +153,17 @@ class CommandRouter(
                         networkHelper.getTodayNews()
                     } else if (autoResearch != null) composeResearchAnswer(autoResearch)
                     else {
-                        val conversationalAnswer = offlineConversation.respond(rawCommand)
+                        val conversationalAnswer = offlineConversation.respond(normalizedCommand)
                         if (conversationalAnswer != null) conversationalAnswer
                         else {
                             val modelAnswer = withContext(Dispatchers.IO) {
-                                localLlmEngine.generate(contextualPrompt)
+                                localLlmEngine.generate(normalizedPrompt)
                             }?.takeIf { it.isNotBlank() }
                             if (modelAnswer != null) modelAnswer
                             else {
                                 // Code-based generative fallback: structured language composition,
                                 // not a pretrained neural language model and not a source of facts.
-                                val composedAnswer = reasoningCoordinator.compose(rawCommand)
+                                val composedAnswer = reasoningCoordinator.compose(normalizedCommand)
                                 composedAnswer?.answer ?: if (!localLlmEngine.isLoaded) {
                                     "Saya belum menemukan jawaban faktual yang tersimpan untuk pertanyaan itu. Saya tidak ingin mengarang. Anda bisa mengajari saya melalui Learning Lab, atau meminta secara jelas: 'Cari di internet tentang ...'. Saya tetap bisa membantu menyusun rencana, membandingkan pilihan, dan menimbang keputusan secara offline."
                                 } else {

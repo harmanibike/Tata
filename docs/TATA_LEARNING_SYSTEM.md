@@ -159,3 +159,12 @@ Mulai dari **audit Tahap A dan validasi implementasi awal Tahap B**. Jangan meng
 - Setiap catatan ekspor membawa `knowledgeId` (SHA-256 identitas pertanyaan), `contentHash` (SHA-256 pertanyaan + koreksi), dan `createdAt` asal. Metadata ini tidak memuat ID akun/perangkat.
 - Paket membawa jumlah catatan dan `payloadHash` untuk mendeteksi perubahan atau kerusakan isi file. Ini pemeriksaan integritas, bukan tanda tangan digital atau bukti bahwa sumber tepercaya.
 - Waktu pembuatan asal dipertahankan saat impor; waktu pembaruan lokal tetap dicatat di perangkat penerima.
+
+### Persetujuan pelatihan per catatan (implementasi Android)
+
+- Database Learning Lab versi 8 menambahkan kolom training_consent dan training_consent_at secara aditif. Catatan lama otomatis tidak memiliki izin (0); migrasi tidak menghapus isi catatan.
+- Pengguna hanya dapat memberi izin setelah status catatan Diterima, Diterapkan, atau Sudah diuji. Status Perlu ditinjau dan Ditolak tidak memenuhi syarat.
+- Izin diberikan melalui tindakan tersendiri pada detail catatan, dengan dialog konfirmasi yang menjelaskan tujuan dan batas penggunaan.
+- Pengguna dapat mencabut izin kapan saja. Mengedit isi catatan atau mengembalikannya ke status Perlu ditinjau akan mencabut izin sebelumnya.
+- Izin tidak ikut dalam paket ekspor/impor Learning Lab. Catatan yang diimpor selalu memerlukan peninjauan dan persetujuan ulang pada perangkat penerima.
+- Batas implementasi saat ini: izin hanya dicatat secara lokal. Belum ada proses yang mengirim atau mengekspor catatan tersebut ke korpus training; persetujuan ini tidak berarti model sudah dilatih atau data telah digunakan.

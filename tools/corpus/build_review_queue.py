@@ -22,11 +22,14 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
     for record in records:
         privacy = record.get("privacy_review")
         quality = record.get("quality_review")
+        consent = record.get("training_consent", "pending")
         reasons = []
         if privacy == "pending":
             reasons.append("privacy_review_pending")
         if quality == "pending":
             reasons.append("quality_review_pending")
+        if consent not in {"granted", "denied"}:
+            reasons.append("training_consent_pending")
         if reasons:
             queue[record["example_id"]] = {
                 "example_id": record["example_id"],
@@ -35,6 +38,7 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
                 "split": record.get("split", "unassigned"),
                 "privacy_review": privacy,
                 "quality_review": quality,
+                "training_consent": consent,
                 "reasons": reasons,
                 "related_examples": [],
             }
@@ -51,6 +55,7 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
                 "split": None,
                 "privacy_review": "passed",
                 "quality_review": "passed",
+                "training_consent": record.get("training_consent", "pending"),
                 "reasons": [],
                 "related_examples": [],
             })

@@ -37,8 +37,27 @@ class QuestionUnderstandingEngineTest {
 
     @Test fun doesNotRequestClarificationForClearFactualQuestion() {
         val result = engine.analyze("Apa itu fotosintesis?")
-        assertEquals(QuestionUnderstandingEngine.Intent.FACTUAL_QUESTION, result.intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.DEFINITION, result.intent)
         assertNull(result.clarification)
+    }
+
+    @Test fun recognizesEverydayGeneralQuestionForms() {
+        assertEquals(QuestionUnderstandingEngine.Intent.FACTUAL_QUESTION,
+            engine.analyze("Berapa umur matahari?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.HOW_TO,
+            engine.analyze("Bagaimana cara merawat tanaman cabai?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.CAUSE_EFFECT,
+            engine.analyze("Mengapa hujan bisa terjadi?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.COMPARISON,
+            engine.analyze("Apa beda RAM dan penyimpanan?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.OPINION,
+            engine.analyze("Menurutmu, apakah belajar offline itu berguna?").intent)
+    }
+
+    @Test fun asksForMissingComparisonTarget() {
+        val result = engine.analyze("Bandingkan")
+        assertEquals(QuestionUnderstandingEngine.Intent.COMPARISON, result.intent)
+        assertNotNull(result.clarification)
     }
 
     @Test fun sanityCheckRejectsEmptyAndNonFiniteAnswers() {

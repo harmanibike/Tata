@@ -276,6 +276,28 @@ class KnowledgeMatcherTest {
         val answer = KnowledgeAnswerComposer.compose("fotosintesis", entries.take(1))
         assertEquals(entries.first().answer, answer)
     }
+
+    @Test
+    fun answerComposerReturnsOnlyTheHighestRankedMatchingRecord() {
+        val answer = KnowledgeAnswerComposer.compose("ibukota indonesia", listOf(
+            KnowledgeEntry("Ibu kota Indonesia", listOf("indonesia", "ibukota"), "Ibu kota Indonesia adalah Nusantara."),
+            KnowledgeEntry("Mata uang Indonesia", listOf("indonesia", "rupiah"), "Mata uang Indonesia adalah Rupiah."),
+            KnowledgeEntry("Presiden pertama Indonesia", listOf("indonesia", "presiden"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
+        ))
+        assertEquals("Ibu kota Indonesia adalah Nusantara.", answer)
+        assertTrue(answer.orEmpty().none { it == '\\n' })
+        assertTrue(!answer.orEmpty().contains("Rupiah"))
+        assertTrue(!answer.orEmpty().contains("Soekarno"))
+    }
+
+    @Test
+    fun answerComposerSkipsBlankRecordsAndReturnsSingleAnswerWithoutPreamble() {
+        val answer = KnowledgeAnswerComposer.compose("tes", listOf(
+            KnowledgeEntry("", emptyList(), "   "),
+            KnowledgeEntry("Pertanyaan", emptyList(), "Jawaban tunggal.")
+        ))
+        assertEquals("Jawaban tunggal.", answer)
+    }
 }
 
 class HealthKnowledgeTest {

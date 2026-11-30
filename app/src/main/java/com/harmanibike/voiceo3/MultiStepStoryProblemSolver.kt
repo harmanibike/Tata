@@ -35,7 +35,8 @@ internal class MultiStepStoryProblemSolver {
         val steps = mutableListOf<Step>()
 
         for (index in 1 until matches.size) {
-            val cueRegion = text.substring(matches[index - 1].range.last + 1, matches[index].range.last + 1)
+            val cueEnd = if (index + 1 < matches.size) matches[index + 1].range.first else text.length
+            val cueRegion = text.substring(matches[index - 1].range.last + 1, cueEnd)
             val operation = detectOperation(cueRegion) ?: return null
             val step = calculate(current, values[index], operation) ?: return null
             steps += step

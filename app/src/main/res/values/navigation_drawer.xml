@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="NavigationDrawerAnimation">
+        <item name="android:windowEnterAnimation">@anim/nav_drawer_enter</item>
+        <item name="android:windowExitAnimation">@anim/nav_drawer_exit</item>
+    </style>
+</resources>

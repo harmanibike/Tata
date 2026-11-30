@@ -45,7 +45,7 @@ object KnowledgeMatcher {
                 (overlap.size >= 2 && coverage >= 0.5) ||
                 // A short paraphrase may share only one distinctive technical term
                 // (for example, "mekanisme ratchet"). Allow that narrow case.
-                (overlap.size == 1 && queryTokens.size <= 3 && overlap.first().length >= 6)
+                (overlap.size == 1 && queryTokens.size <= 3 && overlap.first().length >= 7)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null
         }.sortedByDescending { it.score }.take(limit)
     }

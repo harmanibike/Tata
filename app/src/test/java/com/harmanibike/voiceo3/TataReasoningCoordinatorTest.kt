@@ -39,6 +39,19 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesRatioAndProportionQuestionsThroughCoordinator() {
+        val simplified = coordinator.solveDeterministic("Sederhanakan perbandingan 8:12")
+        assertNotNull(simplified)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, simplified!!.kind)
+        assertTrue(simplified.answer.contains("2:3"))
+
+        val proportion = coordinator.solveDeterministic("Jika perbandingan 2:3 = 8:x, berapa x?")
+        assertNotNull(proportion)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, proportion!!.kind)
+        assertTrue(proportion.answer.contains("x = 12"))
+    }
+
+    @Test
     fun routesSupportedStoryProblemThroughCoordinator() {
         val result = coordinator.solveDeterministic(
             "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"

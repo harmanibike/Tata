@@ -398,6 +398,55 @@ class KnowledgeStore private constructor(
         writableDatabase.insertOrThrow("knowledge", null, values)
     }
 
+    /**
+     * Atomically adds an approved Learning Lab correction to active knowledge
+     * and marks its source record as applied. A failed status transition rolls
+     * back the knowledge insert so the two stores cannot drift apart.
+     */
+    @Synchronized
+    fun activateLearningRecord(
+        learningRecordId: Long,
+        question: String,
+        keywords: List<String>,
+        answer: String,
+        source: String = ""
+    ): Boolean {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val currentStatus = db.rawQuery(
+                "SELECT status FROM learning_records WHERE id=?",
+                arrayOf(learningRecordId.toString())
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: return false
+            if (!LearningStatusPolicy.canTransition(currentStatus, "diterapkan")) return false
+
+            val values = ContentValues().apply {
+                put("question", question.trim())
+                put("keywords", keywords.joinToString("|") { it.trim() }.trim('|'))
+                put("answer", answer.trim())
+                put("source", source.trim().take(1000))
+                put("created_at", System.currentTimeMillis())
+            }
+            db.insertOrThrow("knowledge", null, values)
+
+            val statusValues = ContentValues().apply {
+                put("status", "diterapkan")
+                put("updated_at", System.currentTimeMillis())
+            }
+            val changed = db.update(
+                "learning_records", statusValues, "id=? AND status=?",
+                arrayOf(learningRecordId.toString(), currentStatus)
+            )
+            if (changed != 1) return false
+
+            db.setTransactionSuccessful()
+            return true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized
     fun update(index: Int, question: String, keywords: List<String>, answer: String) {
         val id = getIdAt(index) ?: return

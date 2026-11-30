@@ -7,33 +7,15 @@ package com.harmanibike.voiceo3
 object KnowledgeAnswerComposer {
     fun compose(query: String, entries: List<KnowledgeEntry>): String? {
         if (query.isBlank() || entries.isEmpty()) return null
-        val unique = entries
-            .filter { it.question.isNotBlank() && it.answer.isNotBlank() }
-            .distinctBy { normalize(it.answer) }
-            .take(3)
-        if (unique.isEmpty()) return null
-        if (unique.size == 1) return unique.first().answer.trim()
-
-        return buildString {
-            append("Berdasarkan pengetahuan Tata yang sudah disetujui, berikut informasi yang relevan:\n")
-            unique.forEachIndexed { index, entry ->
-                append("\n")
-                append(index + 1)
-                append(". ")
-                append(entry.question.trim())
-                append("\n")
-                append(entry.answer.trim())
-                append("\n")
-            }
-            append("\nInformasi di atas berasal dari beberapa catatan pengetahuan lokal. Jika ada bagian yang belum sesuai, Anda dapat mengoreksinya melalui Learning Lab.")
-        }
+        // The matcher already sorts by relevance. Return only its best supported
+        // result so overlapping keywords cannot turn one question into a list
+        // of unrelated facts from other knowledge records.
+        return entries.firstOrNull { it.question.isNotBlank() && it.answer.isNotBlank() }
+            ?.answer
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
     }
 
-    private fun normalize(value: String): String =
-        value.lowercase(java.util.Locale("id", "ID"))
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
 }
 
 /**

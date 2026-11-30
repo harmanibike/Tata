@@ -72,6 +72,7 @@ internal class MathAnswerFormatter {
             text.contains("pecahan") || Regex("\\d+\\s*/\\s*\\d+").containsMatchIn(text) -> "fraction"
             text.contains("persamaan") || Regex("\\b[a-z]\\s*=").containsMatchIn(text) -> "equation"
             text.contains("akar kuadrat") || text.contains("√") -> "root"
+            text.contains("luas") || text.contains("keliling") || text.contains("volume") -> "geometry"
             text.contains("pemeriksaan") -> "check"
             else -> "general"
         }
@@ -95,6 +96,7 @@ internal class MathAnswerFormatter {
                 "fraction" -> "Untuk tambah atau kurang, samakan penyebut terlebih dahulu. Untuk kali, kalikan pembilang dan penyebut; untuk bagi, kalikan dengan kebalikan pecahan kedua."
                 "equation" -> "Kumpulkan suku yang memuat variabel pada satu ruas dan konstanta pada ruas lain. Operasi pada kedua ruas harus tetap seimbang."
                 "root" -> "√n adalah bilangan tidak negatif yang kuadratnya sama dengan n. Periksa hasil dengan menguadratkannya kembali."
+                "geometry" -> "Rumus geometri dipilih berdasarkan bentuk dan besaran yang dicari: luas untuk daerah 2D, keliling untuk panjang batas, dan volume untuk ruang 3D."
                 "check" -> "Gunakan operasi kebalikan atau substitusi untuk memeriksa apakah hasil memenuhi soal."
                 else -> "Pilih operasi berdasarkan hubungan antar informasi, hitung berurutan, dan periksa hasilnya."
             }
@@ -106,6 +108,7 @@ internal class MathAnswerFormatter {
                 "fraction" -> "Operasi pecahan mengikuti sifat bilangan rasional: samakan penyebut untuk penjumlahan/pengurangan, kalikan langsung untuk perkalian, dan gunakan invers perkalian untuk pembagian."
                 "equation" -> "Persamaan ekuivalen dipertahankan dengan menerapkan operasi yang sama pada kedua ruas. Isolasi variabel dilakukan dengan operasi invers."
                 "root" -> "Akar kuadrat utama √n merupakan solusi tidak negatif dari x² = n untuk n ≥ 0. Nilai pendekatan perlu dibedakan dari akar eksak."
+                "geometry" -> "Dimensi besaran harus konsisten: keliling berdimensi panjang, luas panjang kuadrat, dan volume panjang kubik. Rumus diturunkan dari dimensi bangun yang sesuai."
                 "check" -> "Substitusi hasil ke persamaan awal atau gunakan operasi invers untuk menguji konsistensi solusi."
                 else -> "Modelkan informasi sebagai hubungan matematis, terapkan operasi yang ekuivalen, lalu validasi hasil terhadap kondisi awal."
             }

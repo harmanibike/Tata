@@ -726,7 +726,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setItems(labels) { _, which -> showLearningRecordDetail(records[which]) }
             .setPositiveButton("Tambah koreksi", null)
             .setNegativeButton("Tutup", null)
-            .setNeutralButton("File", null)
+            .setNeutralButton("Pilih banyak", null)
             .create()
         if (records.isEmpty()) dialog.setMessage(
             if (allRecords.isEmpty()) "Belum ada catatan pembelajaran. Catatan hanya disimpan setelah kamu menekan Simpan."
@@ -738,21 +738,90 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 showLearningRecordEditor()
             }
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                AlertDialog.Builder(this).setTitle("Pertukaran Learning Lab")
-                    .setItems(arrayOf("Filter catatan", "Ekspor catatan ke file", "Gabungkan dari file lain", "Ekspor kandidat pelatihan")) { _, which ->
-                        when (which) {
-                            0 -> {
-                                val filterLabels = arrayOf("Semua", "Perlu ditinjau", "Diterima", "Diterapkan", "Ditolak", "Sudah diuji")
-                                val filterValues = arrayOf(null, "perlu_ditinjau", "diterima", "diterapkan", "ditolak", "sudah_diuji")
-                                AlertDialog.Builder(this).setTitle("Filter catatan Learning Lab")
-                                    .setItems(filterLabels) { _, selected -> showLearningLab(filterValues[selected]) }
-                                    .setNegativeButton("Batal", null).show()
-                            }
-                            1 -> exportLearningLab()
-                            2 -> importLearningLab()
-                            3 -> exportTrainingCandidates()
-                        }
-                    }.setNegativeButton("Batal", null).show()
+                dialog.dismiss()
+                showBulkLearningReview(records)
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showBulkLearningReview(sourceRecords: List<LearningRecord>) {
+        val records = sourceRecords.filter { it.status == "perlu_ditinjau" || it.status == "diterima" }
+        if (records.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Tindakan massal")
+                .setMessage("Tidak ada catatan yang menunggu persetujuan atau aktivasi.")
+                .setPositiveButton("Kembali") { _, _ -> showLearningLab() }.show()
+            return
+        }
+        val checks = linkedMapOf<Long, android.widget.CheckBox>()
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)) }
+        content.addView(TextView(this).apply {
+            text = "BELUM DIKONFIRMASI: " + records.count { it.status == "perlu_ditinjau" } +
+                "\nDISETUJUI, BELUM AKTIF: " + records.count { it.status == "diterima" } +
+                "\n\nPilih banyak catatan. 'Lihat isi' membuka koreksi dan sumber lengkap."
+            textSize = 14f; setTextColor(Color.DKGRAY); setPadding(0, 0, 0, dp(8))
+        })
+        val selectAll = android.widget.CheckBox(this).apply { text = "Pilih semua" }
+        content.addView(selectAll)
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        records.forEach { record ->
+            val status = if (record.status == "perlu_ditinjau") "● BELUM DITINDAKLANJUTI" else "◷ DISETUJUI · BELUM AKTIF"
+            val check = android.widget.CheckBox(this).apply {
+                text = status + "\n" + record.question.take(100); textSize = 14f
+                setPadding(0, dp(6), 0, dp(6))
+            }
+            checks[record.id] = check; rows.addView(check)
+            rows.addView(TextView(this).apply {
+                text = "Lihat isi dan sumber  ›"; textSize = 13f
+                setTextColor(Color.rgb(30, 105, 145)); setPadding(dp(34), 0, 0, dp(8))
+                setOnClickListener { showLearningRecordDetail(record) }
+            })
+            rows.addView(View(this).apply { setBackgroundColor(Color.LTGRAY) }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+        selectAll.setOnCheckedChangeListener { _, checked -> checks.values.forEach { it.isChecked = checked } }
+        content.addView(ScrollView(this).apply { addView(rows) }, LinearLayout.LayoutParams(-1, dp(330)))
+        val dialog = AlertDialog.Builder(this).setTitle("Learning Lab · Pilih banyak")
+            .setView(content).setPositiveButton("Tinjau pilihan", null).setNegativeButton("Kembali", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val chosen = records.filter { checks[it.id]?.isChecked == true }
+                if (chosen.isEmpty()) { Toast.makeText(this, "Pilih minimal satu catatan.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
+                val fullReview = chosen.joinToString("\n\n--------------------\n\n") { record ->
+                    (if (record.status == "perlu_ditinjau") "BELUM DIKONFIRMASI" else "DISETUJUI, BELUM AKTIF") +
+                        "\nPERTANYAAN: " + record.question + "\n\nKOREKSI:\n" + record.correction +
+                        "\n\nSUMBER: " + record.source.ifBlank { "Tidak dicantumkan" }
+                }
+                val detail = TextView(this).apply { text = fullReview; textSize = 14f; setTextColor(Color.DKGRAY); setPadding(dp(18), dp(12), dp(18), dp(12)); setTextIsSelectable(true) }
+                val review = AlertDialog.Builder(this).setTitle("Periksa " + chosen.size + " catatan")
+                    .setView(ScrollView(this).apply { addView(detail) }).setPositiveButton("Konfirmasi pilihan", null)
+                    .setNegativeButton("Periksa lagi", null).create()
+                review.setOnShowListener {
+                    review.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val toApprove = chosen.filter { it.status == "perlu_ditinjau" }
+                        val toActivate = chosen.filter { it.status == "diterima" }
+                        AlertDialog.Builder(this).setTitle("Konfirmasi tindakan massal")
+                            .setMessage("Setujui " + toApprove.size + " catatan dan coba aktifkan " + toActivate.size +
+                                " catatan yang sudah disetujui? Aktivasi dengan pertanyaan duplikat/serupa dilewati, tidak menimpa pengetahuan lama. Izin pelatihan model tidak diubah.")
+                            .setPositiveButton("Ya, lanjutkan") { _, _ ->
+                                var approvedCount = 0; var activatedCount = 0; var skippedCount = 0
+                                toApprove.forEach { if (knowledgeStore.updateLearningStatus(it.id, "diterima")) approvedCount++ }
+                                toActivate.forEach { record ->
+                                    val keywords = LearningKeywordExtractor.extract(record.question, record.correction)
+                                    val conflict = knowledgeStore.findKnowledgeByQuestion(record.question).isNotEmpty() ||
+                                        knowledgeStore.findSimilarKnowledge(record.question, keywords).isNotEmpty()
+                                    if (conflict) skippedCount++ else {
+                                        val ok = runCatching { knowledgeStore.activateLearningRecord(record.id, record.question, keywords, record.correction, record.source) }.getOrDefault(false)
+                                        if (ok) activatedCount++ else skippedCount++
+                                    }
+                                }
+                                Toast.makeText(this, approvedCount.toString() + " disetujui · " + activatedCount +
+                                    " diaktifkan · " + skippedCount + " dilewati karena konflik/status", Toast.LENGTH_LONG).show()
+                                showLearningLab()
+                            }.setNegativeButton("Batal", null).show()
+                        review.dismiss()
+                    }
+                }
+                review.show()
             }
         }
         dialog.show()

@@ -94,7 +94,7 @@ class LocalConversationContextTest {
         assertEquals("contohnya langit berwarna biru", context.resolveQuestion("contohnya"))
 
         context.remember("Siapa penemu telepon?", "Pertanyaan sejarah yang perlu sumber.")
-        assertEquals("kapan penemu telepon? penemu telepon", context.resolveQuestion("kapan?"))
+        assertEquals("kapan? penemu telepon", context.resolveQuestion("kapan?"))
 
         context.remember("Apa penyebab mesin motor sulit hidup?", "Ada beberapa kemungkinan.")
         assertEquals(

@@ -1571,7 +1571,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val continueExport: () -> Unit = {
             pendingExportPayload = payload
             showKnowledgeBackupPasswordDialog("Enkripsi Backup Data Tata", confirmPassword = true) { password ->
-                pendingExportPassword?.fill('\\u0000')
+                pendingExportPassword?.fill('\u0000')
                 pendingExportPassword = password
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
@@ -1977,23 +1977,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     backup.learningRecords, knowledgeStore.getLearningRecords()
                 )
                 val suspiciousCount = backup.learningRecords.count {
-                    UntrustedContentGuard.assess(it.question + "\\n" + it.correction).suspicious
+                    UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
                 }
-                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\\n\\n"
+                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\n\n"
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Periksa Backup Tata")
                     .setMessage(
                         warning +
-                        "Pengetahuan umum: ${backup.knowledgeCount} catatan (akan menggantikan pengetahuan aktif).\\n" +
+                        "Pengetahuan umum: ${backup.knowledgeCount} catatan (akan digabungkan; data lama tetap ada).\n" +
                         "Learning Lab: ${backup.learningRecords.size} catatan; baru ${learningPreview.newRecords.size}; " +
                         "duplikat ${learningPreview.duplicateCount}; konflik ${learningPreview.conflictCount}.\\n" +
                         "Pola instruksi mencurigakan: $suspiciousCount.\\n\\n" +
-                        "Jika disetujui, pengetahuan aktif akan diganti dan catatan Learning Lab akan digabungkan. " +
+                        "Jika disetujui, pengetahuan umum dan catatan Learning Lab akan digabungkan. Data lama tidak dihapus. " +
                         "Catatan impor tetap berstatus Perlu ditinjau. Riwayat percakapan dan pengaturan HP tidak ikut dipindahkan."
                     )
                     .setPositiveButton("Setujui dan pulihkan") { _, _ ->
                         runCatching {
-                            val importedKnowledge = knowledgeStore.importJson(backup.knowledgeJson)
+                            val importedKnowledge = knowledgeStore.mergeKnowledgeJson(backup.knowledgeJson)
                             val importedLearning = knowledgeStore.mergeLearningRecords(
                                 learningPreview.newRecords + learningPreview.conflictRecords
                             )

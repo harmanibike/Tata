@@ -255,6 +255,20 @@ class TataLogicReasoningEngineTest {
         assertNull(engine.analyze("Siapa presiden Indonesia?"))
     }
 
+    @Test
+    fun formatsEvidenceReasoningWithRealLineBreaks() {
+        val answers = listOf(
+            engine.analyze("Uji logika: klaim hujan menyebabkan jalan basah, bukti kuat catatan cuaca menunjukkan hujan, bukti lemah jalan juga dapat disiram")!!,
+            engine.analyze("Uji logika: klaim ramuan menyembuhkan penyakit, sumber pesan berantai, bukti katanya banyak orang sembuh")!!,
+            engine.analyze("Uji logika: jalan basah, bukti saluran irigasi bocor lebih mendukung disiram daripada hujan")!!
+        )
+
+        answers.forEach { answer ->
+            assertTrue("Jawaban harus memiliki baris baru nyata", answer.contains('\n'))
+            assertTrue("Jawaban tidak boleh menampilkan teks literal \\n", !answer.contains("\\n"))
+        }
+    }
+
     @Test fun asksForClaimWhenClassificationHasNoTarget() {
         val answer = engine.analyze("Bedakan fakta dan fiksi")!!
         assertTrue(answer.contains("Kirimkan klaim"))

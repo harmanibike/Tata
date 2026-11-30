@@ -24,7 +24,8 @@ internal class TataReasoningCoordinator(
     private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
     private val multiStepStorySolver: MultiStepStoryProblemSolver = MultiStepStoryProblemSolver(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
-    private val composer: TataGenerativeEngine = TataGenerativeEngine()
+    private val composer: TataGenerativeEngine = TataGenerativeEngine(),
+    private val mathAnswerFormatter: MathAnswerFormatter = MathAnswerFormatter()
 ) {
     enum class Kind {
         LOGIC,

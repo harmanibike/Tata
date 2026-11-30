@@ -876,10 +876,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     reviewDialog.dismiss()
                     AlertDialog.Builder(this)
                         .setTitle("Konfirmasi persetujuan")
-                        .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Jika disetujui, catatan berpindah ke status Diterima. Catatan belum aktif sampai Anda memilih Aktifkan.")
-                        .setPositiveButton("Ya, setujui") { _, _ ->
-                            knowledgeStore.updateLearningStatus(record.id, "diterima")
-                            Toast.makeText(this, "Koreksi disetujui. Periksa kembali sebelum mengaktifkannya.", Toast.LENGTH_LONG).show()
+                        .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Pilih Setujui & aktifkan agar pelajaran langsung masuk ke pengetahuan lokal Tata dan dapat digunakan saat menjawab. Pilih Setujui saja jika ingin menyimpannya untuk diaktifkan nanti.")
+                        .setPositiveButton("Setujui & aktifkan") { _, _ ->
+                            val accepted = knowledgeStore.updateLearningStatus(record.id, "diterima")
+                            if (accepted) {
+                                confirmApplyLearningRecord(record)
+                            } else {
+                                Toast.makeText(this, "Persetujuan tidak berhasil disimpan. Periksa status catatan.", Toast.LENGTH_LONG).show()
+                                showLearningLab("perlu_ditinjau")
+                            }
+                        }
+                        .setNeutralButton("Setujui saja") { _, _ ->
+                            val accepted = knowledgeStore.updateLearningStatus(record.id, "diterima")
+                            Toast.makeText(this, if (accepted) "Catatan disetujui. Aktifkan dari daftar Diterima agar Tata dapat menggunakannya." else "Persetujuan gagal disimpan.", Toast.LENGTH_LONG).show()
                             showLearningLab("diterima")
                         }
                         .setNegativeButton("Periksa lagi", null)

@@ -1079,14 +1079,35 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val source = input("Sumber/referensi (opsional)", 1).apply {
             setText(editingRecord?.source ?: initialSource)
         }
-        form.addView(outlinedInput(question)); form.addView(outlinedInput(correction)); form.addView(outlinedInput(source))
         val explanation = buildString {
             append("Data hanya disimpan jika kamu menekan Simpan. Tidak dikirim dan tidak otomatis menjadi pengetahuan aktif.")
             if (previousAnswer.isNotBlank()) append("\n\nJawaban Tata sebelumnya:\n").append(previousAnswer.take(1800))
         }
-        val dialog = MaterialAlertDialogBuilder(this).setTitle(if (editingRecord == null) "Koreksi jawaban Tata" else "Edit catatan pembelajaran")
-            .setMessage(explanation)
-            .setView(form).setPositiveButton("Simpan lokal", null).setNegativeButton("Batal", null).create()
+        // Keep action buttons outside the scrollable content so long answers
+        // cannot push "Simpan lokal" below the visible dialog area.
+        form.addView(MaterialTextView(this).apply {
+            text = explanation
+            textSize = 14f
+            setPadding(0, dp(4), 0, dp(14))
+        })
+        form.addView(outlinedInput(question))
+        form.addView(outlinedInput(correction))
+        form.addView(outlinedInput(source))
+        val contentScroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(8))
+            addView(form, ScrollView.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(if (editingRecord == null) "Koreksi jawaban Tata" else "Edit catatan pembelajaran")
+            .setView(contentScroll)
+            .setPositiveButton("Simpan lokal", null)
+            .setNegativeButton("Batal", null)
+            .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val q = question.text.toString().trim(); val a = correction.text.toString().trim()

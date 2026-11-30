@@ -57,6 +57,29 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun shortParaphraseWithOneDistinctiveTechnicalTermFindsLesson() {
+        val lesson = KnowledgeEntry(
+            question = "Apa fungsi mekanisme ratchet pada freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Ratchet dan pawl meneruskan tenaga kayuhan."
+        )
+        val result = KnowledgeMatcher.rank("mekanisme ratchet", listOf(lesson))
+        assertEquals(1, result.size)
+        assertEquals(lesson.answer, result.first().entry.answer)
+    }
+
+    @Test
+    fun oneCommonOrBroadWordDoesNotRetrieveUnrelatedLesson() {
+        val lesson = KnowledgeEntry(
+            question = "Bagaimana cara merawat rantai sepeda?",
+            keywords = listOf("sepeda", "rantai", "pelumasan"),
+            answer = "Bersihkan dan lumasi rantai."
+        )
+        assertTrue(KnowledgeMatcher.rank("sepeda", listOf(lesson)).isEmpty())
+        assertTrue(KnowledgeMatcher.rank("bagaimana sepeda", listOf(lesson)).isEmpty())
+    }
+
+    @Test
     fun keywordExtractorSkipsCommonWordsAndHonorsLimit() {
         val keywords = LearningKeywordExtractor.extract(
             "Apa itu sepeda?",

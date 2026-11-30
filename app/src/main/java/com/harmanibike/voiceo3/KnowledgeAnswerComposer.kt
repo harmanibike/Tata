@@ -20,9 +20,9 @@ object KnowledgeAnswerComposer {
 
         return buildString {
             usable.distinctBy { it.question.trim().lowercase() }.forEachIndexed { index, entry ->
-                if (index > 0) append("\\n\\n")
+                if (index > 0) append("\n\n")
                 append(entry.question.trim())
-                append("\\n")
+                append("\n")
                 append(entry.answer.trim())
             }
         }.takeIf { it.isNotBlank() }

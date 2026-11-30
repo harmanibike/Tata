@@ -48,7 +48,10 @@ class TataIntentClassifier {
         "bagaimana penerapannya", "bagaimana prosesnya",
         "bagaimana cara kerjanya", "bagaimana cara memeriksanya",
         "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana",
-        "mengapa demikian", "kenapa begitu", "bagaimana dengan itu"
+        "mengapa demikian", "kenapa begitu", "bagaimana dengan itu",
+        "kalau sudah", "kalau begitu", "setelah diganti", "sesudah diganti",
+        "masih sama", "tetap sama", "masih begitu", "tetap begitu",
+        "kalau masih", "jika masih", "setelah diperbaiki", "sesudah diperbaiki"
     )
     private val planPhrases = setOf(
         "buatkan rencana", "buat rencana", "susun rencana", "bantu saya merencanakan",

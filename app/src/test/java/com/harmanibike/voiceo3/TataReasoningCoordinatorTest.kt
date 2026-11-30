@@ -80,6 +80,19 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesGeometryQuestionsThroughCoordinator() {
+        val square = coordinator.solveDeterministic("Luas persegi sisi 5 cm")
+        assertNotNull(square)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, square!!.kind)
+        assertTrue(square.answer.contains("Jawaban: 25 cm²"))
+        assertTrue(square.answer.contains("4. PENJELASAN"))
+
+        val cuboid = coordinator.solveDeterministic("Volume balok panjang 4 cm lebar 3 cm tinggi 2 cm")
+        assertNotNull(cuboid)
+        assertTrue(cuboid!!.answer.contains("Jawaban: 24 cm³"))
+    }
+
+    @Test
     fun routesSupportedStoryProblemThroughCoordinator() {
         val result = coordinator.solveDeterministic(
             "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"

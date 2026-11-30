@@ -23,6 +23,8 @@ object KnowledgeMatcher {
         val queryNormalized = normalize(query)
         val queryTokens = tokens(query)
         if (queryNormalized.isBlank() || limit <= 0) return emptyList()
+        // A broad standalone entity/region word is not enough to identify a fact.
+        if (queryTokens.size == 1 && queryTokens.first() in genericSingleMatchTerms) return emptyList()
 
         val queryIntent = intentOf(query)
         val documentFrequency = queryTokens.associateWith { token ->
@@ -38,7 +40,9 @@ object KnowledgeMatcher {
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
             val phraseIsSpecific = queryTokens.size >= 2 ||
-                (queryTokens.size == 1 && queryTokens.first().length >= 7)
+                (queryTokens.size == 1 && queryTokens.first().length >= 7 &&
+                    queryTokens.first() !in genericSingleMatchTerms &&
+                    queryTokens.first() !in canonicalTerms.values)
             val namedEntityPhrase = queryNormalized.contains("tata ai") &&
                 questionNormalized.contains("tata ai")
             val containsPhrase = namedEntityPhrase || (phraseIsSpecific && (

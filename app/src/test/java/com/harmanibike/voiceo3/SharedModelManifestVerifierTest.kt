@@ -49,13 +49,27 @@ class SharedModelManifestVerifierTest {
         }).toString()
     }
 
+    private fun isValid(json: String, publicKey: String): Boolean =
+        SharedModelManifestVerifier.verify(
+            SharedModelReleaseDescriptor.parseUntrusted(json),
+            publicKey
+        )
+
     @Test
     fun acceptsSignatureFromPinnedKey() {
         val pair = keyPair()
         val json = signedDescriptor(unsignedManifest(), pair.private)
-        val descriptor = SharedModelReleaseDescriptor.parseUntrusted(json)
         val publicKey = Base64.getEncoder().encodeToString(pair.public.encoded)
-        assertTrue(SharedModelManifestVerifier.verify(descriptor, publicKey))
+        assertTrue(isValid(json, publicKey))
+    }
+
+    @Test
+    fun acceptsEquivalentJsonWithDifferentWhitespace() {
+        val pair = keyPair()
+        val json = signedDescriptor(unsignedManifest(), pair.private)
+        val publicKey = Base64.getEncoder().encodeToString(pair.public.encoded)
+        val reformatted = json.replace(",", ",\n  ").replace(":", " : ")
+        assertTrue(isValid(reformatted, publicKey))
     }
 
     @Test
@@ -63,9 +77,42 @@ class SharedModelManifestVerifierTest {
         val pair = keyPair()
         val json = signedDescriptor(unsignedManifest(), pair.private)
         val changed = JSONObject(json).put("version", "0.1.1-experimental")
-        val descriptor = SharedModelReleaseDescriptor.parseUntrusted(changed.toString())
         val publicKey = Base64.getEncoder().encodeToString(pair.public.encoded)
-        assertFalse(SharedModelManifestVerifier.verify(descriptor, publicKey))
+        assertFalse(isValid(changed.toString(), publicKey))
+    }
+
+    @Test
+    fun rejectsModifiedArtifactDigestAndSize() {
+        val pair = keyPair()
+        val json = signedDescriptor(unsignedManifest(), pair.private)
+        val original = JSONObject(json)
+        val publicKey = Base64.getEncoder().encodeToString(pair.public.encoded)
+
+        val changedDigest = JSONObject(original.toString())
+        changedDigest.getJSONObject("artifact").put("sha256", "c".repeat(64))
+        assertFalse(isValid(changedDigest.toString(), publicKey))
+
+        val changedSize = JSONObject(original.toString())
+        changedSize.getJSONObject("artifact").put("size_bytes", 2048L)
+        assertFalse(isValid(changedSize.toString(), publicKey))
+    }
+
+    @Test
+    fun rejectsModifiedTokenizerAndRuntimeRequirements() {
+        val pair = keyPair()
+        val json = signedDescriptor(unsignedManifest(), pair.private)
+        val original = JSONObject(json)
+        val publicKey = Base64.getEncoder().encodeToString(pair.public.encoded)
+
+        val changedTokenizer = JSONObject(original.toString())
+        changedTokenizer.getJSONObject("tokenizer").put("sha256", "d".repeat(64))
+        assertFalse(isValid(changedTokenizer.toString(), publicKey))
+
+        val changedChannel = JSONObject(original.toString()).put("channel", "stable")
+        assertFalse(isValid(changedChannel.toString(), publicKey))
+
+        val changedMinimumVersion = JSONObject(original.toString()).put("minimum_app_version_code", 8)
+        assertFalse(isValid(changedMinimumVersion.toString(), publicKey))
     }
 
     @Test

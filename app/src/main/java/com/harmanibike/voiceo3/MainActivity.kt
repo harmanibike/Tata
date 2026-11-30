@@ -819,6 +819,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             append("\n\nKOREKSI YANG AKAN DIPERIKSA\n").append(record.correction)
             if (record.source.isNotBlank()) append("\n\nSUMBER / REFERENSI\n").append(record.source)
             append("\n\nSTATUS: ").append(statusLabel)
+            append("\n\nIZIN PELATIHAN MODEL: ")
+                .append(if (record.trainingConsent) "DIIZINKAN untuk catatan ini" else "BELUM DIIZINKAN")
+            if (record.trainingConsent) {
+                append("\nIzin ini tersimpan lokal. Data belum dikirim atau otomatis digunakan untuk melatih model.")
+            } else {
+                append("\nMenyetujui koreksi atau menyimpannya sebagai pengetahuan tidak otomatis memberi izin pelatihan.")
+            }
             if (record.status == "perlu_ditinjau") {
                 append("\n\nPeriksa isi dan sumbernya sebelum menyetujui. Persetujuan belum otomatis mengaktifkan pengetahuan.")
             } else if (record.status == "diterima") {
@@ -827,7 +834,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 append("\n\nKoreksi sudah diterapkan ke pengetahuan lokal Tata.")
             }
         }
-        val options = arrayOf("Edit catatan") + when (record.status) {
+        val statusOptions = when (record.status) {
             "perlu_ditinjau" -> arrayOf("Tinjau dan konfirmasi persetujuan", "Tolak koreksi", "Hapus catatan")
             "diterima" -> arrayOf("Aktifkan ke pengetahuan Tata", "Tandai sudah diuji", "Kembalikan untuk ditinjau", "Hapus catatan")
             "diterapkan" -> arrayOf("Tandai sudah diuji", "Kembalikan untuk ditinjau", "Hapus catatan")
@@ -835,6 +842,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "ditolak" -> arrayOf("Kembalikan untuk ditinjau", "Hapus catatan")
             else -> arrayOf("Kembalikan untuk ditinjau", "Hapus catatan")
         }
+        val trainingOption = when {
+            record.trainingConsent -> "Cabut izin pelatihan model"
+            LearningTrainingConsentPolicy.canGrant(record.status) -> "Izinkan untuk pelatihan model"
+            else -> null
+        }
+        val options = arrayOf("Edit catatan") + statusOptions + listOfNotNull(trainingOption).toTypedArray()
         AlertDialog.Builder(this).setTitle("Tinjau Learning Lab").setMessage(message)
             .setItems(options) { _, which ->
                 when (options[which]) {
@@ -872,6 +885,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             showLearningLab("perlu_ditinjau")
                         }.setNegativeButton("Batal", null).show()
                     "Aktifkan ke pengetahuan Tata" -> confirmApplyLearningRecord(record)
+                    "Izinkan untuk pelatihan model" -> AlertDialog.Builder(this)
+                        .setTitle("Izin pelatihan model")
+                        .setMessage("Izinkan isi catatan ini dipertimbangkan sebagai bahan pelatihan Tata pada masa mendatang? Izin ini hanya berlaku untuk catatan ini. Data tetap di HP dan belum dikirim atau dipakai melatih model. Sebelum penggunaan, data tetap harus lolos pemeriksaan privasi, sumber, kualitas, dan lisensi. Izin dapat dicabut kapan saja.")
+                        .setPositiveButton("Ya, izinkan") { _, _ ->
+                            val saved = knowledgeStore.setLearningTrainingConsent(record.id, true)
+                            Toast.makeText(this, if (saved) "Izin pelatihan dicatat untuk item ini." else "Status catatan belum memenuhi syarat izin.", Toast.LENGTH_LONG).show()
+                            showLearningLab()
+                        }.setNegativeButton("Batal", null).show()
+                    "Cabut izin pelatihan model" -> AlertDialog.Builder(this)
+                        .setTitle("Cabut izin pelatihan?")
+                        .setMessage("Tata akan menghapus izin pelatihan untuk catatan ini. Catatan lokal tetap tersimpan.")
+                        .setPositiveButton("Ya, cabut izin") { _, _ ->
+                            knowledgeStore.setLearningTrainingConsent(record.id, false)
+                            Toast.makeText(this, "Izin pelatihan dicabut.", Toast.LENGTH_SHORT).show()
+                            showLearningLab()
+                        }.setNegativeButton("Batal", null).show()
                     "Hapus catatan" -> AlertDialog.Builder(this).setTitle("Hapus catatan pembelajaran?")
                         .setMessage("Catatan lokal ini akan dihapus. Pengetahuan aktif tidak terpengaruh.")
                         .setPositiveButton("Hapus") { _, _ ->

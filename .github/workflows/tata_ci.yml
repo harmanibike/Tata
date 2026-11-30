@@ -13,7 +13,7 @@ on:
       - 'gradle.properties'
       - '.github/workflows/**'
   push:
-    branches: [main]
+    branches: [main, test/transformer-runtime-smoke]
     paths:
       - 'app/**'
       - 'onnx-poc/**'

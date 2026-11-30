@@ -45,14 +45,14 @@ internal class MultiStepStoryProblemSolver {
 
         return buildString {
             append("Mari kita selesaikan soal ini secara bertahap.\n")
-            append("Angka awal: \${format(values.first())}.\n")
+            append("Angka awal: ${format(values.first())}.\n")
             steps.forEachIndexed { index, step ->
-                append("Langkah \${index + 1}: \${format(step.left)} \${step.operation.symbol} \${format(step.right)} = \${format(step.result)}")
+                append("Langkah ${index + 1}: ${format(step.left)} ${step.operation.symbol} ${format(step.right)} = ${format(step.result)}")
                 if (step.approximate) append(" (dibulatkan sampai 8 angka desimal)")
                 append(".\n")
-                append("Pemeriksaan: \${step.verification}.\n")
+                append("Pemeriksaan: ${step.verification}.\n")
             }
-            append("Jawaban akhir: \${format(current)}.")
+            append("Jawaban akhir: ${format(current)}.")
             if (steps.any { it.approximate }) append(" Ada pembagian yang hasilnya berupa pendekatan.")
         }
     }
@@ -86,22 +86,22 @@ internal class MultiStepStoryProblemSolver {
         return when (operation) {
             Operation.ADD -> {
                 val result = left.add(right).stripTrailingZeros()
-                Step(left, right, operation, result, "\${format(result)} − \${format(right)} = \${format(left)}")
+                Step(left, right, operation, result, "${format(result)} − ${format(right)} = ${format(left)}")
             }
             Operation.SUBTRACT -> {
                 val result = left.subtract(right).stripTrailingZeros()
-                Step(left, right, operation, result, "\${format(result)} + \${format(right)} = \${format(left)}")
+                Step(left, right, operation, result, "${format(result)} + ${format(right)} = ${format(left)}")
             }
             Operation.MULTIPLY -> {
                 if (right.compareTo(BigDecimal.ZERO) == 0) return null
                 val result = left.multiply(right).stripTrailingZeros()
-                Step(left, right, operation, result, "\${format(result)} ÷ \${format(right)} = \${format(left)}")
+                Step(left, right, operation, result, "${format(result)} ÷ ${format(right)} = ${format(left)}")
             }
             Operation.DIVIDE -> {
                 if (right.compareTo(BigDecimal.ZERO) == 0) return null
                 val exact = try { left.divide(right) } catch (_: ArithmeticException) { null }
                 val result = (exact ?: left.divide(right, 8, RoundingMode.HALF_UP)).stripTrailingZeros()
-                Step(left, right, operation, result, "\${format(result)} × \${format(right)} ≈ \${format(left)}", exact == null)
+                Step(left, right, operation, result, "${format(result)} × ${format(right)} ≈ ${format(left)}", exact == null)
             }
         }
     }

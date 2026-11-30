@@ -105,10 +105,11 @@ object KnowledgeMatcher {
                 QuestionIntent.EFFECT
             Regex("\\b(fungsi|fungsinya|kegunaan|gunanya|manfaat|tujuan)\\b").containsMatchIn(text) ->
                 QuestionIntent.FUNCTION
+            // Check multi-word mechanism cues before the generic word "cara".
+            Regex("\\b(cara kerja|proses kerja|mekanisme|bekerja)\\b").containsMatchIn(text) ->
+                QuestionIntent.MECHANISM
             Regex("\\b(cara|langkah|panduan|memperbaiki|mengatasi|merawat|membuat|menggunakan)\\b").containsMatchIn(text) ->
                 QuestionIntent.PROCEDURE
-            Regex("\\b(bekerja|mekanisme|proses kerja|cara kerja)\\b").containsMatchIn(text) ->
-                QuestionIntent.MECHANISM
             Regex("\\b(pengertian|arti|maksud|apa itu|siapa itu)\\b").containsMatchIn(text) ->
                 QuestionIntent.DEFINITION
             else -> null

@@ -60,6 +60,19 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesFractionAndDecimalConversionsThroughCoordinator() {
+        val decimalToFraction = coordinator.solveDeterministic("Ubah 0,75 menjadi pecahan")
+        assertNotNull(decimalToFraction)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, decimalToFraction!!.kind)
+        assertTrue(decimalToFraction.answer.contains("Jawaban: 3/4"))
+
+        val fractionToDecimal = coordinator.solveDeterministic("Ubah 3/4 menjadi desimal")
+        assertNotNull(fractionToDecimal)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, fractionToDecimal!!.kind)
+        assertTrue(fractionToDecimal.answer.contains("Jawaban: 0,75"))
+    }
+
+    @Test
     fun routesSupportedStoryProblemThroughCoordinator() {
         val result = coordinator.solveDeterministic(
             "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"

@@ -1,0 +1,48 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MultiStepStoryProblemSolverTest {
+    private val solver = MultiStepStoryProblemSolver()
+
+    @Test fun solvesSequentialAdditionAndSubtraction() {
+        val answer = solver.solve("Ani punya 20 kelereng, membeli 5 lagi, lalu memberikan 3 kepada temannya. Berapa sisa kelereng?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 20 + 5 = 25"))
+        assertTrue(answer.contains("Langkah 2: 25 − 3 = 22"))
+        assertTrue(answer.contains("Jawaban akhir: 22"))
+    }
+
+    @Test fun solvesMultiplicationThenSubtraction() {
+        val answer = solver.solve("Ada 4 kotak masing-masing berisi 6 pensil, lalu 5 pensil dipakai. Berapa pensil tersisa?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("4 × 6 = 24"))
+        assertTrue(answer.contains("24 − 5 = 19"))
+    }
+
+    @Test fun solvesDivisionThenAddition() {
+        val answer = solver.solve("24 kue dibagikan kepada 6 anak, lalu setiap anak mendapat tambahan 2 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("24 ÷ 6 = 4"))
+        assertTrue(answer.contains("4 + 2 = 6"))
+    }
+
+    @Test fun solvesThreeSequentialOperations() {
+        val answer = solver.solve("Budi punya 10 buku, membeli 4 buku, memberikan 3 buku, lalu membeli 2 buku. Berapa jumlah buku sekarang?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 3: 11 + 2 = 13"))
+        assertTrue(answer.contains("Jawaban akhir: 13"))
+    }
+
+    @Test fun rejectsAmbiguousOperationAndTooManyNumbers() {
+        assertNull(solver.solve("Ada 10 buku, 4 pensil, dan 3 penghapus. Berapa jumlah barang?"))
+        assertNull(solver.solve("Ada 1, 2, 3, 4, 5, 6 barang. Berapa jumlahnya?"))
+    }
+
+    @Test fun rejectsDivisionByZero() {
+        assertNull(solver.solve("12 kue dibagikan kepada 0 anak, lalu mendapat 2 kue. Berapa tiap anak?"))
+    }
+}

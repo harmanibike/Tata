@@ -383,6 +383,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Mode suara", "◉") { toggleConversationMode() }
         addItem("Pengetahuan", "▤") { showKnowledgeManager() }
         addItem("Learning Lab", "✧") { showLearningLab() }
+        addItem("Dashboard Model AI", "▦") { showModelDashboard() }
         addItem("Model AI lokal", "◇") { showLocalModelsManager() }
         addItem("Privasi dan data", "☷") { showDataPrivacySettings() }
 
@@ -1992,6 +1993,66 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
                 dialog.dismiss()
             }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    /**
+     * Ringkasan yang membedakan mesin percakapan Tata, eksperimen pelatihan,
+     * dan model neural eksternal. Nilai ditampilkan dari kondisi perangkat saat dibuka.
+     */
+    private fun showModelDashboard() {
+        val localModels = localModelStore.listModels()
+        val activeName = localLlmEngine.activeModelPath?.let { java.io.File(it).name }
+        val learningRecords = runCatching { knowledgeStore.getLearningRecords() }.getOrDefault(emptyList())
+        val appliedCount = learningRecords.count { it.status == "diterapkan" }
+        val approvedCount = learningRecords.count { it.status == "diterima" }
+        val trainingConsentCount = learningRecords.count { it.trainingConsent }
+        val modelList = if (localModels.isEmpty()) {
+            "Belum ada file GGUF yang diimpor."
+        } else {
+            localModels.take(8).joinToString("\\n") { model ->
+                "• ${model.name} — ${formatModelSize(model.sizeBytes)}" +
+                    if (model.name == activeName && localLlmEngine.isLoaded) " (aktif)" else ""
+            } + if (localModels.size > 8) "\\n…dan ${localModels.size - 8} file lainnya." else ""
+        }
+        val nativeStatus = if (localLlmEngine.isAvailable) "Tersedia di APK" else "Belum tersedia di APK"
+        val runtimeStatus = if (localLlmEngine.isLoaded) "Model aktif di RAM: ${activeName ?: "nama tidak diketahui"}" else "Tidak ada model neural eksternal yang sedang dimuat ke RAM"
+        val details = buildString {
+            append("IDENTITAS\\n")
+            append("Tata AI ${packageManager.getPackageInfo(packageName, 0).versionName ?: ""}\\n")
+            append("Paket Android: $packageName\\n\\n")
+            append("MESIN PERCAKAPAN\\n")
+            append("Tata memakai alur penalaran lokal, pencocokan pengetahuan, dan penyusun respons. TataGenerativeEngine adalah penyusun respons berbasis intent; bukan model bahasa neural pralatih.\\n\\n")
+            append("MODEL NEURAL LOKAL (GGUF)\\n")
+            append("Library inferensi: $nativeStatus\\n")
+            append("$runtimeStatus\\n")
+            append("File tersimpan: ${localModels.size}\\n$modelList\\n\\n")
+            append("EKSPERIMEN MODEL TATA\\n")
+            append("Tokenizer Character-BPE: prototipe tersedia di kode, belum dipakai oleh mesin percakapan produksi.\\n")
+            append("Transformer: skrip pelatihan dan evaluasi tersedia di repositori. Dashboard Android ini belum membaca checkpoint hasil pelatihan Python sebagai model aktif.\\n\\n")
+            append("LEARNING LAB\\n")
+            append("Catatan tersimpan: ${learningRecords.size}\\n")
+            append("Disetujui, belum aktif: $approvedCount\\n")
+            append("Sudah menjadi pengetahuan aktif: $appliedCount\\n")
+            append("Memiliki izin kontribusi pelatihan: $trainingConsentCount\\n\\n")
+            append("STATUS\\n")
+            append("Data Learning Lab dan pengetahuan membantu jawaban Tata, tetapi tidak otomatis mengubah bobot model neural. Izin pelatihan tetap terpisah.\\n")
+            append("Ruang kosong: ${formatModelSize(localModelStore.availableBytes())}")
+        }
+        val contentView = TextView(this).apply {
+            text = details
+            textSize = 14f
+            setTextColor(Color.rgb(45, 48, 54))
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            setTextIsSelectable(true)
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Dashboard Model AI Tata")
+            .setView(ScrollView(this).apply { addView(contentView) })
+            .setPositiveButton("Kelola model lokal") { _, _ -> showLocalModelsManager() }
+            .setNeutralButton("Buka Learning Lab") { _, _ -> showLearningLab() }
             .setNegativeButton("Tutup", null)
             .show()
     }

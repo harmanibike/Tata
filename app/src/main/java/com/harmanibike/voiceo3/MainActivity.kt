@@ -2690,6 +2690,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         .setMessage("Seluruh riwayat percakapan yang tersimpan di HP ini akan dihapus. Pengetahuan Tata tidak ikut dihapus.")
                         .setPositiveButton("Ya, hapus") { _, _ ->
                             knowledgeStore.clearChat()
+                            activeChatSessionId = -1L
+                            logView.removeAllViews()
+                            lastUserQuestionForCorrection = ""
+                            appendLog("Tata", "Riwayat percakapan telah dihapus. Percakapan baru siap dimulai.", persist = false)
                             Toast.makeText(this, "Riwayat percakapan dihapus.", Toast.LENGTH_SHORT).show()
                         }
                         .setNegativeButton("Batal", null)

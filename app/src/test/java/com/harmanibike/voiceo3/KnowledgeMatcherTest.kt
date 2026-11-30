@@ -278,12 +278,16 @@ class KnowledgeMatcherTest {
     }
 
     @Test
-    fun answerComposerReturnsOnlyTheHighestRankedMatchingRecord() {
-        val answer = KnowledgeAnswerComposer.compose("ibukota indonesia", listOf(
-            KnowledgeEntry("Ibu kota Indonesia", listOf("indonesia", "ibukota"), "Ibu kota Indonesia adalah Nusantara."),
-            KnowledgeEntry("Mata uang Indonesia", listOf("indonesia", "rupiah"), "Mata uang Indonesia adalah Rupiah."),
-            KnowledgeEntry("Presiden pertama Indonesia", listOf("indonesia", "presiden"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
-        ))
+    fun indonesiaKeywordDoesNotPullUnrelatedFactsIntoCapitalQuestion() {
+        val notes = listOf(
+            KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "nusantara", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),
+            KnowledgeEntry("Apa mata uang Indonesia?", listOf("mata uang", "rupiah", "indonesia"), "Mata uang Indonesia adalah Rupiah."),
+            KnowledgeEntry("Siapa presiden pertama Indonesia?", listOf("presiden", "soekarno", "indonesia"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
+        )
+        val ranked = KnowledgeMatcher.rank("Ibukota Indonesia", notes, 3)
+        val answer = KnowledgeAnswerComposer.compose("Ibukota Indonesia", ranked.map { it.entry })
+        assertEquals(1, ranked.size)
+        assertEquals("Apa ibu kota Indonesia?", ranked.first().entry.question)
         assertEquals("Ibu kota Indonesia adalah Nusantara.", answer)
         assertTrue(answer.orEmpty().none { it == '\n' })
         assertTrue(!answer.orEmpty().contains("Rupiah"))

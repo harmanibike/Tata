@@ -9,4 +9,13 @@
     <color name="tata_surface">#F8F9FF</color>
     <color name="tata_on_surface">#191C20</color>
     <color name="tata_outline">#747780</color>
+    <color name="tata_secondary_container">#DDE2F2</color>
+    <color name="tata_on_secondary_container">#131B2C</color>
+    <color name="tata_surface_variant">#E1E3EC</color>
+    <color name="tata_on_surface_variant">#44474F</color>
+    <color name="tata_outline_variant">#C4C6D0</color>
+    <color name="tata_error">#BA1A1A</color>
+    <color name="tata_on_error">#FFFFFF</color>
+    <color name="tata_error_container">#FFDAD6</color>
+    <color name="tata_on_error_container">#410002</color>
 </resources>

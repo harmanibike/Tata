@@ -33,6 +33,28 @@ class TataSmallTalkTest {
     }
 
     @Test
+    fun respondsNaturallyToAdditionalEverydayConversationPhrases() {
+        val examples = mapOf(
+            "Sini dong, aku mau tanya sesuatu" to "Sini, aku dengarkan.",
+            "Coba bantu aku cari tahu soal ini ya" to "Tentu, aku bantu cari tahu.",
+            "Hmm, agak kurang jelas penjelasannya" to "Maaf kalau penjelasanku tadi belum jelas.",
+            "Kamu ngerti yang aku maksud?" to "Aku sedang berusaha memahami maksudmu.",
+            "Bisa dijelaskan lebih gampang lagi?" to "Bisa. Aku akan menjelaskannya",
+            "Terima kasih sudah sabar menungguku" to "Sama-sama!",
+            "Kamu yakin dengan jawabanmu?" to "Aku bisa saja keliru",
+            "Aku bingung sekali" to "Tidak apa-apa, kita pelan-pelan saja.",
+            "Aku butuh teman ngobrol sebentar saja" to "Boleh, aku siap menemani percakapan ini.",
+            "Bisa ringkas saja intinya?" to "Bisa. Aku akan fokus pada inti jawaban"
+        )
+
+        examples.forEach { (input, expectedStart) ->
+            val response = TataSmallTalk.respond(input)
+            assertNotNull("No response for: $input", response)
+            assertEquals("Unexpected response for: $input", true, response!!.startsWith(expectedStart))
+        }
+    }
+
+    @Test
     fun leavesSubstantiveQuestionsForTheNormalAnswerPipeline() {
         assertNull(TataSmallTalk.respond("Bagaimana cara memperbaiki rem sepeda?"))
         assertNull(TataSmallTalk.respond("Berapa harga servis sepeda?"))

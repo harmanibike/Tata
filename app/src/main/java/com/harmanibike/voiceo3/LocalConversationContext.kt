@@ -89,7 +89,7 @@ class LocalConversationContext(
         val phrases = listOf(
             "lanjutkan", "lanjut", "teruskan", "terus",
             "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",
-            "bagaimana cara", "kapan", "siapa", "dimana", "di mana", "berapa", "apakah",
+            "bagaimana cara",
             "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",
             "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
             "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
@@ -103,6 +103,6 @@ class LocalConversationContext(
             "itu maksudnya", "lalu bagaimana", "selanjutnya bagaimana"
         )
         return phrases.any { text == it || text.startsWith("$it ") } ||
-            text in setOf("itu", "tersebut", "dia", "yang mana", "berapa tadi")
+            text in setOf("itu", "tersebut", "dia", "yang mana", "berapa tadi", "kapan", "siapa", "dimana", "di mana", "berapa", "apakah")
     }
 }

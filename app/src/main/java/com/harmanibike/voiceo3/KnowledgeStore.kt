@@ -7,6 +7,8 @@ import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class ChatSession(val id: Long, val title: String, val updatedAt: Long)
+
 data class KnowledgeEntry(
     val question: String,
     val keywords: List<String>,
@@ -92,16 +94,19 @@ class KnowledgeStore private constructor(
                 created_at INTEGER NOT NULL
             )""".trimIndent()
         )
+        createChatSessionTables(db)
         db.execSQL(
             """CREATE TABLE chat_messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 role TEXT NOT NULL,
                 message TEXT NOT NULL,
-                created_at INTEGER NOT NULL
+                created_at INTEGER NOT NULL,
+                session_id INTEGER NOT NULL DEFAULT 1
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX idx_knowledge_question ON knowledge(question)")
         db.execSQL("CREATE INDEX idx_chat_created ON chat_messages(created_at)")
+        db.execSQL("CREATE INDEX idx_chat_session ON chat_messages(session_id, id)")
         db.execSQL(
             """CREATE TABLE app_settings (
                 setting_key TEXT PRIMARY KEY,
@@ -127,6 +132,45 @@ class KnowledgeStore private constructor(
         if (shouldAddLearningConsentColumns(oldVersion)) {
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 9) migrateChatSessions(db)
+    }
+
+    private fun createChatSessionTables(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE chat_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL DEFAULT 'Percakapan baru',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )""".trimIndent()
+        )
+        val now = System.currentTimeMillis()
+        db.execSQL(
+            "INSERT INTO chat_sessions(id, title, created_at, updated_at) VALUES(1, ?, ?, ?)",
+            arrayOf("Percakapan baru", now, now)
+        )
+    }
+
+    private fun migrateChatSessions(db: SQLiteDatabase) {
+        createChatSessionTables(db)
+        db.execSQL("ALTER TABLE chat_messages ADD COLUMN session_id INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_chat_session ON chat_messages(session_id, id)")
+        db.rawQuery("SELECT MIN(created_at), MAX(created_at) FROM chat_messages", null).use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                val firstAt = cursor.getLong(0)
+                val lastAt = cursor.getLong(1)
+                db.execSQL(
+                    "UPDATE chat_sessions SET title=?, created_at=?, updated_at=? WHERE id=1",
+                    arrayOf("Riwayat sebelumnya", firstAt, lastAt)
+                )
+                db.execSQL(
+                    """UPDATE chat_sessions
+                       SET title=COALESCE((SELECT substr(message, 1, 64) FROM chat_messages
+                           WHERE session_id=1 AND role IN ('Anda','user') ORDER BY id ASC LIMIT 1), title)
+                       WHERE id=1"""
+                )
+            }
         }
     }
 
@@ -783,15 +827,74 @@ class KnowledgeStore private constructor(
     }
 
     @Synchronized
-    fun saveChat(role: String, message: String) {
+    fun createChatSession(): Long {
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("title", "Percakapan baru")
+            put("created_at", now)
+            put("updated_at", now)
+        }
+        return writableDatabase.insertOrThrow("chat_sessions", null, values)
+    }
+
+    @Synchronized
+    fun getRecentChatSessions(limit: Int = 40): List<ChatSession> {
+        val sessions = mutableListOf<ChatSession>()
+        readableDatabase.rawQuery(
+            "SELECT id, title, updated_at FROM chat_sessions ORDER BY updated_at DESC, id DESC LIMIT ?",
+            arrayOf(limit.coerceIn(1, 100).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                sessions += ChatSession(cursor.getLong(0), cursor.getString(1), cursor.getLong(2))
+            }
+        }
+        return sessions
+    }
+
+    @Synchronized
+    fun getLatestChatSession(): ChatSession? = getRecentChatSessions(1).firstOrNull()
+
+    @Synchronized
+    fun getChatSessionMessages(sessionId: Long, limit: Int = 300): List<Pair<String, String>> {
+        val rows = mutableListOf<Pair<String, String>>()
+        readableDatabase.rawQuery(
+            "SELECT role, message FROM chat_messages WHERE session_id=? ORDER BY id DESC LIMIT ?",
+            arrayOf(sessionId.toString(), limit.coerceIn(1, 300).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) rows += cursor.getString(0) to cursor.getString(1)
+        }
+        return rows.asReversed()
+    }
+
+    @Synchronized
+    fun saveChat(role: String, message: String, sessionId: Long) {
+        val now = System.currentTimeMillis()
         val values = ContentValues().apply {
             put("role", role.take(24))
             put("message", message)
-            put("created_at", System.currentTimeMillis())
+            put("created_at", now)
+            put("session_id", sessionId)
         }
         writableDatabase.insert("chat_messages", null, values)
+        if (role.equals("Anda", true) || role.equals("user", true)) {
+            writableDatabase.execSQL(
+                """UPDATE chat_sessions SET
+                    title=CASE WHEN title='Percakapan baru' THEN substr(?, 1, 64) ELSE title END,
+                    updated_at=? WHERE id=?""",
+                arrayOf(message.trim(), now, sessionId)
+            )
+        } else {
+            writableDatabase.execSQL(
+                "UPDATE chat_sessions SET updated_at=? WHERE id=?",
+                arrayOf(now, sessionId)
+            )
+        }
         writableDatabase.execSQL(
             "DELETE FROM chat_messages WHERE id NOT IN (SELECT id FROM chat_messages ORDER BY id DESC LIMIT 300)"
+        )
+        writableDatabase.execSQL(
+            "DELETE FROM chat_sessions WHERE id NOT IN (SELECT DISTINCT session_id FROM chat_messages) AND id != ?",
+            arrayOf(sessionId)
         )
     }
 
@@ -809,7 +912,9 @@ class KnowledgeStore private constructor(
 
     @Synchronized
     fun clearChat() {
-        writableDatabase.delete("chat_messages", null, null)
+        val db = writableDatabase
+        db.delete("chat_messages", null, null)
+        db.delete("chat_sessions", null, null)
     }
 
     @Synchronized
@@ -873,6 +978,6 @@ class KnowledgeStore private constructor(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 9
     }
 }

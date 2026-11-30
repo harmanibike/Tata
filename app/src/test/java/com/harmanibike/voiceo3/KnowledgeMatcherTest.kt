@@ -285,7 +285,7 @@ class KnowledgeMatcherTest {
             KnowledgeEntry("Presiden pertama Indonesia", listOf("indonesia", "presiden"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
         ))
         assertEquals("Ibu kota Indonesia adalah Nusantara.", answer)
-        assertTrue(answer.orEmpty().none { it == '\\n' })
+        assertTrue(answer.orEmpty().none { it == '\n' })
         assertTrue(!answer.orEmpty().contains("Rupiah"))
         assertTrue(!answer.orEmpty().contains("Soekarno"))
     }

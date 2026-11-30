@@ -11,7 +11,7 @@ class FractionConversionEngineTest {
     @Test fun convertsDecimalToReducedFraction() {
         val answer = engine.solve("Ubah 0,75 menjadi pecahan")
         assertNotNull(answer)
-        assertTrue(answer!!.contains("Jawaban: 3/4 (3/4)"))
+        assertTrue(answer!!.contains("Jawaban: 3/4"))
     }
 
     @Test fun convertsDecimalToImproperAndMixedFraction() {

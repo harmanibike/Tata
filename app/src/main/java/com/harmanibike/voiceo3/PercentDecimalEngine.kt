@@ -25,9 +25,9 @@ internal class PercentDecimalEngine {
         val result = ratio * whole
         if (!result.isFinite()) return null
         return buildString {
-            append("Untuk mencari persentase dari suatu jumlah, ubah persen menjadi desimal lalu kalikan.\\n")
-            append("Langkah 1: ${format(percent)}% ÷ 100 = ${format(ratio)}.\\n")
-            append("Langkah 2: ${format(ratio)} × ${format(whole)} = ${format(result)}.\\n")
+            append("Untuk mencari persentase dari suatu jumlah, ubah persen menjadi desimal lalu kalikan.\n")
+            append("Langkah 1: ${format(percent)}% ÷ 100 = ${format(ratio)}.\n")
+            append("Langkah 2: ${format(ratio)} × ${format(whole)} = ${format(result)}.\n")
             append("Jawaban: ${format(result)}.")
         }
     }
@@ -39,7 +39,7 @@ internal class PercentDecimalEngine {
         if (whole == 0.0) return "Tidak bisa menghitung persentase karena nilai keseluruhan adalah nol."
         val result = part / whole * 100.0
         if (!result.isFinite()) return null
-        return "Persentase = (bagian ÷ keseluruhan) × 100%\\n= (${format(part)} ÷ ${format(whole)}) × 100%\\n= ${format(result)}%.\\nJawaban: ${format(result)}%."
+        return "Persentase = (bagian ÷ keseluruhan) × 100%\n= (${format(part)} ÷ ${format(whole)}) × 100%\n= ${format(result)}%.\nJawaban: ${format(result)}%."
     }
 
     private fun decimalToPercent(text: String): String? {
@@ -49,7 +49,7 @@ internal class PercentDecimalEngine {
         val value = number(match.groupValues[1]) ?: return null
         val result = value * 100.0
         if (!result.isFinite()) return null
-        return "Untuk mengubah desimal menjadi persen, kalikan dengan 100.\\n${format(value)} × 100% = ${format(result)}%.\\nJawaban: ${format(result)}%."
+        return "Untuk mengubah desimal menjadi persen, kalikan dengan 100.\n${format(value)} × 100% = ${format(result)}%.\nJawaban: ${format(result)}%."
     }
 
     private fun percentToDecimal(text: String): String? {
@@ -57,7 +57,7 @@ internal class PercentDecimalEngine {
         val value = number(match.groupValues[1]) ?: return null
         val result = value / 100.0
         if (!result.isFinite()) return null
-        return "Untuk mengubah persen menjadi desimal, bagi dengan 100.\\n${format(value)}% ÷ 100 = ${format(result)}.\\nJawaban: ${format(result)}."
+        return "Untuk mengubah persen menjadi desimal, bagi dengan 100.\n${format(value)}% ÷ 100 = ${format(result)}.\nJawaban: ${format(result)}."
     }
 
     private fun number(value: String): Double? =

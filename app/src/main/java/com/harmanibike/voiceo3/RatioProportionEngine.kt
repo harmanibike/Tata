@@ -15,7 +15,7 @@ internal class RatioProportionEngine {
 
     fun solve(rawText: String): String? {
         val text = rawText.lowercase(Locale("id", "ID"))
-            .replace(',', '.')
+            .replace(Regex("(?<=\\d),(?=\\d)"), ".")
             .replace("\u00a0", " ")
             .trim()
 

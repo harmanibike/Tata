@@ -77,6 +77,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var pendingExportPayload: String? = null
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
+    private var activeChatSessionId: Long = -1L
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { refreshConnectionStatus() }
         override fun onLost(network: Network) { refreshConnectionStatus() }
@@ -98,9 +99,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             connectivityManager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
             textToSpeech = TextToSpeech(this, this)
             buildInterface()
+            val canRestoreChat = knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow"
+            val latestSession = if (canRestoreChat) knowledgeStore.getLatestChatSession() else null
+            activeChatSessionId = latestSession?.id ?: -1L
+            val restoredMessages = latestSession?.let { knowledgeStore.getChatSessionMessages(it.id) }.orEmpty()
+            if (restoredMessages.isNotEmpty()) {
+                restoredMessages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
+            } else {
+                appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.", persist = false)
+            }
             requestAudioPermission()
             setupSpeechRecognizer()
-            appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.")
             requestChatStorageConsentIfNeeded()
         } catch (error: Exception) {
             showStartupFailure(error)
@@ -330,11 +339,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             minHeight = dp(48)
             setOnClickListener {
                 drawer.dismiss()
-                MaterialAlertDialogBuilder(this@MainActivity)
-                    .setTitle("Pencarian Tata AI")
-                    .setMessage("Pencarian riwayat percakapan akan tersedia setelah riwayat percakapan dipisahkan menjadi sesi.")
-                    .setPositiveButton("Mengerti", null)
-                    .show()
+                showChatSearchDialog()
             }
         }
         topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
@@ -411,37 +416,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
 
         addSection("Percakapan terbaru")
-        val recentMessages = runCatching { knowledgeStore.getRecentChat(100) }.getOrDefault(emptyList())
-        val recentQuestions = recentMessages
-            .filter { it.first.equals("user", ignoreCase = true) || it.first.equals("Anda", ignoreCase = true) }
-            .asReversed()
-            .distinctBy { it.second.trim() }
-            .take(12)
-        if (recentQuestions.isEmpty()) {
+        val recentSessions = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
+            runCatching { knowledgeStore.getRecentChatSessions(30) }.getOrDefault(emptyList())
+        } else emptyList()
+        if (recentSessions.isEmpty()) {
             val empty = MaterialTextView(this).apply {
-                text = "Belum ada percakapan tersimpan."
+                text = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow")
+                    "Belum ada percakapan tersimpan." else "Aktifkan izin penyimpanan untuk melihat riwayat."
                 textSize = 14f
-                setTextColor(Color.rgb(125, 125, 125))
+                setTextColor(drawerMuted)
                 setPadding(dp(10), dp(12), dp(10), dp(20))
             }
             menuContent.addView(empty)
         } else {
-            recentQuestions.forEach { (_, question) ->
-                val row = MaterialTextView(this).apply {
-                    text = question.replace(Regex("\\s+"), " ").take(48)
-                    textSize = 15f
+            recentSessions.forEach { session ->
+                val row = MaterialButton(this).apply {
+                    text = session.title.ifBlank { "Percakapan baru" }
+                    textSize = 14f
+                    isAllCaps = false
                     maxLines = 2
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
                     setTextColor(drawerOnSurface)
-                    setPadding(dp(10), 0, dp(8), 0)
-                    isClickable = true
-                    isFocusable = true
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(
+                        if (session.id == activeChatSessionId) drawerSecondary else drawerSurface
+                    )
+                    cornerRadius = dp(12)
+                    insetTop = 0
+                    insetBottom = 0
+                    minHeight = dp(50)
+                    elevation = 0f
                     setOnClickListener {
                         drawer.dismiss()
-                        Toast.makeText(this@MainActivity, "Riwayat sesi belum dapat dibuka satu per satu.", Toast.LENGTH_SHORT).show()
+                        loadChatSession(session.id)
                     }
                 }
-                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(58)))
+                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(54)).apply {
+                    bottomMargin = dp(3)
+                })
             }
         }
 
@@ -474,10 +485,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             minHeight = dp(54)
             setOnClickListener {
                 drawer.dismiss()
-                logView.removeAllViews()
-                lastUserQuestionForCorrection = ""
-                messageInput.setText("")
-                messageInput.requestFocus()
+                startNewChat()
             }
         }
         footer.addView(newChat, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
@@ -511,6 +519,91 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         drawer.show()
         drawer.window?.setLayout(drawerWidth, -1)
+    }
+
+    private fun ensureActiveChatSession(): Long {
+        if (activeChatSessionId <= 0L) {
+            activeChatSessionId = knowledgeStore.createChatSession()
+        }
+        return activeChatSessionId
+    }
+
+    private fun startNewChat() {
+        activeChatSessionId = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
+            knowledgeStore.createChatSession()
+        } else {
+            -1L
+        }
+        logView.removeAllViews()
+        lastUserQuestionForCorrection = ""
+        messageInput.setText("")
+        messageInput.requestFocus()
+        appendLog("Tata", "Obrolan baru dimulai. Ada yang bisa saya bantu?", persist = false)
+    }
+
+    private fun loadChatSession(sessionId: Long) {
+        if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow") {
+            Toast.makeText(this, "Izin penyimpanan riwayat belum aktif.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val messages = runCatching { knowledgeStore.getChatSessionMessages(sessionId) }
+            .getOrElse {
+                Toast.makeText(this, "Riwayat percakapan gagal dibuka.", Toast.LENGTH_SHORT).show()
+                return
+            }
+        activeChatSessionId = sessionId
+        logView.removeAllViews()
+        lastUserQuestionForCorrection = ""
+        if (messages.isEmpty()) {
+            appendLog("Tata", "Percakapan ini masih kosong.", persist = false)
+        } else {
+            messages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
+        }
+        messageInput.setText("")
+        chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun showChatSearchDialog() {
+        if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow") {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Pencarian riwayat")
+                .setMessage("Aktifkan izin penyimpanan percakapan untuk mencari riwayat di perangkat ini.")
+                .setPositiveButton("Mengerti", null)
+                .show()
+            return
+        }
+        val queryInput = TextInputEditText(this).apply {
+            hint = "Cari judul percakapan"
+            setSingleLine(true)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        val wrapper = TextInputLayout(this).apply {
+            hint = "Kata kunci"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            addView(queryInput, LinearLayout.LayoutParams(-1, -2))
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Cari percakapan")
+            .setView(wrapper)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Cari") { _, _ ->
+                val query = queryInput.text?.toString()?.trim().orEmpty()
+                val matches = knowledgeStore.getRecentChatSessions(100)
+                    .filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
+                if (matches.isEmpty()) {
+                    Toast.makeText(this, "Tidak ada percakapan yang cocok.", Toast.LENGTH_SHORT).show()
+                } else {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("Hasil pencarian")
+                        .setItems(matches.map { it.title }.toTypedArray()) { _, which ->
+                            loadChatSession(matches[which].id)
+                        }
+                        .setNegativeButton("Tutup", null)
+                        .show()
+                }
+            }
+            .show()
     }
 
     private fun showSettingsMenu() {
@@ -2736,7 +2829,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         ))
         logView.addView(row)
         if (persist && ::knowledgeStore.isInitialized && knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
-            knowledgeStore.saveChat(speaker, safeMessage)
+            knowledgeStore.saveChat(speaker, safeMessage, ensureActiveChatSession())
         }
         if (::chatScrollView.isInitialized) {
             chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }

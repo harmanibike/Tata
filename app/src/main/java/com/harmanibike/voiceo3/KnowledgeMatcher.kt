@@ -57,11 +57,16 @@ object KnowledgeMatcher {
             val specificity = overlap.sumOf { token -> if (token.length >= 7) 1.5 else 1.0 }
 
             val entryIntent = intentOf(entry.question)
-            val intentMismatch = queryIntent != null && entryIntent != null && queryIntent != entryIntent
+            val relatedIntentPair = setOf(queryIntent, entryIntent) == setOf(
+                QuestionIntent.FUNCTION, QuestionIntent.MECHANISM
+            )
+            val intentMismatch = queryIntent != null && entryIntent != null &&
+                queryIntent != entryIntent && !relatedIntentPair
             val intentAdjustment = when {
                 queryIntent == null || entryIntent == null -> 0.0
                 intentMismatch -> -7.0
-                else -> 8.0
+                queryIntent == entryIntent -> 8.0
+                else -> 4.0
             }
             val baseScore = when {
                 exactPhrase -> 100.0

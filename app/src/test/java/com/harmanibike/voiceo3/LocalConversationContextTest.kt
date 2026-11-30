@@ -38,6 +38,39 @@ class LocalConversationContextTest {
     }
 
     @Test
+    fun extractsTopicFromFunctionQuestionForFollowUps() {
+        val context = LocalConversationContext()
+        context.remember("Apa fungsi freehub sepeda?", "Freehub meneruskan tenaga kayuhan.")
+
+        assertEquals(
+            "contohnya\\nTopik percakapan: freehub sepeda",
+            context.resolveQuestion("contohnya")
+        )
+    }
+
+    @Test
+    fun extractsTopicFromComparisonQuestionForFollowUps() {
+        val context = LocalConversationContext()
+        context.remember(
+            "Apa perbedaan freehub dan freewheel?",
+            "Letak mekanisme ratchet dan cara pemasangannya berbeda."
+        )
+
+        assertTrue(context.resolveQuestion("jelaskan lagi").contains("Topik percakapan: freehub dan freewheel"))
+    }
+
+    @Test
+    fun newHowItWorksQuestionSetsTopicForNextFollowUp() {
+        val context = LocalConversationContext()
+        context.remember("Bagaimana cara kerja rem cakram?", "Kaliper menjepit rotor.")
+
+        assertEquals(
+            "apa kelebihannya?\\nTopik percakapan: rem cakram",
+            context.resolveQuestion("apa kelebihannya?")
+        )
+    }
+
+    @Test
     fun clearRemovesConversationHistoryAndTopic() {
         val context = LocalConversationContext()
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")

@@ -288,9 +288,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val drawer = android.app.Dialog(this)
         val screenWidth = resources.displayMetrics.widthPixels
         val drawerWidth = (screenWidth * 0.80f).toInt()
+        val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val drawerOnSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val drawerMuted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val drawerOutline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
+        val drawerSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+        val drawerOnSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(drawerSurface)
             setPadding(dp(18), dp(12), dp(18), dp(14))
         }
 
@@ -301,7 +307,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val brand = MaterialTextView(this).apply {
             text = "Tata AI"
             textSize = 23f
-            setTextColor(Color.BLACK)
+            setTextColor(drawerOnSurface)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
@@ -309,7 +315,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "⌕"
             textSize = 34f
             gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
+            setTextColor(drawerOnSurface)
             contentDescription = "Cari percakapan"
             setOnClickListener {
                 drawer.dismiss()
@@ -325,7 +331,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "✕"
             textSize = 24f
             gravity = Gravity.CENTER
-            setTextColor(Color.BLACK)
+            setTextColor(drawerOnSurface)
             contentDescription = "Tutup navigasi"
             setOnClickListener { drawer.dismiss() }
         }
@@ -346,7 +352,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val heading = MaterialTextView(this).apply {
                 text = title.uppercase()
                 textSize = 11f
-                setTextColor(Color.rgb(120, 120, 120))
+                setTextColor(drawerMuted)
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(dp(10), dp(18), dp(8), dp(8))
             }
@@ -354,37 +360,28 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         fun addItem(label: String, symbol: String, action: () -> Unit) {
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(6), 0, dp(8), 0)
-                background = rounded(Color.TRANSPARENT, 12)
-                isClickable = true
-                isFocusable = true
+            val item = MaterialButton(this).apply {
+                text = "$symbol   $label"
+                textSize = 15f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setTextColor(drawerOnSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+                cornerRadius = dp(14)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(52)
+                iconPadding = dp(14)
+                elevation = 0f
+                rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
+                contentDescription = label
                 setOnClickListener {
                     drawer.dismiss()
                     action()
                 }
             }
-            val icon = MaterialTextView(this).apply {
-                text = symbol
-                textSize = 28f
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                setTextColor(Color.BLACK)
-            }
-            item.addView(icon, LinearLayout.LayoutParams(dp(48), -1))
-            val text = MaterialTextView(this).apply {
-                text = label
-                textSize = 16f
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                includeFontPadding = false
-                setTextColor(Color.BLACK)
-                setPadding(dp(10), 0, 0, 0)
-            }
-            item.addView(text, LinearLayout.LayoutParams(0, -1, 1f))
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(62)).apply {
-                bottomMargin = dp(2)
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(54)).apply {
+                bottomMargin = dp(3)
             })
         }
 
@@ -417,7 +414,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     textSize = 15f
                     maxLines = 2
                     gravity = Gravity.CENTER_VERTICAL
-                    setTextColor(Color.rgb(35, 35, 35))
+                    setTextColor(drawerOnSurface)
                     setPadding(dp(10), 0, dp(8), 0)
                     isClickable = true
                     isFocusable = true
@@ -433,7 +430,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroll.addView(menuContent)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val divider = View(this).apply { setBackgroundColor(Color.rgb(225, 225, 225)) }
+        val divider = View(this).apply { setBackgroundColor(drawerOutline) }
         panel.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
             bottomMargin = dp(12)
@@ -447,9 +444,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 15f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(49, 97, 235))
-            cornerRadius = dp(22)
+            setTextColor(drawerOnSecondary)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
+            cornerRadius = dp(18)
             insetTop = 0
             insetBottom = 0
             minHeight = dp(54)
@@ -468,8 +465,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "T"
             textSize = 19f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(20, 175, 145), 32)
+            setTextColor(drawerOnSecondary)
+            background = rounded(drawerSecondary, 32)
             isClickable = true
             isFocusable = true
             contentDescription = "Pengaturan Tata"

@@ -124,7 +124,7 @@ class KnowledgeStore private constructor(
         if (oldVersion < 7) db.execSQL("ALTER TABLE knowledge ADD COLUMN source TEXT NOT NULL DEFAULT ''")
         // Versions before 3 create the table with the current schema above; only existing
         // Learning Lab tables from versions 3 through 7 need these additive columns.
-        if (oldVersion in 3 until 8) {
+        if (shouldAddLearningConsentColumns(oldVersion)) {
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
         }

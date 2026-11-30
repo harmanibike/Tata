@@ -51,6 +51,8 @@ object TataSmallTalk {
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
+            .replace(Regex("^(hmm+|eh+|emm+|anu)\\s+"), "")
+            .trim()
 
     private fun isOneOfOrStartsWith(text: String, phrases: Set<String>): Boolean =
         phrases.any { text == it || text.startsWith("$it ") }

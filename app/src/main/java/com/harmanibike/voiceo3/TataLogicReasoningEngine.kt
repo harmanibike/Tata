@@ -133,6 +133,25 @@ internal class TataLogicReasoningEngine {
             }
         }
 
+        // Parse the natural-language sufficient-condition form by comma-separated clauses.
+        // This avoids a fragile whole-line regex when the antecedent/consequent contain spaces.
+        val sufficientParts = premise.split(",").map { it.trim() }
+        if (sufficientParts.size == 3 && sufficientParts[2].startsWith("maka ")) {
+            val rule = Regex("^(.+?) jika (.+)$").matchEntire(sufficientParts[0])
+            if (rule != null) {
+                val result = rule.groupValues[1].trim()
+                val condition = rule.groupValues[2].trim()
+                val second = sufficientParts[1]
+                val conclusion = sufficientParts[2].removePrefix("maka ").trim()
+                when {
+                    second == condition && conclusion == result ->
+                        return "Penalaran valid (syarat cukup): '$result jika $condition' berarti jika '$condition' terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                    second == result && conclusion == condition ->
+                        return "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul melalui kondisi lain."
+                }
+            }
+        }
+
         val ifCondition = Regex("^(.+?) jika (.+?), (.+?), maka (.+)$").matchEntire(premise)
         if (ifCondition != null) {
             val result = ifCondition.groupValues[1].trim()

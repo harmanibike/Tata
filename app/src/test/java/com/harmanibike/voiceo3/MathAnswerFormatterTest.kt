@@ -58,7 +58,7 @@ class MathAnswerFormatterTest {
     @Test fun geometryFormulaIsNotMisclassifiedAsAlgebra() {
         val answer = formatter.format(
             "Luas persegi sisi 5 cm",
-            "Rumus: L = s × s.\\nSubstitusi: 5 × 5.\\nJawaban: 25 cm²."
+            "Rumus: L = s × s.\nSubstitusi: 5 × 5.\nJawaban: 25 cm²."
         )
         assertTrue(answer.contains("Bangun datar dan bangun ruang punya rumus berbeda"))
     }

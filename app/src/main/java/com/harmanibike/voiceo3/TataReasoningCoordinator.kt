@@ -20,6 +20,7 @@ internal class TataReasoningCoordinator(
     private val ratioProportion: RatioProportionEngine = RatioProportionEngine(),
     private val percentDecimal: PercentDecimalEngine = PercentDecimalEngine(),
     private val fractionArithmetic: FractionArithmeticEngine = FractionArithmeticEngine(),
+    private val fractionConversion: FractionConversionEngine = FractionConversionEngine(),
     private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine()
@@ -48,6 +49,9 @@ internal class TataReasoningCoordinator(
             return Result(Kind.MATH_EXPLANATION, it)
         }
         percentDecimal.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return Result(Kind.MATH_EXPLANATION, it)
+        }
+        fractionConversion.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.MATH_EXPLANATION, it)
         }
         fractionArithmetic.solve(rawText)?.takeIf { it.isNotBlank() }?.let {

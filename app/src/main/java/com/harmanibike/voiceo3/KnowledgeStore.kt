@@ -9,6 +9,8 @@ import org.json.JSONObject
 
 data class ChatSession(val id: Long, val title: String, val updatedAt: Long)
 
+data class VisualDiagramRecord(val id: Long, val title: String, val shape: String, val formula: String, val explanation: String, val createdAt: Long)
+
 data class KnowledgeEntry(
     val question: String,
     val keywords: List<String>,
@@ -117,6 +119,7 @@ class KnowledgeStore private constructor(
         createLearningTable(db)
         createKnowledgeRevisionTable(db)
         createSecurityMetaTable(db)
+        createVisualDiagramTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -134,6 +137,7 @@ class KnowledgeStore private constructor(
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
         }
         if (oldVersion < 9) migrateChatSessions(db)
+        if (oldVersion < 10) createVisualDiagramTable(db)
     }
 
     private fun createChatSessionTables(db: SQLiteDatabase) {
@@ -172,6 +176,21 @@ class KnowledgeStore private constructor(
                 )
             }
         }
+    }
+
+    private fun createVisualDiagramTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS visual_diagrams (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                shape TEXT NOT NULL,
+                formula TEXT NOT NULL DEFAULT '',
+                explanation TEXT NOT NULL DEFAULT '',
+                image_png BLOB NOT NULL,
+                created_at INTEGER NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_visual_diagrams_created ON visual_diagrams(created_at DESC)")
     }
 
     private fun createSecurityMetaTable(db: SQLiteDatabase) {
@@ -739,6 +758,51 @@ class KnowledgeStore private constructor(
     }
 
     @Synchronized
+    fun saveVisualDiagram(title: String, shape: String, formula: String, explanation: String, png: ByteArray): Long {
+        require(title.isNotBlank() && shape.isNotBlank() && png.isNotEmpty()) { "Gambar dan judul wajib tersedia." }
+        require(png.size <= 8 * 1024 * 1024) { "Ukuran gambar terlalu besar (maksimal 8 MB)." }
+        val values = ContentValues().apply {
+            put("title", title.trim().take(120))
+            put("shape", shape.trim().take(40))
+            put("formula", formula.trim().take(500))
+            put("explanation", explanation.trim().take(2000))
+            put("image_png", png)
+            put("created_at", System.currentTimeMillis())
+        }
+        return writableDatabase.insertOrThrow("visual_diagrams", null, values)
+    }
+
+    @Synchronized
+    fun getVisualDiagrams(): List<VisualDiagramRecord> {
+        val result = mutableListOf<VisualDiagramRecord>()
+        readableDatabase.rawQuery(
+            "SELECT id, title, shape, formula, explanation, created_at FROM visual_diagrams ORDER BY id DESC", null
+        ).use { cursor ->
+            while (cursor.moveToNext()) result += VisualDiagramRecord(
+                cursor.getLong(0), cursor.getString(1), cursor.getString(2),
+                cursor.getString(3), cursor.getString(4), cursor.getLong(5)
+            )
+        }
+        return result
+    }
+
+    @Synchronized
+    fun getVisualDiagramImage(id: Long): ByteArray? =
+        readableDatabase.rawQuery("SELECT image_png FROM visual_diagrams WHERE id=?", arrayOf(id.toString())).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getBlob(0) else null
+        }
+
+    @Synchronized
+    fun deleteVisualDiagram(id: Long): Boolean =
+        writableDatabase.delete("visual_diagrams", "id=?", arrayOf(id.toString())) == 1
+
+    @Synchronized
+    fun getVisualDiagramCount(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM visual_diagrams", null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+
+    @Synchronized
     fun getKnowledgeCount(): Int {
         readableDatabase.rawQuery("SELECT COUNT(*) FROM knowledge", null).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getInt(0) else 0
@@ -1016,6 +1080,6 @@ class KnowledgeStore private constructor(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = 10
     }
 }

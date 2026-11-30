@@ -35,7 +35,7 @@ Izin dapat dicabut untuk penggunaan mendatang. Jika kontribusi sudah memengaruhi
 
 ## Paket rilis
 
-Implementasi aplikasi saat ini baru memiliki parser descriptor rilis yang dibatasi ukuran dan memvalidasi nama file, ukuran artefak, hash, runtime, kanal, serta metadata algoritma tanda tangan. Parser ini bernama `parseUntrusted`: **hasil parse tidak membuktikan keaslian dan tidak boleh mengaktifkan atau memasang model**. Verifikasi ECDSA dengan public key rilis yang dipatok, pengunduhan, dan aktivasi atomik belum diimplementasikan. Ini sengaja dipisahkan agar tidak ada unduhan model yang dipercaya sebelum trust root dan runtime siap.
+Implementasi aplikasi saat ini memiliki parser descriptor `parseUntrusted`, verifikasi tanda tangan ECDSA (`SharedModelManifestVerifier`), dan penyimpanan paket ONNX/tokenizer berversi (`SharedModelArtifactStore`). Pemasangan menerima stream dari pemanggil, memverifikasi tanda tangan terhadap public key yang diberikan pemanggil, membatasi ukuran, memeriksa hash SHA-256 kedua artefak, memeriksa versi minimum aplikasi dan ruang kosong, lalu mempublikasikan paket dan pointer versi aktif. Kegagalan sebelum aktivasi tidak mengganti pointer model sebelumnya. **Komponen ini belum menjadi alur unduh siap produksi**: belum ada endpoint rilis yang dikonfigurasi, public key produksi yang dipatok di APK, pemeriksaan format/pemuatan model melalui runtime ONNX, maupun integrasi ke percakapan. Karena itu pemanggil tidak boleh mengambil public key dari manifest/server, dan belum boleh mengaktifkan model untuk inferensi hanya karena pemasangan berkas berhasil.
 
 Format paket awal yang disarankan:
 

@@ -134,6 +134,35 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("bukti pembeda"))
     }
 
+    @Test
+    fun understandsNecessaryConditionAndItsValidInference() {
+        val answer = engine.analyze("Uji logika: seseorang lulus hanya jika memenuhi syarat, seseorang lulus, maka memenuhi syarat")!!
+        assertTrue(answer.contains("valid (syarat perlu)"))
+        assertTrue(answer.contains("harus terpenuhi"))
+    }
+
+    @Test
+    fun doesNotTreatNecessaryConditionAsSufficient() {
+        val answer = engine.analyze("Uji logika: seseorang lulus hanya jika memenuhi syarat, memenuhi syarat, maka seseorang lulus")!!
+        assertTrue(answer.contains("tidak valid"))
+        assertTrue(answer.contains("syarat perlu"))
+        assertTrue(answer.contains("bukan otomatis syarat cukup"))
+    }
+
+    @Test
+    fun understandsSufficientConditionInNaturalIndonesian() {
+        val answer = engine.analyze("Uji logika: tanaman tumbuh jika mendapat air, mendapat air, maka tanaman tumbuh")!!
+        assertTrue(answer.contains("valid (syarat cukup)"))
+        assertTrue(answer.contains("kondisi yang cukup"))
+    }
+
+    @Test
+    fun doesNotReverseSufficientCondition() {
+        val answer = engine.analyze("Uji logika: tanaman tumbuh jika mendapat air, tanaman tumbuh, maka mendapat air")!!
+        assertTrue(answer.contains("tidak valid"))
+        assertTrue(answer.contains("penyebab lain"))
+    }
+
     @Test fun validatesModusPonens() {
         val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, hujan, maka jalan basah")!!
         assertTrue(answer.contains("valid (modus ponens)"))

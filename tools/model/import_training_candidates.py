@@ -96,30 +96,46 @@ def validate_candidate_payload(plaintext: str) -> dict[str, Any]:
         raise ValueError("Versi paket kandidat tidak didukung.")
     if payload.get("training_started") is not False:
         raise ValueError("Paket kandidat tidak boleh menandai pelatihan sudah dimulai.")
+    exported_at = payload.get("exportedAt")
+    if isinstance(exported_at, bool) or not isinstance(exported_at, int) or exported_at <= 0:
+        raise ValueError("Waktu ekspor tidak valid.")
     candidates = payload.get("candidates")
     if not isinstance(candidates, list) or len(candidates) > MAX_CANDIDATES:
         raise ValueError("Daftar kandidat tidak valid atau melebihi batas.")
-    if payload.get("candidateCount") != len(candidates):
+    if isinstance(payload.get("candidateCount"), bool) or payload.get("candidateCount") != len(candidates):
         raise ValueError("Jumlah kandidat tidak cocok.")
-    if not isinstance(payload.get("excludedCount"), int) or payload["excludedCount"] < 0:
+    excluded = payload.get("excludedCount")
+    if isinstance(excluded, bool) or not isinstance(excluded, int) or not 0 <= excluded <= MAX_CANDIDATES:
         raise ValueError("Jumlah catatan yang dikecualikan tidak valid.")
+    if not isinstance(payload.get("note"), str) or len(payload["note"]) > 2000:
+        raise ValueError("Catatan paket tidak valid.")
     canonical_rows = json.dumps(candidates, ensure_ascii=False, separators=(",", ":"))
     digest = hashlib.sha256(canonical_rows.encode("utf-8")).hexdigest()
-    if payload.get("payloadSha256") != digest:
+    declared_digest = payload.get("payloadSha256")
+    if not isinstance(declared_digest, str) or len(declared_digest) != 64 or declared_digest != digest:
         raise ValueError("Hash isi kandidat tidak cocok; file mungkin berubah.")
     seen: set[str] = set()
-    required_text = ("candidateId", "question", "correction", "source_note", "record_status")
+    required_fields = {
+        "candidateId", "question", "correction", "source_note", "record_status",
+        "created_at", "training_consent", "training_consent_at", "privacy_review",
+        "quality_review", "split", "source_metadata_complete",
+    }
     for index, item in enumerate(candidates, 1):
-        if not isinstance(item, dict):
-            raise ValueError(f"Kandidat ke-{index} bukan objek.")
-        for field in required_text:
-            if not isinstance(item.get(field), str):
-                raise ValueError(f"Kandidat ke-{index}: {field} tidak valid.")
+        if not isinstance(item, dict) or set(item) != required_fields:
+            raise ValueError(f"Kandidat ke-{index}: struktur bidang tidak valid.")
+        for field, maximum in (("candidateId", 64), ("question", 10000), ("correction", 20000), ("source_note", 1000), ("record_status", 32)):
+            value = item.get(field)
+            if not isinstance(value, str) or len(value) > maximum:
+                raise ValueError(f"Kandidat ke-{index}: {field} tidak valid atau terlalu panjang.")
         if not item["question"].strip() or not item["correction"].strip():
             raise ValueError(f"Kandidat ke-{index}: pertanyaan/koreksi kosong.")
         if item["record_status"] not in {"diterima", "diterapkan", "sudah_diuji"}:
             raise ValueError(f"Kandidat ke-{index}: status tidak memenuhi syarat.")
-        if item.get("training_consent") != "granted" or not isinstance(item.get("training_consent_at"), int) or item["training_consent_at"] <= 0:
+        created_at = item.get("created_at")
+        consent_at = item.get("training_consent_at")
+        if any(isinstance(value, bool) or not isinstance(value, int) or value <= 0 for value in (created_at, consent_at)):
+            raise ValueError(f"Kandidat ke-{index}: waktu catatan/izin tidak valid.")
+        if item.get("training_consent") != "granted":
             raise ValueError(f"Kandidat ke-{index}: bukti izin pelatihan tidak valid.")
         if item.get("privacy_review") != "pending" or item.get("quality_review") != "pending":
             raise ValueError(f"Kandidat ke-{index}: pemeriksaan harus tetap pending.")

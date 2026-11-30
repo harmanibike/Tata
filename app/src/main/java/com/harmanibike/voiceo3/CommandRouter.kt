@@ -33,6 +33,7 @@ class CommandRouter(
     ): String = withContext(Dispatchers.Main) {
         val question = rawQuestion.trim()
         require(question.isNotBlank()) { "Pertanyaan tidak boleh kosong." }
+        TataSmallTalk.respond(question)?.let { return@withContext it }
         val deterministic = reasoningCoordinator.solveDeterministic(question)
         if (deterministic != null) {
             deterministic.answer
@@ -59,6 +60,7 @@ class CommandRouter(
         contextualPrompt: String = rawCommand
     ): String = withContext(Dispatchers.Main) {
         val command = rawCommand.lowercase(Locale("id", "ID")).trim()
+        TataSmallTalk.respond(rawCommand)?.let { return@withContext it }
         when {
             command.contains("hapus semua pengetahuan") ||
                 command.contains("hapus seluruh pengetahuan") ||

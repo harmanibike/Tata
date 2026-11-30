@@ -55,6 +55,14 @@ class MathAnswerFormatterTest {
         assertTrue(answer.contains("x = 3."))
     }
 
+    @Test fun geometryFormulaIsNotMisclassifiedAsAlgebra() {
+        val answer = formatter.format(
+            "Luas persegi sisi 5 cm",
+            "Rumus: L = s × s.\\nSubstitusi: 5 × 5.\\nJawaban: 25 cm²."
+        )
+        assertTrue(answer.contains("Bangun datar dan bangun ruang punya rumus berbeda"))
+    }
+
     @Test fun ditanyaRecognizesConversionInstruction() {
         val answer = formatter.format("Ubah 0,75 menjadi pecahan", "0,75 = 3/4.\nJawaban: 3/4.")
         assertTrue(answer.contains("ubah 0,75 menjadi pecahan"))

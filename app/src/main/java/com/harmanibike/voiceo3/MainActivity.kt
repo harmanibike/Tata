@@ -32,6 +32,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ScrollView
@@ -1141,7 +1142,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             isFillViewport = false
             clipToPadding = false
             setPadding(0, 0, 0, dp(8))
-            addView(form, ScrollView.LayoutParams(
+            addView(form, FrameLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))

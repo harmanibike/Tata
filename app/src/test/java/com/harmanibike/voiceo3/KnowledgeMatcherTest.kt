@@ -28,6 +28,20 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun tataAiIdentityQuestionFindsApprovedLearningLabCorrection() {
+        val lesson = KnowledgeEntry(
+            question = "Tata AI",
+            keywords = listOf("artificial", "intelligence", "android", "offline", "online"),
+            answer = "Tata AI adalah asisten kecerdasan buatan Android yang dikembangkan oleh Agung."
+        )
+        listOf("Tata AI", "Apa itu Tata AI?", "Jelaskan tentang Tata AI")
+            .forEach { query ->
+                val result = KnowledgeMatcher.rank(query, listOf(lesson))
+                assertEquals("Query: $query", lesson.answer, result.firstOrNull()?.entry?.answer)
+            }
+    }
+
+    @Test
     fun relevantKeywordsCanRetrieveApprovedKnowledge() {
         val result = KnowledgeMatcher.rank("cara pelumasan rantai sepeda", entries)
         assertTrue(result.isNotEmpty())

@@ -27,7 +27,8 @@ internal class TataReasoningCoordinator(
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine(),
     private val mathAnswerFormatter: MathAnswerFormatter = MathAnswerFormatter(),
-    private val questionUnderstanding: QuestionUnderstandingEngine = QuestionUnderstandingEngine()
+    private val questionUnderstanding: QuestionUnderstandingEngine = QuestionUnderstandingEngine(),
+    private val causalReasoning: CausalReasoningEngine = CausalReasoningEngine()
 ) {
     enum class Kind {
         LOGIC,
@@ -44,6 +45,16 @@ internal class TataReasoningCoordinator(
 
     fun solveDeterministic(rawText: String): Result? {
         val understanding = questionUnderstanding.analyze(rawText)
+        causalReasoning.analyze(rawText)?.let { analysis ->
+            val answer = buildString {
+                append(analysis.conclusion)
+                if (analysis.caveat.isNotBlank()) {
+                    append("\n\nCatatan: ")
+                    append(analysis.caveat)
+                }
+            }
+            return checkedResult(Kind.LOGIC, answer)
+        }
         if (understanding.intent == QuestionUnderstandingEngine.Intent.UNCLEAR) {
             understanding.clarification?.let { return checkedResult(Kind.LOGIC, it) }
         }

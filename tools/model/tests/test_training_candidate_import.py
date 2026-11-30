@@ -93,6 +93,12 @@ class TrainingCandidateImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Hash isi kandidat tidak cocok"):
             validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
 
+    def test_rejects_unexpected_top_level_fields(self):
+        payload = json.loads(make_plaintext())
+        payload["device_id"] = "must-not-be-imported"
+        with self.assertRaisesRegex(ValueError, "Struktur bidang paket kandidat tidak valid"):
+            validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
+
     def test_candidate_with_pending_privacy_is_preserved_but_not_approved(self):
         payload = json.loads(make_plaintext())
         validate_candidate_payload(json.dumps(payload, ensure_ascii=False))

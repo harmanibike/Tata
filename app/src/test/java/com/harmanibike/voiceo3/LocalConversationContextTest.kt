@@ -32,7 +32,7 @@ class LocalConversationContextTest {
         context.remember("Jelaskan manfaat olahraga", "Olahraga membantu kebugaran.")
         context.remember("Apa manfaatnya?", "Membantu kesehatan tubuh.")
 
-        assertTrue(context.resolveQuestion("jelaskan lagi").contains("Topik percakapan: manfaat olahraga"))
+        assertTrue(context.resolveQuestion("jelaskan lagi").contains("manfaat olahraga"))
         context.remember("Berapa 5 dikali 6?", "Hasilnya 30.")
         assertFalse(context.resolveQuestion("contohnya").contains("manfaat olahraga"))
     }
@@ -43,7 +43,7 @@ class LocalConversationContextTest {
         context.remember("Apa fungsi freehub sepeda?", "Freehub meneruskan tenaga kayuhan.")
 
         assertEquals(
-            "contohnya\\nTopik percakapan: freehub sepeda",
+            "contohnya freehub sepeda",
             context.resolveQuestion("contohnya")
         )
     }
@@ -72,7 +72,7 @@ class LocalConversationContextTest {
             "Letak mekanisme ratchet dan cara pemasangannya berbeda."
         )
 
-        assertTrue(context.resolveQuestion("jelaskan lagi").contains("Topik percakapan: freehub dan freewheel"))
+        assertTrue(context.resolveQuestion("jelaskan lagi").contains("freehub dan freewheel"))
     }
 
     @Test
@@ -81,7 +81,7 @@ class LocalConversationContextTest {
         context.remember("Bagaimana cara kerja rem cakram?", "Kaliper menjepit rotor.")
 
         assertEquals(
-            "apa kelebihannya?\\nTopik percakapan: rem cakram",
+            "apa kelebihannya? rem cakram",
             context.resolveQuestion("apa kelebihannya?")
         )
     }

@@ -2011,33 +2011,33 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val modelList = if (localModels.isEmpty()) {
             "Belum ada file GGUF yang diimpor."
         } else {
-            localModels.take(8).joinToString("\\n") { model ->
+            localModels.take(8).joinToString("\n") { model ->
                 "• ${model.name} — ${formatModelSize(model.sizeBytes)}" +
                     if (model.name == activeName && localLlmEngine.isLoaded) " (aktif)" else ""
-            } + if (localModels.size > 8) "\\n…dan ${localModels.size - 8} file lainnya." else ""
+            } + if (localModels.size > 8) "\n…dan ${localModels.size - 8} file lainnya." else ""
         }
         val nativeStatus = if (localLlmEngine.isAvailable) "Tersedia di APK" else "Belum tersedia di APK"
         val runtimeStatus = if (localLlmEngine.isLoaded) "Model aktif di RAM: ${activeName ?: "nama tidak diketahui"}" else "Tidak ada model neural eksternal yang sedang dimuat ke RAM"
         val details = buildString {
-            append("IDENTITAS\\n")
-            append("Tata AI ${packageManager.getPackageInfo(packageName, 0).versionName ?: ""}\\n")
-            append("Paket Android: $packageName\\n\\n")
-            append("MESIN PERCAKAPAN\\n")
-            append("Tata memakai alur penalaran lokal, pencocokan pengetahuan, dan penyusun respons. TataGenerativeEngine adalah penyusun respons berbasis intent; bukan model bahasa neural pralatih.\\n\\n")
-            append("MODEL NEURAL LOKAL (GGUF)\\n")
-            append("Library inferensi: $nativeStatus\\n")
-            append("$runtimeStatus\\n")
-            append("File tersimpan: ${localModels.size}\\n$modelList\\n\\n")
-            append("EKSPERIMEN MODEL TATA\\n")
-            append("Tokenizer Character-BPE: prototipe tersedia di kode, belum dipakai oleh mesin percakapan produksi.\\n")
-            append("Transformer: skrip pelatihan dan evaluasi tersedia di repositori. Dashboard Android ini belum membaca checkpoint hasil pelatihan Python sebagai model aktif.\\n\\n")
-            append("LEARNING LAB\\n")
-            append("Catatan tersimpan: ${learningRecords.size}\\n")
-            append("Disetujui, belum aktif: $approvedCount\\n")
-            append("Sudah menjadi pengetahuan aktif: $appliedCount\\n")
-            append("Memiliki izin kontribusi pelatihan: $trainingConsentCount\\n\\n")
-            append("STATUS\\n")
-            append("Data Learning Lab dan pengetahuan membantu jawaban Tata, tetapi tidak otomatis mengubah bobot model neural. Izin pelatihan tetap terpisah.\\n")
+            append("IDENTITAS\n")
+            append("Tata AI ${packageManager.getPackageInfo(packageName, 0).versionName ?: ""}\n")
+            append("Paket Android: $packageName\n\n")
+            append("MESIN PERCAKAPAN\n")
+            append("Tata memakai alur penalaran lokal, pencocokan pengetahuan, dan penyusun respons. TataGenerativeEngine adalah penyusun respons berbasis intent; bukan model bahasa neural pralatih.\n\n")
+            append("MODEL NEURAL LOKAL (GGUF)\n")
+            append("Library inferensi: $nativeStatus\n")
+            append("$runtimeStatus\n")
+            append("File tersimpan: ${localModels.size}\n$modelList\n\n")
+            append("EKSPERIMEN MODEL TATA\n")
+            append("Tokenizer Character-BPE: prototipe tersedia di kode, belum dipakai oleh mesin percakapan produksi.\n")
+            append("Transformer: skrip pelatihan dan evaluasi tersedia di repositori. Dashboard Android ini belum membaca checkpoint hasil pelatihan Python sebagai model aktif.\n\n")
+            append("LEARNING LAB\n")
+            append("Catatan tersimpan: ${learningRecords.size}\n")
+            append("Disetujui, belum aktif: $approvedCount\n")
+            append("Sudah menjadi pengetahuan aktif: $appliedCount\n")
+            append("Memiliki izin kontribusi pelatihan: $trainingConsentCount\n\n")
+            append("STATUS\n")
+            append("Data Learning Lab dan pengetahuan membantu jawaban Tata, tetapi tidak otomatis mengubah bobot model neural. Izin pelatihan tetap terpisah.\n")
             append("Ruang kosong: ${formatModelSize(localModelStore.availableBytes())}")
         }
         val contentView = TextView(this).apply {

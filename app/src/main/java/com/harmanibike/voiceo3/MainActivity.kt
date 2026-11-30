@@ -739,7 +739,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 AlertDialog.Builder(this).setTitle("Pertukaran Learning Lab")
-                    .setItems(arrayOf("Filter catatan", "Ekspor catatan ke file", "Gabungkan dari file lain")) { _, which ->
+                    .setItems(arrayOf("Filter catatan", "Ekspor catatan ke file", "Gabungkan dari file lain", "Ekspor kandidat pelatihan")) { _, which ->
                         when (which) {
                             0 -> {
                                 val filterLabels = arrayOf("Semua", "Perlu ditinjau", "Diterima", "Diterapkan", "Ditolak", "Sudah diuji")
@@ -750,6 +750,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             }
                             1 -> exportLearningLab()
                             2 -> importLearningLab()
+                            3 -> exportTrainingCandidates()
                         }
                     }.setNegativeButton("Batal", null).show()
             }
@@ -1217,7 +1218,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) {
-            if (requestCode == REQUEST_EXPORT_JSON || requestCode == REQUEST_EXPORT_LEARNING) {
+            if (requestCode == REQUEST_EXPORT_JSON || requestCode == REQUEST_EXPORT_LEARNING || requestCode == REQUEST_EXPORT_TRAINING) {
                 pendingExportPassword?.fill('\u0000')
                 pendingExportPassword = null
                 pendingExportPayload = null
@@ -1250,6 +1251,23 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 password?.fill('\u0000')
             }
             REQUEST_IMPORT_MODEL -> importLocalModel(uri)
+            REQUEST_EXPORT_TRAINING -> {
+                val password = pendingExportPassword
+                pendingExportPassword = null
+                runCatching {
+                    val secret = password ?: error("Kata sandi ekspor tidak tersedia.")
+                    val json = pendingExportPayload ?: error("Data kandidat pelatihan tidak tersedia.")
+                    pendingExportPayload = null
+                    val encrypted = KnowledgeBackupCrypto.encrypt(json, secret)
+                    contentResolver.openOutputStream(uri)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) }
+                        ?: error("Tidak dapat menyimpan file.")
+                }.onSuccess {
+                    Toast.makeText(this, "Kandidat pelatihan terenkripsi berhasil disimpan. Belum ada data yang dikirim atau model dilatih.", Toast.LENGTH_LONG).show()
+                }.onFailure {
+                    Toast.makeText(this, "Gagal mengekspor kandidat: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+                password?.fill('\\u0000')
+            }
             REQUEST_EXPORT_LEARNING -> {
                 val password = pendingExportPassword
                 pendingExportPassword = null
@@ -1287,6 +1305,52 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 startActivityForResult(intent, REQUEST_EXPORT_LEARNING)
             }
         }
+    }
+
+    private fun exportTrainingCandidates() {
+        val records = knowledgeStore.getLearningRecords()
+        val preview = LearningTrainingCandidateExport.encode(records)
+        if (preview.eligibleCount == 0) {
+            Toast.makeText(this, "Belum ada catatan yang memenuhi syarat dan memiliki izin pelatihan.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val eligible = records.filter {
+            it.trainingConsent && LearningTrainingConsentPolicy.canGrant(it.status) &&
+                it.trainingConsentAt > 0L && it.question.isNotBlank() && it.correction.isNotBlank()
+        }
+        val fields = eligible.flatMapIndexed { index, record ->
+            listOf(
+                SensitiveDataScanner.Field("Pertanyaan kandidat ${index + 1}", record.question),
+                SensitiveDataScanner.Field("Koreksi kandidat ${index + 1}", record.correction),
+                SensitiveDataScanner.Field("Sumber kandidat ${index + 1}", record.source)
+            )
+        }
+        val findings = SensitiveDataScanner.scan(fields)
+        if (findings.isNotEmpty()) {
+            val counts = findings.groupingBy { it.kind }.eachCount()
+                .entries.joinToString("\\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
+            AlertDialog.Builder(this)
+                .setTitle("Kandidat belum aman diekspor")
+                .setMessage("Ada kemungkinan data pribadi atau rahasia pada catatan yang dipilih. Ekspor dibatalkan agar isi tidak terkirim tanpa pemeriksaan. Periksa dan edit catatan di Learning Lab terlebih dahulu.\\n\\n$counts")
+                .setPositiveButton("Mengerti", null).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Ekspor kandidat pelatihan?")
+            .setMessage("${preview.eligibleCount} catatan memiliki izin pelatihan. ${preview.excludedCount} catatan dikecualikan. File ini hanya paket kandidat terenkripsi; setiap contoh masih perlu pemeriksaan sumber, privasi, kualitas, dan lisensi. Belum ada data yang dikirim ke server dan model belum dilatih.")
+            .setPositiveButton("Lanjutkan") { _, _ ->
+                pendingExportPayload = preview.json
+                showKnowledgeBackupPasswordDialog("Enkripsi kandidat pelatihan", confirmPassword = true) { password ->
+                    pendingExportPassword?.fill('\\u0000')
+                    pendingExportPassword = password
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+                    }
+                    startActivityForResult(intent, REQUEST_EXPORT_TRAINING)
+                }
+            }.setNegativeButton("Batal", null).show()
     }
 
     private fun importLearningLab() {
@@ -2656,6 +2720,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private const val REQUEST_IMPORT_MODEL = 304
         private const val REQUEST_EXPORT_LEARNING = 305
         private const val REQUEST_IMPORT_LEARNING = 306
+        private const val REQUEST_EXPORT_TRAINING = 307
         private const val KEY_CHAT_STORAGE_CONSENT = "chat_history_consent"
         private const val PREFS_VOICE = "tata_voice_preferences"
 private const val KEY_VOICE_NAME = "voice_name"

@@ -77,6 +77,7 @@ class TrainingDataTests(unittest.TestCase):
             "task": "conversation",
             "privacy_review": "passed",
             "quality_review": quality,
+            "training_consent": "granted",
             "split": split,
             "messages": [
                 {"role": "user", "content": "Halo Tata " + example_id},
@@ -104,6 +105,22 @@ class TrainingDataTests(unittest.TestCase):
         newline_tokens = self.tokenizer.encode("\n")
         self.assertEqual(1, len(newline_tokens))
         self.assertIn(token_to_id[newline_tokens[0]], sequences[0])
+
+    def test_training_requires_explicit_per_example_consent(self):
+        granted = self.record("consent-granted", "train", source_id="source-train")
+        pending = self.record("consent-pending", "train", source_id="source-train")
+        pending["training_consent"] = "pending"
+        denied = self.record("consent-denied", "train", source_id="source-train")
+        denied["training_consent"] = "denied"
+        missing = self.record("consent-missing", "train", source_id="source-train")
+        del missing["training_consent"]
+        self.write_records([granted, pending, denied, missing])
+
+        sequences, metadata = self.load("train")
+
+        self.assertEqual(1, len(sequences))
+        self.assertEqual(1, metadata["records"])
+        self.assertEqual(3, metadata["consent_blocked_records"])
 
     def test_test_split_is_never_loadable(self):
         with self.assertRaises(ValueError):

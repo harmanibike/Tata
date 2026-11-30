@@ -39,5 +39,6 @@ class GeometryMeasurementEngineTest {
         assertNull(engine.solve("Volume segitiga alas 4 tinggi 5"))
         assertNull(engine.solve("Luas kubus sisi 3 cm"))
         assertNull(engine.solve("Luas persegi sisi 0 cm"))
+        assertNull(engine.solve("Luas persegi panjang panjang 2 m lebar 30 cm"))
     }
 }

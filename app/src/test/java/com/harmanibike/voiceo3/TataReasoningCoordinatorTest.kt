@@ -26,6 +26,19 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesFractionAndSquareRootQuestionsThroughBasicMathEngine() {
+        val fraction = coordinator.solveDeterministic("Berapa setengah dari 80?")
+        assertNotNull(fraction)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, fraction!!.kind)
+        assertTrue(fraction.answer.contains("Jawaban: 40"))
+
+        val root = coordinator.solveDeterministic("Akar kuadrat dari 81")
+        assertNotNull(root)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, root!!.kind)
+        assertTrue(root.answer.contains("√81 = 9"))
+    }
+
+    @Test
     fun routesSupportedStoryProblemThroughCoordinator() {
         val result = coordinator.solveDeterministic(
             "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"

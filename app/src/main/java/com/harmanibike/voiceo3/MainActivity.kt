@@ -411,6 +411,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
+        addItem("Pertanyaan Latih Tata", R.drawable.ic_lab) { showLearningPractice() }
         addItem("Dashboard Model AI", R.drawable.ic_dashboard) { showModelDashboard() }
         addItem("Model AI lokal", R.drawable.ic_model) { showLocalModelsManager() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
@@ -829,6 +830,103 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setNegativeButton("Jangan simpan", null)
             .create()
         dialog.setOnDismissListener { temporaryResearchText = null }
+        dialog.show()
+    }
+
+    /**
+     * Ruang latihan terpisah dari percakapan utama. Pertanyaan dan jawaban
+     * tidak masuk riwayat chat; hanya disimpan ke Learning Lab setelah konfirmasi.
+     */
+    private fun showLearningPractice() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val question = TextInputEditText(this).apply {
+            hint = "Tulis pertanyaan untuk Tata"
+            textSize = 15f
+            minLines = 2
+            maxLines = 4
+            gravity = Gravity.TOP
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+        val answer = MaterialTextView(this).apply {
+            text = "Jawaban latihan akan muncul di sini. Latihan ini tidak masuk riwayat percakapan."
+            textSize = 14f
+            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.DKGRAY))
+            setPadding(dp(4), dp(12), dp(4), dp(12))
+            setTextIsSelectable(true)
+        }
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(outlinedInput(question))
+        content.addView(answer)
+        content.addView(actions)
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("Pertanyaan Latih Tata")
+            .setMessage("Ajukan pertanyaan, periksa jawaban Tata, lalu simpan untuk ditinjau atau berikan koreksi. Tidak ada data yang otomatis diaktifkan sebagai pengetahuan.")
+            .setView(content)
+            .setPositiveButton("Tanya Tata", null)
+            .setNegativeButton("Tutup", null)
+            .create()
+
+        fun addAction(label: String, action: () -> Unit) {
+            actions.addView(MaterialButton(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
+        }
+
+        dialog.setOnShowListener {
+            val askButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            askButton.setOnClickListener {
+                val prompt = question.text?.toString()?.trim().orEmpty()
+                if (prompt.isBlank()) {
+                    question.error = "Pertanyaan belum diisi."
+                    return@setOnClickListener
+                }
+                askButton.isEnabled = false
+                answer.text = "Tata sedang mencoba menjawab secara lokal…"
+                actions.removeAllViews()
+                activityScope.launch {
+                    val result = runCatching {
+                        router.answerForPractice(
+                            prompt,
+                            conversationContext.resolveQuestion(prompt),
+                            conversationContext.buildPrompt(prompt)
+                        )
+                    }.getOrElse { "Maaf, latihan belum dapat diproses: ${it.localizedMessage ?: "terjadi kesalahan"}" }
+                    answer.text = result
+                    askButton.isEnabled = true
+                    addAction("Simpan jawaban untuk ditinjau") {
+                        MaterialAlertDialogBuilder(this@MainActivity)
+                            .setTitle("Simpan ke Learning Lab?")
+                            .setMessage("Pertanyaan dan jawaban ini akan disimpan lokal dengan status Perlu ditinjau. Belum menjadi pengetahuan aktif dan tidak melatih model.")
+                            .setPositiveButton("Ya, simpan") { _, _ ->
+                                knowledgeStore.addLearningRecord(prompt, result, "Latihan Pertanyaan Tata")
+                                Toast.makeText(this@MainActivity, "Jawaban masuk ke Learning Lab untuk ditinjau.", Toast.LENGTH_LONG).show()
+                                dialog.dismiss()
+                                showLearningLab("perlu_ditinjau")
+                            }
+                            .setNegativeButton("Batal", null)
+                            .show()
+                    }
+                    addAction("Koreksi jawaban Tata") {
+                        dialog.dismiss()
+                        showLearningRecordEditor(prompt, result)
+                    }
+                    addAction("Coba pertanyaan lain") {
+                        question.setText("")
+                        answer.text = "Tulis pertanyaan berikutnya."
+                        actions.removeAllViews()
+                        askButton.isEnabled = true
+                        question.requestFocus()
+                    }
+                }
+            }
+        }
         dialog.show()
     }
 

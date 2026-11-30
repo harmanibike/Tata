@@ -35,6 +35,8 @@ Izin dapat dicabut untuk penggunaan mendatang. Jika kontribusi sudah memengaruhi
 
 ## Paket rilis
 
+Implementasi aplikasi saat ini baru memiliki parser descriptor rilis yang dibatasi ukuran dan memvalidasi nama file, ukuran artefak, hash, runtime, kanal, serta metadata algoritma tanda tangan. Parser ini bernama `parseUntrusted`: **hasil parse tidak membuktikan keaslian dan tidak boleh mengaktifkan atau memasang model**. Verifikasi ECDSA dengan public key rilis yang dipatok, pengunduhan, dan aktivasi atomik belum diimplementasikan. Ini sengaja dipisahkan agar tidak ada unduhan model yang dipercaya sebelum trust root dan runtime siap.
+
 Format paket awal yang disarankan:
 
 - `model.onnx`: bobot model yang diekspor untuk runtime Android yang telah divalidasi.

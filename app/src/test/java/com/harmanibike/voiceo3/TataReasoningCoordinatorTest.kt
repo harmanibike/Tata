@@ -52,6 +52,14 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesFractionArithmeticThroughCoordinator() {
+        val result = coordinator.solveDeterministic("1/2 + 1/3")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, result!!.kind)
+        assertTrue(result.answer.contains("⅚ (5/6)"))
+    }
+
+    @Test
     fun routesSupportedStoryProblemThroughCoordinator() {
         val result = coordinator.solveDeterministic(
             "Ani punya 3 apel lalu membeli 2 apel. Berapa jumlah apel sekarang?"

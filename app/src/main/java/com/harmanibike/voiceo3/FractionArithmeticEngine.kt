@@ -16,6 +16,7 @@ internal class FractionArithmeticEngine {
 
     fun solve(rawText: String): String? {
         val text = rawText.lowercase().trim().removeSuffix("?").trim()
+            .removePrefix("hitung ").removePrefix("berapa hasil ")
             .replace(" ditambah ", " + ")
             .replace(" tambah ", " + ")
             .replace(" dikurangi ", " - ")
@@ -73,7 +74,6 @@ internal class FractionArithmeticEngine {
             append("Ini adalah $symbol pecahan.\\n")
             append("$step\\n")
             if (operator == "+" || operator == "-") {
-                val common = first.denominator * second.denominator
                 append("Perhitungan: ($a × $d) $operator ($c × $b) / ($b × $d).\\n")
                 append("= ${result.numerator}/${result.denominator}.\\n")
             } else if (operator == "*") {

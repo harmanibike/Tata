@@ -1815,7 +1815,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
+        // Beri prioritas pada pelajaran lokal yang sudah diaktifkan, termasuk
+        // koreksi identitas Tata. Jangan biarkan jawaban identitas bawaan
+        // memotong pencarian untuk pertanyaan tentang "Tata AI".
         if (TataIdentity.isIdentityQuestion(normalized)) {
+            val learnedIdentity = runCatching {
+                KnowledgeAnswerComposer.compose(safeSpoken, knowledgeStore.searchRelevant(safeSpoken, 3))
+            }.getOrNull()
+            if (!learnedIdentity.isNullOrBlank()) {
+                appendLog("Anda", safeSpoken)
+                appendLog("Tata AI", TataSafetyFilter.protectOutput(learnedIdentity))
+                speakAssistant(learnedIdentity)
+                return
+            }
             appendLog("Anda", safeSpoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
             val identity = TataSafetyFilter.protectOutput(TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded))

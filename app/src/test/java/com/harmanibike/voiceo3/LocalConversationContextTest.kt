@@ -143,6 +143,36 @@ class LocalConversationContextTest {
     }
 
     @Test
+    fun understandsSubjectFirstWhyQuestions() {
+        val context = LocalConversationContext()
+        assertEquals(
+            "Apa penyebab motor nggak hidup?",
+            context.resolveQuestion("Motor nggak hidup kenapa?")
+        )
+        assertEquals(
+            "Bagaimana aki cepat habis?",
+            context.resolveQuestion("Aki cepat habis gimana?")
+        )
+    }
+
+    @Test
+    fun keepsEllipticalRepairFollowUpsConnectedToCurrentTopic() {
+        val context = LocalConversationContext()
+        context.remember(
+            "Bagaimana cara memperbaiki motor mogok?",
+            "Periksa bahan bakar, pengapian, dan kompresi."
+        )
+        assertTrue(context.resolveQuestion("Kalau sudah diganti masih sama?").contains("motor mogok"))
+        assertTrue(context.resolveQuestion("Setelah diperbaiki tetap begitu?").contains("motor mogok"))
+    }
+
+    @Test
+    fun doesNotInventContextForEllipticalQuestionWithoutHistory() {
+        val context = LocalConversationContext()
+        assertEquals("Kalau sudah diganti masih sama?", context.resolveQuestion("Kalau sudah diganti masih sama?"))
+    }
+
+    @Test
     fun clearRemovesConversationHistoryAndTopic() {
         val context = LocalConversationContext()
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")

@@ -12,7 +12,7 @@ class LocalConversationContextTest {
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")
 
         assertEquals(
-            "contohnya\nTopik percakapan: fotosintesis",
+            "contohnya fotosintesis",
             context.resolveQuestion("contohnya")
         )
     }
@@ -46,6 +46,22 @@ class LocalConversationContextTest {
             "contohnya\\nTopik percakapan: freehub sepeda",
             context.resolveQuestion("contohnya")
         )
+    }
+
+    @Test
+    fun followUpContextRetrievesApprovedLearningLabKnowledge() {
+        val context = LocalConversationContext()
+        val approvedLesson = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan dan memungkinkan roda meluncur."
+        )
+        context.remember("Apa fungsi freehub sepeda?", approvedLesson.answer)
+
+        val contextualQuery = context.resolveQuestion("contohnya")
+        val match = KnowledgeMatcher.rank(contextualQuery, listOf(approvedLesson)).firstOrNull()
+
+        assertEquals(approvedLesson.answer, match?.entry?.answer)
     }
 
     @Test

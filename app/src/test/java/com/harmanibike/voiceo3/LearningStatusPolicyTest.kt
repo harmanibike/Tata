@@ -54,3 +54,15 @@ class LearningTrainingConsentPolicyTest {
         assertFalse(LearningTrainingConsentPolicy.canGrant("unknown"))
     }
 }
+
+
+class LearningConsentMigrationPolicyTest {
+    @Test
+    fun legacyDatabasesThatCreateLearningTableDoNotAddColumnsTwice() {
+        assertFalse(shouldAddLearningConsentColumns(1))
+        assertFalse(shouldAddLearningConsentColumns(2))
+        assertTrue(shouldAddLearningConsentColumns(3))
+        assertTrue(shouldAddLearningConsentColumns(7))
+        assertFalse(shouldAddLearningConsentColumns(8))
+    }
+}

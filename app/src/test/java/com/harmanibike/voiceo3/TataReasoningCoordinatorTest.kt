@@ -22,7 +22,12 @@ class TataReasoningCoordinatorTest {
         val result = coordinator.solveDeterministic("125 + 25=")
         assertNotNull(result)
         assertEquals(TataReasoningCoordinator.Kind.CALCULATION, result!!.kind)
-        assertEquals("Hasil perhitungannya adalah 150.", result.answer)
+        assertTrue(result.answer.contains("1. DIKETAHUI"))
+        assertTrue(result.answer.contains("2. DITANYA"))
+        assertTrue(result.answer.contains("3. LANGKAH-LANGKAH"))
+        assertTrue(result.answer.contains("4. PENJELASAN"))
+        assertTrue(result.answer.contains("5. JAWABAN AKHIR"))
+        assertTrue(result.answer.contains("150."))
     }
 
     @Test
@@ -30,12 +35,14 @@ class TataReasoningCoordinatorTest {
         val fraction = coordinator.solveDeterministic("Berapa setengah dari 80?")
         assertNotNull(fraction)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, fraction!!.kind)
-        assertTrue(fraction.answer.contains("Jawaban: 40"))
+        assertTrue(fraction.answer.contains("5. JAWABAN AKHIR"))
+        assertTrue(fraction.answer.contains("40"))
 
         val root = coordinator.solveDeterministic("Akar kuadrat dari 81")
         assertNotNull(root)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, root!!.kind)
         assertTrue(root.answer.contains("√81 = 9"))
+        assertTrue(root.answer.contains("5. JAWABAN AKHIR"))
     }
 
     @Test
@@ -80,6 +87,11 @@ class TataReasoningCoordinatorTest {
         assertNotNull(result)
         assertEquals(TataReasoningCoordinator.Kind.STORY_PROBLEM, result!!.kind)
         assertTrue(result.answer.contains("3 + 2 = 5"))
+        assertTrue(result.answer.contains("1. DIKETAHUI"))
+        assertTrue(result.answer.contains("2. DITANYA"))
+        assertTrue(result.answer.contains("3. LANGKAH-LANGKAH"))
+        assertTrue(result.answer.contains("4. PENJELASAN"))
+        assertTrue(result.answer.contains("5. JAWABAN AKHIR"))
         assertTrue(result.answer.contains("Pemeriksaan ulang"))
     }
 

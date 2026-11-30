@@ -1,7 +1,5 @@
 package com.harmanibike.voiceo3
 
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /** Penalaran FPB dan KPK lokal dengan langkah algoritma Euclid. */

@@ -412,6 +412,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
+        addItem("Sketsa & diagram", R.drawable.ic_book) { VisualLearningDialog(this, knowledgeStore).show() }
         addItem("Dashboard Model AI", R.drawable.ic_dashboard) { showModelDashboard() }
         addItem("Model AI lokal", R.drawable.ic_model) { showLocalModelsManager() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
@@ -2182,6 +2183,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
+        val asksForDiagram = listOf("gambar", "sketsa", "diagram", "ilustrasi").any { normalized.contains(it) }
+        val mentionsShape = listOf("segitiga", "persegi", "persegi panjang", "lingkaran", "kubus", "balok", "bangun datar", "bangun ruang").any { normalized.contains(it) }
+        if (asksForDiagram && mentionsShape) {
+            appendLog("Anda", safeSpoken)
+            appendLog("Tata AI", "Tentu. Saya siapkan sketsa dengan label bagian-bagiannya, rumus, dan keterangan. Pilih bentuk yang ingin ditampilkan.")
+            VisualLearningDialog(this, knowledgeStore).show()
+            return
+        }
         // Beri prioritas pada pelajaran lokal yang sudah diaktifkan, termasuk
         // koreksi identitas Tata. Jangan biarkan jawaban identitas bawaan
         // memotong pencarian untuk pertanyaan tentang "Tata AI".

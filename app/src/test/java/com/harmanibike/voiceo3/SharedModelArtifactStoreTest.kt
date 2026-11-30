@@ -51,13 +51,15 @@ class SharedModelArtifactStoreTest {
             put("algorithm", "SHA256withECDSA")
             put("value", Base64.getEncoder().encodeToString(signer.sign()))
         })
-        val descriptor = SharedModelReleaseDescriptor.parseUntrusted(manifest.toString())
-        return descriptor.let { Triple(manifest.toString(), Base64.getEncoder().encodeToString(pair.public.encoded), model to tokenizer) }
+        return Triple(
+            manifest.toString(),
+            Base64.getEncoder().encodeToString(pair.public.encoded),
+            model to tokenizer
+        )
     }
 
     @Test fun installsBothVerifiedFilesAndActivatesVersion() {
-        val (_, key, files) = fixture()
-        val (json, _, _) = fixture()
+        val (json, key, files) = fixture()
         val descriptor = SharedModelReleaseDescriptor.parseUntrusted(json)
         val root = Files.createTempDirectory("tata-model-test").toFile()
         val store = SharedModelArtifactStore(root, { 2L * 1024 * 1024 * 1024 }, 0)

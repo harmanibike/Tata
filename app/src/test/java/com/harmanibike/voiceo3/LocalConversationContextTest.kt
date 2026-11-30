@@ -114,6 +114,35 @@ class LocalConversationContextTest {
     }
 
     @Test
+    fun extractsTopicsFromRepairDefinitionAndPriceQuestions() {
+        val context = LocalConversationContext()
+
+        context.remember(
+            "Bagaimana cara memperbaiki motor mogok?",
+            "Periksa bahan bakar, pengapian, dan kompresi."
+        )
+        assertEquals("contohnya motor mogok", context.resolveQuestion("contohnya"))
+
+        context.remember(
+            "Apa yang dimaksud dengan gaya gravitasi?",
+            "Gaya tarik antara benda yang memiliki massa."
+        )
+        assertEquals("apa manfaatnya? gaya gravitasi", context.resolveQuestion("apa manfaatnya?"))
+
+        context.remember("Berapa harga servis sepeda?", "Biayanya bergantung pada jenis servis.")
+        assertEquals("contohnya servis sepeda", context.resolveQuestion("contohnya"))
+    }
+
+    @Test
+    fun recognizesCauseAndImpactAsFollowUps() {
+        val context = LocalConversationContext()
+        context.remember("Apa itu ban tubeless?", "Ban tanpa ban dalam.")
+        
+        assertEquals("apa penyebabnya? ban tubeless", context.resolveQuestion("apa penyebabnya?"))
+        assertEquals("apa dampaknya? ban tubeless", context.resolveQuestion("apa dampaknya?"))
+    }
+
+    @Test
     fun clearRemovesConversationHistoryAndTopic() {
         val context = LocalConversationContext()
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")

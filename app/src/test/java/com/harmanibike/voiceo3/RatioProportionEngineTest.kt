@@ -13,6 +13,13 @@ class RatioProportionEngineTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("FPB(8000000, 12000000) = 4000000"))
         assertTrue(answer.contains("Jawaban: perbandingan paling sederhana adalah 2:3"))
+        assertTrue(answer.contains("⅔ (2/3)"))
+    }
+
+    @Test fun displaysOneToThreeAsOneThird() {
+        val answer = engine.solve("Sederhanakan perbandingan 1:3")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("⅓ (1/3)"))
     }
 
     @Test fun solvesMissingFourthTerm() {

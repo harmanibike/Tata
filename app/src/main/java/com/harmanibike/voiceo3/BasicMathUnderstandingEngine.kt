@@ -54,7 +54,7 @@ internal class BasicMathUnderstandingEngine {
     }
 
     private fun squareRoot(text: String): String? {
-        val match = Regex("^(?:berapa\\s+)?(?:akar(?:\\s+kuadrat)?(?:\\s+dari)?|akar\\s+pangkat\\s+dua(?:\\s+dari)?)\\s*([0-9]+(?:\\.[0-9]+)?)$").matchEntire(text) ?: return null
+        val match = Regex("^(?:berapa\\s+)?(?:akar(?:\\s+kuadrat)?(?:\\s+dari)?|akar\\s+pangkat\\s+dua(?:\\s+dari)?)\\s*(-?[0-9]+(?:\\.[0-9]+)?)$").matchEntire(text) ?: return null
         val number = match.groupValues[1].toDoubleOrNull() ?: return null
         if (number < 0.0) return "Akar kuadrat bilangan negatif tidak menghasilkan bilangan real."
         val result = sqrt(number)

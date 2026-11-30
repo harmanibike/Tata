@@ -132,6 +132,63 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun understandsMotorStartingProblemParaphrasesAcrossDifferentWording() {
+        val lesson = KnowledgeEntry(
+            question = "Apa penyebab motor susah dihidupkan?",
+            keywords = listOf("motor", "mesin", "starter", "pengapian"),
+            answer = "Penyebabnya dapat berkaitan dengan sistem starter, pengapian, atau pasokan bahan bakar."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa penyebab mesin sulit menyala?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun recognizesCauseAndEffectSynonymsWithoutChangingTheTopic() {
+        val lesson = KnowledgeEntry(
+            question = "Apa dampak kerusakan baterai?",
+            keywords = listOf("baterai", "kelistrikan", "tegangan"),
+            answer = "Kerusakan baterai dapat mengganggu pasokan listrik."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa akibat baterai rusak?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun recognizesDefinitionSynonyms() {
+        val lesson = KnowledgeEntry(
+            question = "Apa pengertian fotosintesis?",
+            keywords = listOf("tumbuhan", "klorofil", "cahaya matahari"),
+            answer = "Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa arti fotosintesis?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun semanticNormalizationStillRejectsDifferentTopics() {
+        val lesson = KnowledgeEntry(
+            question = "Apa penyebab motor susah dihidupkan?",
+            keywords = listOf("motor", "mesin", "starter", "pengapian"),
+            answer = "Catatan tentang sistem starter motor."
+        )
+        assertTrue(
+            KnowledgeMatcher.rank(
+                "Apa akibat baterai rusak?",
+                listOf(lesson)
+            ).isEmpty()
+        )
+    }
+
+    @Test
     fun paraphraseNormalizationDoesNotMakeAnUnrelatedTopicMatch() {
         val freehub = KnowledgeEntry(
             question = "Apa fungsi freehub sepeda?",

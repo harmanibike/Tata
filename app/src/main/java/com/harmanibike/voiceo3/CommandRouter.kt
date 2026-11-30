@@ -129,7 +129,7 @@ class CommandRouter(
                 val deterministicReasoning = reasoningCoordinator.solveDeterministic(normalizedCommand)
                 if (deterministicReasoning != null) deterministicReasoning.answer
                 else {
-                    val relevantKnowledge = knowledgeStore.searchRelevant(contextualQuery, 3)
+                    val relevantKnowledge = knowledgeStore.searchRelevant(normalizedQuery, 3)
                     val localAnswer = KnowledgeAnswerComposer.compose(normalizedQuery, relevantKnowledge)
                     val builtInAnswer = if (localAnswer == null) {
                         BuiltInKnowledge.answer(normalizedQuery)

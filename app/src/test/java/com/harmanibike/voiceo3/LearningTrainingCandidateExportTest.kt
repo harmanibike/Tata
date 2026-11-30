@@ -14,8 +14,8 @@ class LearningTrainingCandidateExportTest {
         consentAt: Long = if (consent) 1234L else 0L
     ) = LearningRecord(
         id = id,
-        question = "Pertanyaan $id",
-        correction = "Jawaban $id",
+        question = "Pertanyaan contoh",
+        correction = "Jawaban contoh",
         source = "Catatan sumber",
         status = status,
         createdAt = 1000L + id,

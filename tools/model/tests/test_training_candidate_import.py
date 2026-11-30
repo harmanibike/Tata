@@ -107,6 +107,36 @@ class TrainingCandidateImportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "status tidak memenuhi syarat"):
             validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
 
+    def test_rejects_boolean_consent_timestamp(self):
+        payload = json.loads(make_plaintext())
+        payload["candidates"][0]["training_consent_at"] = True
+        compact = json.dumps(payload["candidates"], ensure_ascii=False, separators=(",", ":"))
+        payload["payloadSha256"] = hashlib.sha256(compact.encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(ValueError, "waktu catatan/izin tidak valid"):
+            validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
+
+    def test_rejects_invalid_export_timestamp(self):
+        payload = json.loads(make_plaintext())
+        payload["exportedAt"] = True
+        with self.assertRaisesRegex(ValueError, "Waktu ekspor tidak valid"):
+            validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
+
+    def test_rejects_unexpected_candidate_fields(self):
+        payload = json.loads(make_plaintext())
+        payload["candidates"][0]["device_id"] = "must-not-be-imported"
+        compact = json.dumps(payload["candidates"], ensure_ascii=False, separators=(",", ":"))
+        payload["payloadSha256"] = hashlib.sha256(compact.encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(ValueError, "struktur bidang tidak valid"):
+            validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
+
+    def test_rejects_oversized_candidate_text(self):
+        payload = json.loads(make_plaintext())
+        payload["candidates"][0]["question"] = "x" * 10001
+        compact = json.dumps(payload["candidates"], ensure_ascii=False, separators=(",", ":"))
+        payload["payloadSha256"] = hashlib.sha256(compact.encode("utf-8")).hexdigest()
+        with self.assertRaisesRegex(ValueError, "question tidak valid atau terlalu panjang"):
+            validate_candidate_payload(json.dumps(payload, ensure_ascii=False))
+
     def test_output_file_is_private_and_never_overwritten(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "candidate-review.json"

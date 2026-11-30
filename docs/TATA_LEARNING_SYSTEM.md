@@ -168,3 +168,13 @@ Mulai dari **audit Tahap A dan validasi implementasi awal Tahap B**. Jangan meng
 - Pengguna dapat mencabut izin kapan saja. Mengedit isi catatan atau mengembalikannya ke status Perlu ditinjau akan mencabut izin sebelumnya.
 - Izin tidak ikut dalam paket ekspor/impor Learning Lab. Catatan yang diimpor selalu memerlukan peninjauan dan persetujuan ulang pada perangkat penerima.
 - Batas implementasi saat ini: izin hanya dicatat secara lokal. Belum ada proses yang mengirim atau mengekspor catatan tersebut ke korpus training; persetujuan ini tidak berarti model sudah dilatih atau data telah digunakan.
+
+### Ekspor kandidat pelatihan lokal (tahap awal)
+
+- Learning Lab menyediakan tindakan terpisah untuk mengekspor kandidat pelatihan; cadangan Learning Lab biasa tetap tidak membawa izin pelatihan.
+- Hanya catatan yang memiliki izin eksplisit, timestamp izin, isi tidak kosong, dan status Diterima/Diterapkan/Sudah diuji yang dapat masuk paket kandidat.
+- Catatan lain dihitung sebagai dikecualikan. Ekspor dihentikan jika pemindai mendeteksi kemungkinan data pribadi atau rahasia; pengguna harus mengedit catatan terlebih dahulu.
+- Paket kandidat dienkripsi dengan mekanisme cadangan Tata (PBKDF2-HMAC-SHA256 dan AES-256-GCM) dan memerlukan kata sandi baru dari pengguna.
+- Paket hanya berisi konteks, koreksi, catatan sumber, status, waktu, dan hash kandidat. ID database lokal dan identitas perangkat tidak disertakan.
+- Semua kandidat diberi privacy_review=pending, quality_review=pending, split=unassigned, dan source_metadata_complete=false. Ini bukan korpus siap latih; metadata sumber, bukti izin/lisensi, peninjauan manusia, dan pembagian data tetap wajib.
+- Ekspor tidak mengunggah data, tidak melatih model, dan tidak mengubah bobot model. Jalur impor/konversi desktop ke korpus training masih menjadi pekerjaan berikutnya.

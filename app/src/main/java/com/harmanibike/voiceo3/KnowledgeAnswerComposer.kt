@@ -16,11 +16,6 @@ object KnowledgeAnswerComposer {
             ?.takeIf { it.isNotBlank() }
     }
 
-    private fun normalize(value: String): String =
-        value.lowercase(java.util.Locale("id", "ID"))
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
 }
 
 /**

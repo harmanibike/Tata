@@ -7,13 +7,25 @@ package com.harmanibike.voiceo3
 object KnowledgeAnswerComposer {
     fun compose(query: String, entries: List<KnowledgeEntry>): String? {
         if (query.isBlank() || entries.isEmpty()) return null
-        // The matcher already sorts by relevance. Return only its best supported
-        // result so overlapping keywords cannot turn one question into a list
-        // of unrelated facts from other knowledge records.
-        return entries.firstOrNull { it.question.isNotBlank() && it.answer.isNotBlank() }
-            ?.answer
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
+        val usable = entries.filter { it.question.isNotBlank() && it.answer.isNotBlank() }
+        if (usable.isEmpty()) return null
+
+        // A normal one-topic question receives only the top-ranked supported fact.
+        // Combine records only when the user explicitly asks about multiple topics.
+        val asksMultipleTopics = Regex("\\b(dan|serta|beserta)\\b|&", RegexOption.IGNORE_CASE)
+            .containsMatchIn(query)
+        if (!asksMultipleTopics || usable.size == 1) {
+            return usable.first().answer.trim().takeIf { it.isNotBlank() }
+        }
+
+        return buildString {
+            usable.distinctBy { it.question.trim().lowercase() }.forEachIndexed { index, entry ->
+                if (index > 0) append("\\n\\n")
+                append(entry.question.trim())
+                append("\\n")
+                append(entry.answer.trim())
+            }
+        }.takeIf { it.isNotBlank() }
     }
 
 }

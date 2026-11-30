@@ -34,19 +34,25 @@ object KnowledgeMatcher {
             // as sufficient evidence. A single-token phrase must be distinctive.
             val phraseIsSpecific = queryTokens.size >= 2 ||
                 (queryTokens.size == 1 && queryTokens.first().length >= 7)
-            val containsPhrase = phraseIsSpecific && (
+            // "Tata AI" adalah nama entitas khusus. Izinkan pertanyaan
+            // seperti "apa itu Tata AI?" menemukan catatan berjudul "Tata AI",
+            // tanpa melonggarkan pencocokan satu kata umum untuk topik lain.
+            val namedEntityPhrase = queryNormalized.contains("tata ai") &&
+                questionNormalized.contains("tata ai")
+            val containsPhrase = namedEntityPhrase || (phraseIsSpecific && (
                 questionNormalized.contains(queryNormalized) ||
                     queryNormalized.contains(questionNormalized).takeIf { questionNormalized.length >= 8 } == true
-                )
+                ))
             val coverage = overlap.size.toDouble() / queryTokens.size.toDouble()
             val specificity = overlap.sumOf { token -> if (token.length >= 7) 1.5 else 1.0 }
             val score = when {
                 exactPhrase -> 100.0
+                namedEntityPhrase -> 30.0 + coverage * 10.0
                 containsPhrase -> 20.0 + coverage * 10.0
                 overlap.isEmpty() -> 0.0
                 else -> coverage * 10.0 + specificity
             }
-            val enoughEvidence = exactPhrase ||
+            val enoughEvidence = exactPhrase || namedEntityPhrase ||
                 (queryTokens.isNotEmpty() && containsPhrase) ||
                 (overlap.size >= 2 && coverage >= 0.5) ||
                 // A short paraphrase may share only one distinctive technical term

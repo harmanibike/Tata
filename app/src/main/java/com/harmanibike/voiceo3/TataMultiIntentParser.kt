@@ -11,7 +11,7 @@ object TataMultiIntentParser {
         val raw = rawText.trim()
         if (raw.isBlank()) return emptyList()
 
-        val chunks = raw.split(Regex("[,;]|\\\\s+dan\\\\s+|\\\\s+serta\\\\s+", RegexOption.IGNORE_CASE))
+        val chunks = raw.split(Regex("""[,;]|\s+dan\s+|\s+serta\s+""", RegexOption.IGNORE_CASE))
             .map { it.trim().trimEnd('.', '?', '!', ':') }
             .filter { it.isNotBlank() }
         if (chunks.size < 2) return emptyList()
@@ -63,7 +63,7 @@ object TataMultiIntentParser {
     private fun normalize(value: String): String =
         value.lowercase(Locale("id", "ID"))
             .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\\\s+"), " ")
+            .replace(Regex("""\s+"""), " ")
             .trim()
 
     private val questionPrefixes = listOf(

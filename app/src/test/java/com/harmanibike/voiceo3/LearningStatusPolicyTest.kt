@@ -42,3 +42,15 @@ class LearningStatusPolicyTest {
         assertFalse(LearningStatusPolicy.canTransition("perlu_ditinjau", "unknown"))
     }
 }
+
+class LearningTrainingConsentPolicyTest {
+    @Test
+    fun trainingConsentRequiresAnAcceptedRecord() {
+        assertFalse(LearningTrainingConsentPolicy.canGrant("perlu_ditinjau"))
+        assertFalse(LearningTrainingConsentPolicy.canGrant("ditolak"))
+        assertTrue(LearningTrainingConsentPolicy.canGrant("diterima"))
+        assertTrue(LearningTrainingConsentPolicy.canGrant("diterapkan"))
+        assertTrue(LearningTrainingConsentPolicy.canGrant("sudah_diuji"))
+        assertFalse(LearningTrainingConsentPolicy.canGrant("unknown"))
+    }
+}

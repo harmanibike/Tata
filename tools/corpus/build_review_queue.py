@@ -42,20 +42,22 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
                 "reasons": reasons,
                 "related_examples": [],
             }
+    records_by_id = {record["example_id"]: record for record in records}
     duplicate_stats = near_duplicate_prompt_stats(records)
     for pair in duplicate_stats["review_candidates"]:
         for current, related in (
             (pair["example_id_a"], pair["example_id_b"]),
             (pair["example_id_b"], pair["example_id_a"]),
         ):
+            current_record = records_by_id.get(current, {})
             item = queue.setdefault(current, {
                 "example_id": current,
-                "source_id": None,
-                "license": None,
-                "split": None,
-                "privacy_review": "passed",
-                "quality_review": "passed",
-                "training_consent": record.get("training_consent", "pending"),
+                "source_id": current_record.get("source", {}).get("source_id"),
+                "license": current_record.get("source", {}).get("license"),
+                "split": current_record.get("split", "unassigned"),
+                "privacy_review": current_record.get("privacy_review", "passed"),
+                "quality_review": current_record.get("quality_review", "passed"),
+                "training_consent": current_record.get("training_consent", "pending"),
                 "reasons": [],
                 "related_examples": [],
             })

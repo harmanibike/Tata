@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - test/transformer-runtime-smoke
+      - feature/learning-lab-consent-preflight
 
 permissions:
   contents: read

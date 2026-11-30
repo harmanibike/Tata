@@ -26,7 +26,8 @@ internal class TataReasoningCoordinator(
     private val multiStepStorySolver: MultiStepStoryProblemSolver = MultiStepStoryProblemSolver(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine(),
-    private val mathAnswerFormatter: MathAnswerFormatter = MathAnswerFormatter()
+    private val mathAnswerFormatter: MathAnswerFormatter = MathAnswerFormatter(),
+    private val questionUnderstanding: QuestionUnderstandingEngine = QuestionUnderstandingEngine()
 ) {
     enum class Kind {
         LOGIC,
@@ -42,6 +43,10 @@ internal class TataReasoningCoordinator(
     )
 
     fun solveDeterministic(rawText: String): Result? {
+        val understanding = questionUnderstanding.analyze(rawText)
+        if (understanding.intent == QuestionUnderstandingEngine.Intent.UNCLEAR) {
+            understanding.clarification?.let { return checkedResult(Kind.LOGIC, it) }
+        }
         logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.LOGIC, it)
         }
@@ -87,8 +92,11 @@ internal class TataReasoningCoordinator(
         return null
     }
 
+    private fun checkedResult(kind: Kind, answer: String): Result? =
+        if (questionUnderstanding.isAnswerSane(answer)) Result(kind, answer) else null
+
     fun compose(rawText: String): Result? =
         composer.respond(rawText)
             ?.takeIf { it.isNotBlank() }
-            ?.let { Result(Kind.COMPOSITION, it) }
+            ?.let { checkedResult(Kind.COMPOSITION, it) }
 }

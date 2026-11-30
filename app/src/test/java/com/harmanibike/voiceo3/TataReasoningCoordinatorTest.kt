@@ -10,6 +10,22 @@ class TataReasoningCoordinatorTest {
     private val coordinator = TataReasoningCoordinator()
 
     @Test
+    fun asksForClarificationInsteadOfGuessingAtUnclearShortInput() {
+        val result = coordinator.solveDeterministic("itu")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.LOGIC, result!!.kind)
+        assertTrue(result.answer.contains("belum memahami"))
+    }
+
+    @Test
+    fun intentUnderstandingDoesNotBlockPlainArithmetic() {
+        val result = coordinator.solveDeterministic("4x5")
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.CALCULATION, result!!.kind)
+        assertTrue(result.answer.contains("20"))
+    }
+
+    @Test
     fun routesHypotheticalLogicBeforeOtherEngines() {
         val result = coordinator.solveDeterministic("Jika saya mati, saya berbicara")
         assertNotNull(result)

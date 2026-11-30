@@ -152,6 +152,16 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun rejectsProcedureQueryWhenOnlySharedTopicWordsMatchAFunctionNote() {
+        val functionNote = KnowledgeEntry(
+            question = "Apa fungsi rantai sepeda?",
+            keywords = listOf("rantai", "sepeda", "transmisi", "tenaga"),
+            answer = "Rantai meneruskan tenaga kayuhan ke roda belakang."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara merawat rantai sepeda?", listOf(functionNote)).isEmpty())
+    }
+
+    @Test
     fun prefersTheNoteWithTheSameQuestionIntentForOneTopic() {
         val procedure = KnowledgeEntry(
             question = "Bagaimana cara merawat freehub?",

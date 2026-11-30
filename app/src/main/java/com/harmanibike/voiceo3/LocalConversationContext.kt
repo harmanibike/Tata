@@ -20,7 +20,7 @@ class LocalConversationContext(
         val topic = activeTopic.ifBlank {
             extractTopic(turns.lastOrNull()?.first.orEmpty())
         }
-        return if (topic.isBlank()) question else "$question\nTopik percakapan: $topic"
+        return if (topic.isBlank()) question else "$question $topic"
     }
 
     private fun extractTopic(question: String): String {

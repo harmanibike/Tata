@@ -1341,7 +1341,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setPositiveButton("Lanjutkan") { _, _ ->
                 pendingExportPayload = preview.json
                 showKnowledgeBackupPasswordDialog("Enkripsi kandidat pelatihan", confirmPassword = true) { password ->
-                    pendingExportPassword?.fill('\\u0000')
+                    pendingExportPassword?.fill('\u0000')
                     pendingExportPassword = password
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)

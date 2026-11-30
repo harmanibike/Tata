@@ -21,6 +21,17 @@ class TataIntentClassifierTest {
     }
 
     @Test
+    fun recognizesEllipticalRepairFollowUps() {
+        listOf(
+            "Kalau sudah diganti masih sama?",
+            "Setelah diperbaiki tetap begitu?",
+            "Masih sama?"
+        ).forEach { phrase ->
+            assertEquals(phrase, TataIntent.FOLLOW_UP, classifier.classify(phrase))
+        }
+    }
+
+    @Test
     fun doesNotMisclassifyStandaloneQuestionsAsFollowUps() {
         assertEquals(
             TataIntent.UNKNOWN,

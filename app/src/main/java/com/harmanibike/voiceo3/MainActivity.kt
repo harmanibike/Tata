@@ -1550,12 +1550,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showKnowledgeBackupOptions() {
+        // AlertDialog tidak dapat menampilkan setMessage() dan setItems() bersamaan.
+        // Gunakan tiga tombol dialog agar kedua tindakan selalu terlihat.
         MaterialAlertDialogBuilder(this)
             .setTitle("Cadangan Data Tata")
-            .setMessage("Pindahkan pengetahuan umum dan Learning Lab antara Debug dan Release menggunakan satu file.")
-            .setItems(arrayOf("Backup Data", "Restore Data")) { _, which ->
-                if (which == 0) exportTataDataBackup() else importKnowledgeJson()
-            }
+            .setMessage(
+                "Pindahkan pengetahuan umum dan Learning Lab antara Debug dan Release menggunakan satu file.\n\n" +
+                "Backup Data: buat file cadangan terenkripsi.\n" +
+                "Restore Data: pulihkan data dari file cadangan."
+            )
+            .setPositiveButton("Backup Data") { _, _ -> exportTataDataBackup() }
+            .setNeutralButton("Restore Data") { _, _ -> importKnowledgeJson() }
             .setNegativeButton("Batal", null)
             .show()
     }

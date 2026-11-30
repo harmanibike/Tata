@@ -62,9 +62,35 @@ object KnowledgeMatcher {
         }.sortedByDescending { it.score }.take(limit)
     }
 
+    /**
+     * Small, deterministic Indonesian paraphrase map. Both the question and
+     * stored keywords pass through it, so equivalent wording shares evidence.
+     * Keep this conservative: it normalizes common wording, not factual meaning.
+     */
+    private val canonicalTerms = mapOf(
+        "fungsi" to "manfaat",
+        "fungsinya" to "manfaat",
+        "kegunaan" to "manfaat",
+        "gunanya" to "manfaat",
+        "tujuan" to "manfaat",
+        "tujuannya" to "manfaat",
+        "mekanisme" to "mekanisme",
+        "bekerja" to "mekanisme",
+        "kerjanya" to "mekanisme",
+        "operasi" to "mekanisme",
+        "perbedaan" to "beda",
+        "bedanya" to "beda",
+        "berbeda" to "beda",
+        "menggunakan" to "gunakan",
+        "memakai" to "gunakan",
+        "dipakai" to "gunakan",
+        "digunakan" to "gunakan"
+    )
+
     private fun tokens(value: String): Set<String> =
         normalize(value).split(' ')
             .filter { it.length >= 3 && it !in stopWords }
+            .map { canonicalTerms[it] ?: it }
             .toSet()
 
     private fun normalize(value: String): String =

@@ -40,9 +40,15 @@ class TataIntentClassifier {
             .trim()
 
     private val followUps = setOf(
-        "lanjut", "lanjutkan", "terus", "teruskan", "contohnya",
-        "contoh lain", "jelaskan lagi", "lebih rinci", "lebih detail", "perjelas",
-        "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana"
+        "lanjut", "lanjutkan", "terus", "teruskan", "contohnya", "apa contohnya",
+        "contoh lain", "contoh nyata", "berikan contoh", "beri contoh",
+        "jelaskan lagi", "lebih rinci", "lebih detail", "perjelas",
+        "apa maksudnya", "maksudnya apa", "apa hubungannya",
+        "apa penyebabnya", "apa dampaknya", "apa akibatnya",
+        "bagaimana penerapannya", "bagaimana prosesnya",
+        "bagaimana cara kerjanya", "bagaimana cara memeriksanya",
+        "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana",
+        "mengapa demikian", "kenapa begitu", "bagaimana dengan itu"
     )
     private val planPhrases = setOf(
         "buatkan rencana", "buat rencana", "susun rencana", "bantu saya merencanakan",

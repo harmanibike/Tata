@@ -41,7 +41,7 @@ internal class RatioProportionEngine {
             append("Perbandingan awal: ${format(a)}:${format(b)}.\n")
             append("Cari FPB dari kedua bilangan: FPB($ai, $bi) = $divisor.\n")
             append("Bagi kedua sisi dengan FPB: $left:$right.\n")
-            append("Jawaban: perbandingan paling sederhana adalah $left:$right.\\n")
+            append("Jawaban: perbandingan paling sederhana adalah $left:$right.\n")
             append("Jika ditulis sebagai pecahan kiri terhadap kanan: ${fractionText(left, right)}.")
         }
     }

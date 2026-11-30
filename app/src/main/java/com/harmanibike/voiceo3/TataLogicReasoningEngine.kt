@@ -113,6 +113,63 @@ internal class TataLogicReasoningEngine {
             return status + "Perubahan hewan menjadi batu bukan proses biologis yang dikenal di dunia nyata. Dalam fantasi, hal itu dapat diterima sebagai aturan cerita. Sebagai pengandaian, premis boleh diuji sementara, tetapi bukan bukti bahwa peristiwa itu benar-benar terjadi."
         }
 
+        // Natural-language necessary/sufficient conditions.
+        // "A hanya jika B" means A -> B; "A jika B" means B -> A.
+        val onlyIf = Regex("^(.+?) hanya jika (.+?), (.+?), maka (.+)$").matchEntire(premise)
+        if (onlyIf != null) {
+            val a = onlyIf.groupValues[1].trim()
+            val b = onlyIf.groupValues[2].trim()
+            val second = onlyIf.groupValues[3].trim()
+            val conclusion = onlyIf.groupValues[4].trim()
+            return when {
+                second == a && conclusion == b ->
+                    "Penalaran valid (syarat perlu): '$a hanya jika $b' berarti jika '$a' terjadi, '$b' harus terpenuhi. Premis menyatakan '$a', sehingga '$b' mengikuti. Ini menguji bentuk argumen, bukan kebenaran faktual premis."
+                second == "tidak $b" && conclusion == "tidak $a" ->
+                    "Penalaran valid (modus tollens): jika '$a' hanya terjadi apabila '$b', dan '$b' tidak terpenuhi, maka '$a' tidak dapat terjadi dalam aturan yang diberikan. Validitas bergantung pada konsistensi istilah dan kebenaran aturan."
+                second == b && conclusion == a ->
+                    "Kesimpulan tidak valid: '$a hanya jika $b' tidak berarti setiap '$b' pasti menghasilkan '$a'. '$b' adalah syarat perlu, bukan otomatis syarat cukup."
+                else ->
+                    "Pola syarat perlu terdeteksi: '$a hanya jika $b' berarti '$b' diperlukan untuk '$a'. Premis kedua dan kesimpulan belum cukup cocok untuk dinilai; periksa arah implikasinya."
+            }
+        }
+
+        // Parse the natural-language sufficient-condition form by comma-separated clauses.
+        // This avoids a fragile whole-line regex when the antecedent/consequent contain spaces.
+        val sufficientParts = premise.split(",").map { it.trim() }
+        if (sufficientParts.size == 3 && sufficientParts[2].startsWith("maka ")) {
+            val rule = Regex("^(.+?) jika (.+)$").matchEntire(sufficientParts[0])
+            if (rule != null) {
+                val result = rule.groupValues[1].trim()
+                val condition = rule.groupValues[2].trim()
+                val second = sufficientParts[1]
+                val conclusion = sufficientParts[2].removePrefix("maka ").trim()
+                when {
+                    second == condition && conclusion == result ->
+                        return "Penalaran valid (syarat cukup): '$result jika $condition' berarti '$condition' adalah kondisi yang cukup untuk menghasilkan '$result' menurut aturan. Jika kondisi terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                    second == result && conclusion == condition ->
+                        return "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul karena penyebab lain."
+                }
+            }
+        }
+
+        val ifCondition = Regex("^(.+?) jika (.+?), (.+?), maka (.+)$").matchEntire(premise)
+        if (ifCondition != null) {
+            val result = ifCondition.groupValues[1].trim()
+            val condition = ifCondition.groupValues[2].trim()
+            val second = ifCondition.groupValues[3].trim()
+            val conclusion = ifCondition.groupValues[4].trim()
+            return when {
+                second == condition && conclusion == result ->
+                    "Penalaran valid (syarat cukup): '$result jika $condition' berarti '$condition' adalah kondisi yang cukup untuk menghasilkan '$result' menurut aturan. Jika kondisi terpenuhi, maka '$result' mengikuti aturan. Validitas ini bergantung pada kebenaran aturan dan premis."
+                second == result && conclusion == condition ->
+                    "Kesimpulan tidak valid (membenarkan akibat): '$result' terjadi belum membuktikan '$condition' sebagai satu-satunya penyebab. Hasil yang sama mungkin muncul karena penyebab lain."
+                second == "tidak $condition" && conclusion == "tidak $result" ->
+                    "Kesimpulan tidak valid (menyangkal syarat): tidak terpenuhinya '$condition' belum membuktikan '$result' tidak terjadi melalui cara lain."
+                else ->
+                    "Pola syarat cukup terdeteksi: '$condition' merupakan kondisi yang cukup untuk '$result' menurut aturan yang diberikan. Premis kedua dan kesimpulan belum cocok dengan pola yang dapat dipastikan."
+            }
+        }
+
         // Conditional reasoning: distinguish modus ponens from common invalid reversals.
         val conditional = Regex("^jika (.+?) maka (.+?), (.+?), maka (.+)$").matchEntire(premise)
         if (conditional != null) {
@@ -192,13 +249,13 @@ internal class TataLogicReasoningEngine {
             val stronger = multiEvidence.groupValues[2]
             val weaker = multiEvidence.groupValues[3]
             val additional = multiEvidence.groupValues[4].takeIf { it.isNotBlank() }
-            val extraLine = additional?.let { "Bukti tambahan yang perlu diperiksa: $it.\\n" } ?: ""
-            return "Sintesis beberapa bukti:\\n" +
-                "Klaim yang dinilai: $claim.\\n" +
-                "Bukti yang disebut kuat (label dari pengguna): $stronger.\\n" +
-                "Bukti yang disebut lemah (label dari pengguna): $weaker.\\n" +
+            val extraLine = additional?.let { "Bukti tambahan yang perlu diperiksa: $it.\n" } ?: ""
+            return "Sintesis beberapa bukti:\n" +
+                "Klaim yang dinilai: $claim.\n" +
+                "Bukti yang disebut kuat (label dari pengguna): $stronger.\n" +
+                "Bukti yang disebut lemah (label dari pengguna): $weaker.\n" +
                 extraLine +
-                "Hubungan antar-bukti: kedua kelompok bukti perlu dinilai bersama; bukti yang disebut kuat tidak otomatis menghapus bukti yang berlawanan, dan bukti lemah tidak otomatis tidak berguna.\\n" +
+                "Hubungan antar-bukti: kedua kelompok bukti perlu dinilai bersama; bukti yang disebut kuat tidak otomatis menghapus bukti yang berlawanan, dan bukti lemah tidak otomatis tidak berguna.\n" +
                 "Kesimpulan sementara: BELUM DAPAT DIPASTIKAN hanya dari label tersebut. Periksa sumber asli, relevansi terhadap klaim, metode, waktu, independensi, dan apakah bukti dapat diuji ulang. Cari bukti pembeda sebelum memilih kesimpulan. Tata belum memverifikasi isi bukti atau label kekuatannya."
         }
 
@@ -221,11 +278,11 @@ internal class TataLogicReasoningEngine {
                 else ->
                     "BELUM CUKUP untuk menilai kualitas sumber. Identitas penerbit, keahlian, metode, tanggal, dan bukti pendukung perlu diperiksa."
             }
-            return "Penilaian awal kualitas sumber:\\n" +
-                "Klaim yang diperiksa: $claim.\\n" +
-                "Sumber yang disebutkan: $source.\\n" +
-                "Bukti yang disebutkan: $evidence.\\n" +
-                "Kategori sementara: $sourceQuality\\n" +
+            return "Penilaian awal kualitas sumber:\n" +
+                "Klaim yang diperiksa: $claim.\n" +
+                "Sumber yang disebutkan: $source.\n" +
+                "Bukti yang disebutkan: $evidence.\n" +
+                "Kategori sementara: $sourceQuality\n" +
                 "Catatan: kategori ini hanya berdasarkan deskripsi dalam pertanyaan, bukan pemeriksaan keaslian atau verifikasi isi sumber. Cocokkan dengan sumber asli dan sumber independen."
         }
 
@@ -257,11 +314,11 @@ internal class TataLogicReasoningEngine {
             val evidence = evidenceComparison.groupValues[2]
             val stronger = evidenceComparison.groupValues[3]
             val alternative = evidenceComparison.groupValues[4]
-            return "Perbandingan bukti:\\n" +
-                "Pengamatan/masalah: $observation.\\n" +
-                "Bukti yang disebutkan: $evidence.\\n" +
-                "Hipotesis yang sementara lebih didukung: $stronger.\\n" +
-                "Hipotesis pembanding: $alternative.\\n" +
+            return "Perbandingan bukti:\n" +
+                "Pengamatan/masalah: $observation.\n" +
+                "Bukti yang disebutkan: $evidence.\n" +
+                "Hipotesis yang sementara lebih didukung: $stronger.\n" +
+                "Hipotesis pembanding: $alternative.\n" +
                 "Batas penilaian: Tata baru mencatat hubungan dukungan yang dinyatakan dalam pertanyaan; Tata belum memverifikasi bukti tersebut atau memastikan hipotesis pertama benar. Periksa keandalan sumber, kemungkinan penjelasan lain, dan apakah bukti yang sama juga cocok dengan hipotesis pembanding."
         }
 

@@ -171,6 +171,8 @@ def audit_dataset(path: Path, context_length: int = 256, tokenizer_path: Path | 
     approved_sources = set()
     source_example_counts = Counter()
     approved_examples = 0
+    training_consent = Counter()
+    consented_split_examples = Counter()
     chars_by_split = defaultdict(list)
     tokens_by_split = defaultdict(list)
     user_chars_by_split = defaultdict(list)
@@ -194,7 +196,11 @@ def audit_dataset(path: Path, context_length: int = 256, tokenizer_path: Path | 
         source = record.get("source") or {}
         licenses[source.get("license", "missing")] += 1
         source_id = source.get("source_id")
-        if record.get("privacy_review") == "passed" and record.get("quality_review") == "passed":
+        training_consent[record.get("training_consent", "missing")] += 1
+        reviewed = record.get("privacy_review") == "passed" and record.get("quality_review") == "passed"
+        if reviewed and record.get("training_consent") == "granted" and split in {"train", "validation", "test"}:
+            consented_split_examples[split] += 1
+        if reviewed:
             approved_examples += 1
             approved_sources.add(source_id)
             source_example_counts[source_id] += 1
@@ -234,6 +240,8 @@ def audit_dataset(path: Path, context_length: int = 256, tokenizer_path: Path | 
             blockers.append(f"Split {split} masih kosong")
         if split_sources[split] == 0:
             blockers.append(f"Belum ada source_id disetujui pada split {split}")
+        if consented_split_examples[split] == 0:
+            blockers.append(f"Belum ada contoh {split} yang lolos review dan memiliki training_consent=granted")
     if len(approved_sources) < 20:
         warnings.append("Jumlah sumber disetujui masih sangat kecil untuk eksperimen yang representatif")
     if approved_examples < 1000:
@@ -295,6 +303,11 @@ def audit_dataset(path: Path, context_length: int = 256, tokenizer_path: Path | 
         "status": "blocked" if blockers else "ready_for_pilot_review",
         "records_total": len(records),
         "approved_examples": approved_examples,
+        "training_consent": dict(sorted(training_consent.items())),
+        "training_consent_granted_examples_by_split": {
+            key: consented_split_examples[key] for key in ("train", "validation", "test")
+        },
+        "training_eligible_examples": sum(consented_split_examples.values()),
         "approved_source_groups": len(approved_sources),
         "source_balance": {
             "largest_source_examples": max_source_examples,

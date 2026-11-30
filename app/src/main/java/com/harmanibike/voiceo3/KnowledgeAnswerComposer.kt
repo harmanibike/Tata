@@ -43,6 +43,11 @@ object KnowledgeAnswerComposer {
 object BuiltInKnowledge {
     private val entries = listOf(
         KnowledgeEntry(
+            question = "Apakah semua percakapan otomatis menjadi pengetahuan?",
+            keywords = listOf("percakapan", "obrolan", "otomatis", "menjadi", "pengetahuan", "disimpan", "menyimpan", "persetujuan", "izin", "learning lab"),
+            answer = "Tidak. Percakapan tidak otomatis dijadikan pengetahuan. Pengguna harus menyetujui penyimpanan dan aktivasi pengetahuan melalui Learning Lab. Persetujuan untuk menyimpan atau mengaktifkan pengetahuan juga tidak otomatis memberi izin untuk kontribusi pelatihan model."
+        ),
+        KnowledgeEntry(
             question = "Apa fungsi freehub sepeda?",
             keywords = listOf("freehub", "hub belakang", "roda belakang", "ratchet", "pawl", "kaset", "sprocket", "mengayuh", "meluncur"),
             answer = "Freehub adalah mekanisme pada hub roda belakang yang menghubungkan kaset/sprocket dengan roda saat kita mengayuh, tetapi memungkinkan roda tetap berputar bebas ketika kita berhenti mengayuh. Mekanisme ratchet atau pawl di dalamnya juga biasanya menghasilkan suara klik saat roda meluncur. Singkatnya, freehub meneruskan tenaga kayuhan ke roda dan memungkinkan sepeda meluncur tanpa pedal terus berputar."

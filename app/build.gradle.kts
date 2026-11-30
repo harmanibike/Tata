@@ -19,8 +19,8 @@ android {
         applicationId = "com.harmanibike.voiceo3"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.4.1"
+        versionCode = 8
+        versionName = "2.4.2"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -76,6 +76,8 @@ dependencies {
     implementation("androidx.sqlite:sqlite:2.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jsoup:jsoup:1.18.3")
+    // Material Design 3 components for the existing lightweight Android Views UI.
+    implementation("com.google.android.material:material:1.12.0")
     testImplementation("junit:junit:4.13.2")
     // Real org.json implementation for local JVM unit tests; Android runtime uses platform org.json.
     testImplementation("org.json:json:20240303")

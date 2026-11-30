@@ -134,6 +134,35 @@ class TataLogicReasoningEngineTest {
         assertTrue(answer.contains("bukti pembeda"))
     }
 
+    @Test
+    fun understandsNecessaryConditionAndItsValidInference() {
+        val answer = engine.analyze("Uji logika: seseorang lulus hanya jika memenuhi syarat, seseorang lulus, maka memenuhi syarat")!!
+        assertTrue(answer.contains("valid (syarat perlu)"))
+        assertTrue(answer.contains("harus terpenuhi"))
+    }
+
+    @Test
+    fun doesNotTreatNecessaryConditionAsSufficient() {
+        val answer = engine.analyze("Uji logika: seseorang lulus hanya jika memenuhi syarat, memenuhi syarat, maka seseorang lulus")!!
+        assertTrue(answer.contains("tidak valid"))
+        assertTrue(answer.contains("syarat perlu"))
+        assertTrue(answer.contains("bukan otomatis syarat cukup"))
+    }
+
+    @Test
+    fun understandsSufficientConditionInNaturalIndonesian() {
+        val answer = engine.analyze("Uji logika: tanaman tumbuh jika mendapat air, mendapat air, maka tanaman tumbuh")!!
+        assertTrue(answer.contains("valid (syarat cukup)"))
+        assertTrue(answer.contains("kondisi yang cukup"))
+    }
+
+    @Test
+    fun doesNotReverseSufficientCondition() {
+        val answer = engine.analyze("Uji logika: tanaman tumbuh jika mendapat air, tanaman tumbuh, maka mendapat air")!!
+        assertTrue(answer.contains("tidak valid"))
+        assertTrue(answer.contains("penyebab lain"))
+    }
+
     @Test fun validatesModusPonens() {
         val answer = engine.analyze("Uji logika: jika hujan maka jalan basah, hujan, maka jalan basah")!!
         assertTrue(answer.contains("valid (modus ponens)"))
@@ -224,6 +253,20 @@ class TataLogicReasoningEngineTest {
 
     @Test fun leavesUnrecognizedQuestionsToOtherEngines() {
         assertNull(engine.analyze("Siapa presiden Indonesia?"))
+    }
+
+    @Test
+    fun formatsEvidenceReasoningWithRealLineBreaks() {
+        val answers = listOf(
+            engine.analyze("Uji logika: klaim hujan menyebabkan jalan basah, bukti kuat catatan cuaca menunjukkan hujan, bukti lemah jalan juga dapat disiram")!!,
+            engine.analyze("Uji logika: klaim ramuan menyembuhkan penyakit, sumber pesan berantai, bukti katanya banyak orang sembuh")!!,
+            engine.analyze("Uji logika: jalan basah, bukti saluran irigasi bocor lebih mendukung disiram daripada hujan")!!
+        )
+
+        answers.forEach { answer ->
+            assertTrue("Jawaban harus memiliki baris baru nyata", answer.contains('\n'))
+            assertTrue("Jawaban tidak boleh menampilkan teks literal \\n", !answer.contains("\\n"))
+        }
     }
 
     @Test fun asksForClaimWhenClassificationHasNoTarget() {

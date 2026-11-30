@@ -20,11 +20,33 @@ class KnowledgeMatcherTest {
     )
 
     @Test
+    fun answersWhetherConversationsAutomaticallyBecomeKnowledgeOffline() {
+        val answer = BuiltInKnowledge.answer("Apakah semua percakapan otomatis menjadi pengetahuan?")
+        assertTrue(answer.orEmpty().contains("Tidak. Percakapan tidak otomatis"))
+        assertTrue(answer.orEmpty().contains("Learning Lab"))
+        assertTrue(answer.orEmpty().contains("tidak otomatis memberi izin"))
+    }
+
+    @Test
     fun exactQuestionGetsHighestRank() {
         val result = KnowledgeMatcher.rank("Apa itu fotosintesis?", entries)
         assertEquals(1, result.size)
         assertEquals("Apa itu fotosintesis?", result.first().entry.question)
         assertEquals(100.0, result.first().score, 0.0)
+    }
+
+    @Test
+    fun tataAiIdentityQuestionFindsApprovedLearningLabCorrection() {
+        val lesson = KnowledgeEntry(
+            question = "Tata AI",
+            keywords = listOf("artificial", "intelligence", "android", "offline", "online"),
+            answer = "Tata AI adalah asisten kecerdasan buatan Android yang dikembangkan oleh Agung."
+        )
+        listOf("Tata AI", "Apa itu Tata AI?", "Jelaskan tentang Tata AI")
+            .forEach { query ->
+                val result = KnowledgeMatcher.rank(query, listOf(lesson))
+                assertEquals("Query: $query", lesson.answer, result.firstOrNull()?.entry?.answer)
+            }
     }
 
     @Test
@@ -57,6 +79,29 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun shortParaphraseWithOneDistinctiveTechnicalTermFindsLesson() {
+        val lesson = KnowledgeEntry(
+            question = "Apa fungsi mekanisme ratchet pada freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Ratchet dan pawl meneruskan tenaga kayuhan."
+        )
+        val result = KnowledgeMatcher.rank("mekanisme ratchet", listOf(lesson))
+        assertEquals(1, result.size)
+        assertEquals(lesson.answer, result.first().entry.answer)
+    }
+
+    @Test
+    fun oneCommonOrBroadWordDoesNotRetrieveUnrelatedLesson() {
+        val lesson = KnowledgeEntry(
+            question = "Bagaimana cara merawat rantai sepeda?",
+            keywords = listOf("sepeda", "rantai", "pelumasan"),
+            answer = "Bersihkan dan lumasi rantai."
+        )
+        assertTrue(KnowledgeMatcher.rank("sepeda", listOf(lesson)).isEmpty())
+        assertTrue(KnowledgeMatcher.rank("bagaimana sepeda", listOf(lesson)).isEmpty())
+    }
+
+    @Test
     fun keywordExtractorSkipsCommonWordsAndHonorsLimit() {
         val keywords = LearningKeywordExtractor.extract(
             "Apa itu sepeda?",
@@ -66,6 +111,159 @@ class KnowledgeMatcherTest {
         assertEquals(3, keywords.size)
         assertTrue("adalah" !in keywords)
         assertTrue("untuk" !in keywords)
+    }
+
+    @Test
+    fun understandsCommonIndonesianParaphrasesForTheSameIntent() {
+        val freehub = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "hub belakang", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan dan memungkinkan roda meluncur."
+        )
+        val variants = listOf(
+            "Apa kegunaan freehub?",
+            "Apa manfaat freehub?",
+            "Bagaimana freehub bekerja?"
+        )
+        variants.forEach { query ->
+            val result = KnowledgeMatcher.rank(query, listOf(freehub))
+            assertEquals("Query: $query", freehub.answer, result.firstOrNull()?.entry?.answer)
+        }
+    }
+
+    @Test
+    fun understandsMotorStartingProblemParaphrasesAcrossDifferentWording() {
+        val lesson = KnowledgeEntry(
+            question = "Apa penyebab motor susah dihidupkan?",
+            keywords = listOf("motor", "mesin", "starter", "pengapian"),
+            answer = "Penyebabnya dapat berkaitan dengan sistem starter, pengapian, atau pasokan bahan bakar."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa penyebab mesin sulit menyala?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun recognizesCauseAndEffectSynonymsWithoutChangingTheTopic() {
+        val lesson = KnowledgeEntry(
+            question = "Apa dampak kerusakan baterai?",
+            keywords = listOf("baterai", "kelistrikan", "tegangan"),
+            answer = "Kerusakan baterai dapat mengganggu pasokan listrik."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa akibat baterai rusak?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun recognizesDefinitionSynonyms() {
+        val lesson = KnowledgeEntry(
+            question = "Apa pengertian fotosintesis?",
+            keywords = listOf("tumbuhan", "klorofil", "cahaya matahari"),
+            answer = "Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Apa arti fotosintesis?",
+            listOf(lesson)
+        )
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun semanticNormalizationStillRejectsDifferentTopics() {
+        val lesson = KnowledgeEntry(
+            question = "Apa penyebab motor susah dihidupkan?",
+            keywords = listOf("motor", "mesin", "starter", "pengapian"),
+            answer = "Catatan tentang sistem starter motor."
+        )
+        assertTrue(
+            KnowledgeMatcher.rank(
+                "Apa akibat baterai rusak?",
+                listOf(lesson)
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun paraphraseNormalizationDoesNotMakeAnUnrelatedTopicMatch() {
+        val freehub = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "hub belakang", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan."
+        )
+        assertTrue(KnowledgeMatcher.rank("manfaat memasak nasi", listOf(freehub)).isEmpty())
+    }
+
+    @Test
+    fun rejectsSameTopicWhenStoredAnswerIntentDoesNotMatchTheQuestion() {
+        val functionNote = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara memperbaiki freehub?", listOf(functionNote)).isEmpty())
+    }
+
+    @Test
+    fun rejectsProcedureQueryWhenOnlySharedTopicWordsMatchAFunctionNote() {
+        val functionNote = KnowledgeEntry(
+            question = "Apa fungsi rantai sepeda?",
+            keywords = listOf("rantai", "sepeda", "transmisi", "tenaga"),
+            answer = "Rantai meneruskan tenaga kayuhan ke roda belakang."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara merawat rantai sepeda?", listOf(functionNote)).isEmpty())
+    }
+
+    @Test
+    fun prefersTheNoteWithTheSameQuestionIntentForOneTopic() {
+        val procedure = KnowledgeEntry(
+            question = "Bagaimana cara merawat freehub?",
+            keywords = listOf("freehub", "pelumasan", "pembersihan"),
+            answer = "Bersihkan dan lumasi freehub sesuai petunjuk pabrik."
+        )
+        val function = KnowledgeEntry(
+            question = "Apa fungsi freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan dan memungkinkan roda meluncur."
+        )
+        val result = KnowledgeMatcher.rank("Apa kegunaan freehub?", listOf(procedure, function), 2)
+        assertEquals(function.answer, result.first().entry.answer)
+    }
+
+    @Test
+    fun recognizesMechanismIntentBeforeGenericProcedureCue() {
+        val mechanismNote = KnowledgeEntry(
+            question = "Bagaimana cara kerja freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Ratchet dan pawl mengunci saat dikayuh dan melepas saat roda meluncur."
+        )
+        val result = KnowledgeMatcher.rank("Apa mekanisme freehub?", listOf(mechanismNote))
+        assertEquals(mechanismNote.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun mechanismQuestionDoesNotMatchProcedureOnlyNote() {
+        val procedureNote = KnowledgeEntry(
+            question = "Bagaimana cara merawat freehub?",
+            keywords = listOf("freehub", "pelumasan", "pembersihan"),
+            answer = "Bersihkan dan lumasi freehub sesuai petunjuk pabrik."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara kerja freehub?", listOf(procedureNote)).isEmpty())
+    }
+
+    @Test
+    fun recognizesDefinitionParaphrasesWithoutExactQuestionWords() {
+        val note = KnowledgeEntry(
+            question = "Apa itu fotosintesis?",
+            keywords = listOf("tumbuhan", "klorofil", "cahaya matahari"),
+            answer = "Fotosintesis adalah proses tumbuhan membuat makanan dengan bantuan cahaya."
+        )
+        val result = KnowledgeMatcher.rank("Jelaskan pengertian fotosintesis", listOf(note))
+        assertEquals(note.answer, result.firstOrNull()?.entry?.answer)
     }
 
     @Test

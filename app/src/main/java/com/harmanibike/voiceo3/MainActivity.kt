@@ -1551,27 +1551,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun showKnowledgeBackupOptions() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Cadangan Pengetahuan Tata")
-            .setItems(arrayOf("Ekspor / simpan cadangan JSON", "Impor dari file JSON")) { _, which ->
-                if (which == 0) exportKnowledgeJson() else importKnowledgeJson()
+            .setTitle("Cadangan Data Tata")
+            .setMessage("Pindahkan pengetahuan umum dan Learning Lab antara Debug dan Release menggunakan satu file.")
+            .setItems(arrayOf("Backup Data", "Restore Data")) { _, which ->
+                if (which == 0) exportTataDataBackup() else importKnowledgeJson()
             }
             .setNegativeButton("Batal", null)
             .show()
     }
 
-    private fun exportKnowledgeJson() {
-        prepareSafeExport(knowledgeStore.exportJson(), "Cadangan pengetahuan") { safeJson ->
-            pendingExportPayload = safeJson
-            showKnowledgeBackupPasswordDialog("Buat cadangan terenkripsi", confirmPassword = true) { password ->
-                pendingExportPassword?.fill('\u0000')
+    private fun exportTataDataBackup() {
+        val payload = runCatching {
+            TataDataBridge.encode(knowledgeStore.getAll(), knowledgeStore.getLearningRecords())
+        }.getOrElse {
+            showBackupError(it.localizedMessage ?: "Data tidak dapat disiapkan.")
+            return
+        }
+        val findings = SensitiveDataScanner.scan(listOf(SensitiveDataScanner.Field("Cadangan lengkap Tata", payload)))
+        val continueExport: () -> Unit = {
+            pendingExportPayload = payload
+            showKnowledgeBackupPasswordDialog("Enkripsi Backup Data Tata", confirmPassword = true) { password ->
+                pendingExportPassword?.fill('\\u0000')
                 pendingExportPassword = password
                 val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, AnonymousTransferFileName.create())
+                    putExtra(Intent.EXTRA_TITLE, "tata-ai-backup.json")
                 }
                 startActivityForResult(intent, REQUEST_EXPORT_JSON)
             }
+        }
+        if (findings.isEmpty()) continueExport() else {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Periksa data sebelum backup")
+                .setMessage("Ada kemungkinan data pribadi atau rahasia di dalam cadangan. File akan dienkripsi dengan kata sandi yang Anda buat. Simpan file dan kata sandi di tempat aman.")
+                .setPositiveButton("Lanjutkan backup") { _, _ -> continueExport() }
+                .setNegativeButton("Batal", null)
+                .show()
         }
     }
 
@@ -1937,17 +1953,61 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (KnowledgeBackupCrypto.isEncryptedBackup(fileText)) {
                 showKnowledgeBackupPasswordDialog("Buka cadangan Tata", confirmPassword = false) { password ->
                     runCatching { KnowledgeBackupCrypto.decrypt(fileText, password) }
-                        .onSuccess { showKnowledgeImportPreview(it, encrypted = true) }
+                        .onSuccess { showAnyBackupImportPreview(it, encrypted = true) }
                         .onFailure { showBackupError(it.localizedMessage ?: "Kata sandi salah atau file rusak.") }
                     password.fill('\u0000')
                 }
             } else {
                 // Legacy JSON remains importable only after a clear unencrypted-file warning and approval.
-                showKnowledgeImportPreview(fileText, encrypted = false)
+                showAnyBackupImportPreview(fileText, encrypted = false)
             }
         }.onFailure {
             showBackupError(it.localizedMessage ?: "File cadangan tidak dapat dibaca.")
         }
+    }
+
+    private fun showAnyBackupImportPreview(json: String, encrypted: Boolean) {
+        if (!TataDataBridge.isBackup(json)) {
+            showKnowledgeImportPreview(json, encrypted)
+            return
+        }
+        runCatching { TataDataBridge.decode(json) }
+            .onSuccess { backup ->
+                val learningPreview = LearningLabTransfer.preview(
+                    backup.learningRecords, knowledgeStore.getLearningRecords()
+                )
+                val suspiciousCount = backup.learningRecords.count {
+                    UntrustedContentGuard.assess(it.question + "\\n" + it.correction).suspicious
+                }
+                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\\n\\n"
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Periksa Backup Tata")
+                    .setMessage(
+                        warning +
+                        "Pengetahuan umum: ${backup.knowledgeCount} catatan (akan menggantikan pengetahuan aktif).\\n" +
+                        "Learning Lab: ${backup.learningRecords.size} catatan; baru ${learningPreview.newRecords.size}; " +
+                        "duplikat ${learningPreview.duplicateCount}; konflik ${learningPreview.conflictCount}.\\n" +
+                        "Pola instruksi mencurigakan: $suspiciousCount.\\n\\n" +
+                        "Jika disetujui, pengetahuan aktif akan diganti dan catatan Learning Lab akan digabungkan. " +
+                        "Catatan impor tetap berstatus Perlu ditinjau. Riwayat percakapan dan pengaturan HP tidak ikut dipindahkan."
+                    )
+                    .setPositiveButton("Setujui dan pulihkan") { _, _ ->
+                        runCatching {
+                            val importedKnowledge = knowledgeStore.importJson(backup.knowledgeJson)
+                            val importedLearning = knowledgeStore.mergeLearningRecords(
+                                learningPreview.newRecords + learningPreview.conflictRecords
+                            )
+                            importedKnowledge to importedLearning
+                        }.onSuccess { (knowledgeCount, learningCount) ->
+                            Toast.makeText(this, "Pemulihan selesai: $knowledgeCount pengetahuan, $learningCount catatan Learning Lab.", Toast.LENGTH_LONG).show()
+                        }.onFailure {
+                            showBackupError(it.localizedMessage ?: "Pemulihan gagal.")
+                        }
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+            }
+            .onFailure { showBackupError(it.localizedMessage ?: "Cadangan lengkap tidak valid.") }
     }
 
     private fun showKnowledgeImportPreview(json: String, encrypted: Boolean) {

@@ -178,6 +178,27 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun recognizesMechanismIntentBeforeGenericProcedureCue() {
+        val mechanismNote = KnowledgeEntry(
+            question = "Bagaimana cara kerja freehub?",
+            keywords = listOf("freehub", "ratchet", "pawl"),
+            answer = "Ratchet dan pawl mengunci saat dikayuh dan melepas saat roda meluncur."
+        )
+        val result = KnowledgeMatcher.rank("Apa mekanisme freehub?", listOf(mechanismNote))
+        assertEquals(mechanismNote.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun mechanismQuestionDoesNotMatchProcedureOnlyNote() {
+        val procedureNote = KnowledgeEntry(
+            question = "Bagaimana cara merawat freehub?",
+            keywords = listOf("freehub", "pelumasan", "pembersihan"),
+            answer = "Bersihkan dan lumasi freehub sesuai petunjuk pabrik."
+        )
+        assertTrue(KnowledgeMatcher.rank("Bagaimana cara kerja freehub?", listOf(procedureNote)).isEmpty())
+    }
+
+    @Test
     fun recognizesDefinitionParaphrasesWithoutExactQuestionWords() {
         val note = KnowledgeEntry(
             question = "Apa itu fotosintesis?",

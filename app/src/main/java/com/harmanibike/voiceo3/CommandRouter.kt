@@ -66,6 +66,10 @@ class CommandRouter(
         val normalizedPrompt = TataTextNormalizer.normalize(contextualPrompt).normalized
         val command = normalizedCommand.lowercase(Locale("id", "ID")).trim()
         TataSmallTalk.respond(normalizedCommand)?.let { return@withContext it }
+        val multiIntentQuestions = TataMultiIntentParser.parse(normalizedQuery)
+        if (multiIntentQuestions.size >= 2) {
+            return@withContext answerMultiIntent(multiIntentQuestions)
+        }
         when {
             command.contains("hapus semua pengetahuan") ||
                 command.contains("hapus seluruh pengetahuan") ||
@@ -175,6 +179,50 @@ class CommandRouter(
                 }
             }
         }
+    }
+
+    /**
+     * Answers each explicitly detected sub-question separately.
+     * Each part uses local knowledge first; internet lookup is only attempted
+     * when a connection exists, and no unsupported answer is invented.
+     */
+    private suspend fun answerMultiIntent(questions: List<String>): String {
+        val answers = questions.take(4).mapIndexed { index, question ->
+            val deterministic = reasoningCoordinator.solveDeterministic(question)?.answer
+            val relevant = if (deterministic == null) knowledgeStore.searchRelevant(question, 3) else emptyList()
+            val learned = if (deterministic == null) KnowledgeAnswerComposer.compose(question, relevant) else null
+            val builtIn = if (deterministic == null && learned == null) BuiltInKnowledge.answer(question) else null
+            val health = if (deterministic == null && learned == null && builtIn == null) {
+                HealthKnowledge.answer(question)
+            } else null
+            val online = if (
+                deterministic == null && learned == null && builtIn == null && health == null &&
+                networkHelper.hasInternetConnection()
+            ) {
+                runCatching { networkHelper.searchWeb(question, maxResults = 3) }
+                    .getOrNull()?.takeIf { it.isNotBlank() }?.let { composeResearchAnswer(it) }
+            } else null
+            val model = if (
+                deterministic == null && learned == null && builtIn == null && health == null && online == null
+            ) {
+                withContext(Dispatchers.IO) {
+                    localLlmEngine.generate(
+                        "Jawab hanya sub-pertanyaan berikut dalam bahasa Indonesia. " +
+                            "Jangan mengarang fakta; sebutkan jika informasi tidak cukup.\n" +
+                            "Sub-pertanyaan: $question"
+                    )
+                }?.takeIf { it.isNotBlank() }
+            } else null
+            val composed = if (
+                deterministic == null && learned == null && builtIn == null &&
+                health == null && online == null && model == null
+            ) reasoningCoordinator.compose(question)?.answer else null
+
+            val answer = deterministic ?: learned ?: builtIn ?: health ?: online ?: model ?: composed
+                ?: "Belum ada jawaban yang cukup kuat di pengetahuan lokal Tata. Saya tidak akan menebak."
+            "${index + 1}. $question\n$answer"
+        }
+        return answers.joinToString("\n\n")
     }
 
     /**

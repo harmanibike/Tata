@@ -114,6 +114,34 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun understandsCommonIndonesianParaphrasesForTheSameIntent() {
+        val freehub = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "hub belakang", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan dan memungkinkan roda meluncur."
+        )
+        val variants = listOf(
+            "Apa kegunaan freehub?",
+            "Apa manfaat freehub?",
+            "Bagaimana freehub bekerja?"
+        )
+        variants.forEach { query ->
+            val result = KnowledgeMatcher.rank(query, listOf(freehub))
+            assertEquals("Query: $query", freehub.answer, result.firstOrNull()?.entry?.answer)
+        }
+    }
+
+    @Test
+    fun paraphraseNormalizationDoesNotMakeAnUnrelatedTopicMatch() {
+        val freehub = KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "hub belakang", "ratchet", "pawl"),
+            answer = "Freehub meneruskan tenaga kayuhan."
+        )
+        assertTrue(KnowledgeMatcher.rank("manfaat memasak nasi", listOf(freehub)).isEmpty())
+    }
+
+    @Test
     fun answerComposerDoesNotInventWhenThereIsNoMatch() {
         assertNull(KnowledgeAnswerComposer.compose("resep rendang", emptyList()))
     }

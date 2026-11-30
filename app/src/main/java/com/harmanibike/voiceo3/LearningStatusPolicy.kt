@@ -25,3 +25,6 @@ internal object LearningTrainingConsentPolicy {
 
     fun canGrant(status: String): Boolean = status in eligibleStatuses
 }
+
+
+internal fun shouldAddLearningConsentColumns(oldVersion: Int): Boolean = oldVersion in 3 until 8

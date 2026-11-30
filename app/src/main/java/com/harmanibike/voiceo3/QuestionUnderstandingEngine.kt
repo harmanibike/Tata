@@ -80,8 +80,8 @@ internal class QuestionUnderstandingEngine {
             "Jelaskan alasan dan langkah yang digunakan.",
             "Periksa kembali hasil terhadap data dan satuan awal.")
         val confidence = when {
-            clarification != null -> 0.25
             intent == Intent.UNCLEAR -> 0.35
+            clarification != null -> 0.25
             intent == Intent.FACTUAL_QUESTION -> 0.65
             else -> 0.85
         }
@@ -92,7 +92,7 @@ internal class QuestionUnderstandingEngine {
     fun isAnswerSane(answer: String?): Boolean {
         if (answer.isNullOrBlank()) return false
         val normalized = answer.lowercase()
-        return !listOf("nan", "infinity", "-infinity").any { normalized.contains(it) }
+        return !Regex("(?i)(?<![\\p{L}\\p{N}_])(?:nan|-?infinity)(?![\\p{L}\\p{N}_])").containsMatchIn(normalized)
     }
 
     private fun unclear(question: String) = Analysis(Intent.UNCLEAR, emptyList(),

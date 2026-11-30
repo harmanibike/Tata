@@ -41,7 +41,7 @@ class LocalConversationContext(
         val ending = endings.firstOrNull { lower.endsWith(it.first) } ?: return null
         val subject = clean.dropLast(ending.first.length).trim()
         if (subject.split(Regex("\\s+")).size < 2 || subject.length < 6) return null
-        return "${ending.second} $subject?"
+        return "${ending.second} ${subject.replaceFirstChar { it.lowercase(Locale("id", "ID")) }}?"
     }
     }
 

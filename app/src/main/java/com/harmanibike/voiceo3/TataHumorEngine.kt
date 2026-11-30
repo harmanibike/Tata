@@ -35,7 +35,7 @@ object TataHumorEngine {
     private fun asksForJoke(text: String): Boolean =
         listOf("ceritakan lelucon", "cerita lelucon", "ceritakan jokes", "kasih jokes",
             "kasih lelucon", "buat lelucon", "lucu lucuan", "hibur aku dengan humor")
-            .any { text == it || text.startsWith("$it ") }
+            .any { text.contains(it) }
 
     private fun isSeriousOrDistressed(text: String): Boolean =
         listOf("sedih", "meninggal", "berduka", "takut", "cemas", "depresi", "sakit",

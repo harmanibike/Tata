@@ -87,7 +87,6 @@ class LocalConversationContextTest {
     }
 
     @Test
-    @Test
     fun extractsTopicsFromWhyWhoAndCauseQuestions() {
         val context = LocalConversationContext()
 
@@ -114,6 +113,7 @@ class LocalConversationContextTest {
         assertTrue(context.resolveQuestion("bagaimana penerapannya?").contains("manfaat olahraga"))
     }
 
+    @Test
     fun clearRemovesConversationHistoryAndTopic() {
         val context = LocalConversationContext()
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")

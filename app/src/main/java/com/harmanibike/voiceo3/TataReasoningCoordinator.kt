@@ -16,6 +16,7 @@ internal class TataReasoningCoordinator(
     private val calculator: LocalReasoningEngine = LocalReasoningEngine(),
     private val basicMath: BasicMathUnderstandingEngine = BasicMathUnderstandingEngine(),
     private val numberTheory: NumberTheoryEngine = NumberTheoryEngine(),
+    private val linearEquation: LinearEquationEngine = LinearEquationEngine(),
     private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine()
@@ -41,6 +42,9 @@ internal class TataReasoningCoordinator(
             return Result(Kind.LOGIC, it)
         }
         numberTheory.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return Result(Kind.MATH_EXPLANATION, it)
+        }
+        linearEquation.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.MATH_EXPLANATION, it)
         }
         basicMath.solve(rawText)?.takeIf { it.isNotBlank() }?.let {

@@ -89,7 +89,7 @@ class LocalConversationContext(
         val phrases = listOf(
             "lanjutkan", "lanjut", "teruskan", "terus",
             "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",
-            "bagaimana cara",
+            "bagaimana cara memeriksanya", "bagaimana cara mengeceknya", "bagaimana cara mengujinya",
             "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",
             "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
             "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",

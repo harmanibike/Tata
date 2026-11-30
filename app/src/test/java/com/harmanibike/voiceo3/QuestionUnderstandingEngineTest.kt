@@ -73,4 +73,13 @@ class QuestionUnderstandingEngineTest {
         assertEquals(5, result.reasoningSteps.size)
         assertTrue(result.reasoningSteps.last().contains("Periksa"))
     }
+    @Test fun recognizesCommonLinearEquationForms() {
+        assertEquals(QuestionUnderstandingEngine.Intent.EQUATION,
+            engine.analyze("2x + 3 = 7").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.EQUATION,
+            engine.analyze("x = 5").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.EQUATION,
+            engine.analyze("5 - x = 2").intent)
+    }
+
 }

@@ -197,7 +197,7 @@ class KnowledgeStore private constructor(
             db.beginTransaction()
             try {
                 val tables = listOf(
-                    "knowledge", "chat_messages", "app_settings",
+                    "knowledge", "chat_sessions", "chat_messages", "app_settings",
                     "assistant_capabilities", "news_sources",
                     "learning_records", "knowledge_revisions"
                 )

@@ -20,7 +20,12 @@ internal class GeometryMeasurementEngine {
         }.toList()
         if (values.any { !it.isFinite() || it <= 0.0 }) return null
 
-        val unit = detectUnit(text)
+        val unitMatches = Regex("\\d+(?:[,.]\\d+)?\\s*(mm|cm|km|m)\\b").findAll(text)
+            .map { it.groupValues[1] }.toList()
+        if (unitMatches.isNotEmpty() &&
+            (unitMatches.size != values.size || unitMatches.distinct().size != 1)
+        ) return null
+        val unit = unitMatches.firstOrNull() ?: "satuan"
         val shape = when {
             text.contains("balok") -> "balok"
             text.contains("kubus") -> "kubus"
@@ -112,11 +117,6 @@ internal class GeometryMeasurementEngine {
             if (note.isNotEmpty()) append("$note\n")
             append("Jawaban: ${format(result)} $dimension.")
         }
-    }
-
-    private fun detectUnit(text: String): String {
-        val match = Regex("\\b(mm|cm|km|m)\\b").find(text)
-        return match?.groupValues?.get(1) ?: "satuan"
     }
 
     private fun format(value: Double): String =

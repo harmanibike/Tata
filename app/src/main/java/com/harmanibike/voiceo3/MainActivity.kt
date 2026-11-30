@@ -505,6 +505,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setBackgroundDrawableResource(android.R.color.transparent)
             setLayout(drawerWidth, -1)
             setGravity(Gravity.START)
+            windowAnimations = R.style.NavigationDrawerAnimation
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             attributes = attributes.apply { dimAmount = 0.42f }
         }

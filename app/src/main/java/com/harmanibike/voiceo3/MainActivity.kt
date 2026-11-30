@@ -849,6 +849,63 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             else -> null
         }
         val options = arrayOf("Edit catatan") + statusOptions + listOfNotNull(trainingOption).toTypedArray()
+        // Android AlertDialog tidak menampilkan setItems() bersama setMessage().
+        // Untuk catatan baru, gunakan isi yang dapat digulir dan tiga keputusan yang jelas.
+        if (record.status == "perlu_ditinjau") {
+            val detailText = TextView(this).apply {
+                text = message
+                textSize = 16f
+                setTextColor(Color.rgb(35, 35, 35))
+                setPadding(dp(20), dp(12), dp(20), dp(12))
+                setTextIsSelectable(true)
+                setLineSpacing(dp(3).toFloat(), 1.0f)
+            }
+            val detailScroll = ScrollView(this).apply {
+                isFillViewport = false
+                addView(detailText)
+            }
+            val reviewDialog = AlertDialog.Builder(this)
+                .setTitle("Tinjau Learning Lab")
+                .setView(detailScroll)
+                .setPositiveButton("Terima", null)
+                .setNegativeButton("Tolak", null)
+                .setNeutralButton("Perbaiki", null)
+                .create()
+            reviewDialog.setOnShowListener {
+                reviewDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    reviewDialog.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Konfirmasi persetujuan")
+                        .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Jika disetujui, catatan berpindah ke status Diterima. Catatan belum aktif sampai Anda memilih Aktifkan.")
+                        .setPositiveButton("Ya, setujui") { _, _ ->
+                            knowledgeStore.updateLearningStatus(record.id, "diterima")
+                            Toast.makeText(this, "Koreksi disetujui. Periksa kembali sebelum mengaktifkannya.", Toast.LENGTH_LONG).show()
+                            showLearningLab("diterima")
+                        }
+                        .setNegativeButton("Periksa lagi", null)
+                        .show()
+                }
+                reviewDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                    reviewDialog.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Konfirmasi penolakan")
+                        .setMessage("Tolak catatan koreksi ini? Catatan akan tetap tersimpan di Learning Lab dengan status Ditolak.")
+                        .setPositiveButton("Ya, tolak") { _, _ ->
+                            knowledgeStore.updateLearningStatus(record.id, "ditolak")
+                            Toast.makeText(this, "Koreksi ditolak.", Toast.LENGTH_SHORT).show()
+                            showLearningLab("ditolak")
+                        }
+                        .setNegativeButton("Batal", null)
+                        .show()
+                }
+                reviewDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    reviewDialog.dismiss()
+                    showLearningRecordEditor(record.question, editingRecord = record)
+                }
+            }
+            reviewDialog.show()
+            return
+        }
         AlertDialog.Builder(this).setTitle("Tinjau Learning Lab").setMessage(message)
             .setItems(options) { _, which ->
                 when (options[which]) {
@@ -1311,7 +1368,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val records = knowledgeStore.getLearningRecords()
         val preview = LearningTrainingCandidateExport.encode(records)
         if (preview.eligibleCount == 0) {
-            Toast.makeText(this, "Belum ada catatan yang memenuhi syarat dan memiliki izin pelatihan.", Toast.LENGTH_LONG).show()
+            AlertDialog.Builder(this)
+                .setTitle("Belum ada kandidat pelatihan")
+                .setMessage(
+                    "Tidak masalah jika daftar ini masih kosong. Agar sebuah catatan dapat diekspor, " +
+                        "catatan harus memenuhi semua syarat berikut:\n\n" +
+                        "1. Sudah disimpan di Learning Lab.\n" +
+                        "2. Statusnya Diterima, Diterapkan, atau Sudah diuji.\n" +
+                        "3. Izin pelatihan diberikan secara terpisah untuk catatan tersebut.\n" +
+                        "4. Pertanyaan dan koreksi tidak boleh kosong.\n" +
+                        "5. Pemeriksaan data sensitif harus lolos saat ekspor.\n\n" +
+                        "Menyetujui koreksi atau mengaktifkannya sebagai pengetahuan belum berarti memberi izin pelatihan. " +
+                        "Semua proses tetap lokal; ekspor tidak otomatis mengirim data atau melatih model."
+                )
+                .setPositiveButton("Buka Learning Lab") { _, _ -> showLearningLab() }
+                .setNegativeButton("Mengerti", null)
+                .show()
             return
         }
         val eligible = records.filter {

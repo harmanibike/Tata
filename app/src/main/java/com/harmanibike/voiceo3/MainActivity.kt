@@ -164,12 +164,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(14), dp(8), dp(14), dp(8))
             setBackgroundColor(surface)
         }
-        val menuButton = MaterialTextView(this).apply {
-            text = "☰"
-            textSize = 28f
-            gravity = Gravity.CENTER
-            setTextColor(ink)
+        val menuButton = MaterialButton(this).apply {
+            setIconResource(R.drawable.ic_menu)
+            iconTint = android.content.res.ColorStateList.valueOf(ink)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            text = ""
             contentDescription = "Buka navigasi Tata AI"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
+            rippleColor = android.content.res.ColorStateList.valueOf(secondaryContainer)
+            insetTop = 0
+            insetBottom = 0
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener { showNavigationMenu() }
         }
         header.addView(menuButton, LinearLayout.LayoutParams(dp(50), dp(50)))
@@ -243,12 +249,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         composerShell.addView(outlinedInput(messageInput), LinearLayout.LayoutParams(0, -2, 1f))
         val send = MaterialButton(this).apply {
-            text = "➤"
-            textSize = 21f
-            isAllCaps = false
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(32, 120, 232))
+            text = ""
+            setIconResource(R.drawable.ic_send)
+            iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            backgroundTintList = android.content.res.ColorStateList.valueOf(
+                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+            )
             cornerRadius = dp(18)
             insetTop = 0
             insetBottom = 0
@@ -311,12 +318,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
-        val search = MaterialTextView(this).apply {
-            text = "⌕"
-            textSize = 34f
-            gravity = Gravity.CENTER
-            setTextColor(drawerOnSurface)
+        val search = MaterialButton(this).apply {
+            text = ""
+            setIconResource(R.drawable.ic_search)
+            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Cari percakapan"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            insetTop = 0
+            insetBottom = 0
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener {
                 drawer.dismiss()
                 MaterialAlertDialogBuilder(this@MainActivity)
@@ -327,12 +338,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
-        val close = MaterialTextView(this).apply {
-            text = "✕"
-            textSize = 24f
-            gravity = Gravity.CENTER
-            setTextColor(drawerOnSurface)
+        val close = MaterialButton(this).apply {
+            text = ""
+            setIconResource(R.drawable.ic_close)
+            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Tutup navigasi"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            insetTop = 0
+            insetBottom = 0
+            minWidth = dp(44)
+            minHeight = dp(48)
             setOnClickListener { drawer.dismiss() }
         }
         topBar.addView(close, LinearLayout.LayoutParams(dp(42), dp(52)))
@@ -359,19 +374,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             menuContent.addView(heading)
         }
 
-        fun addItem(label: String, symbol: String, action: () -> Unit) {
+        fun addItem(label: String, iconRes: Int, action: () -> Unit) {
             val item = MaterialButton(this).apply {
-                text = "$symbol   $label"
+                text = label
                 textSize = 15f
                 isAllCaps = false
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setIconResource(iconRes)
+                iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                iconPadding = dp(18)
                 setTextColor(drawerOnSurface)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
                 cornerRadius = dp(14)
                 insetTop = 0
                 insetBottom = 0
                 minHeight = dp(52)
-                iconPadding = dp(14)
                 elevation = 0f
                 rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
                 contentDescription = label
@@ -385,12 +403,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             })
         }
 
-        addItem("Mode suara", "◉") { toggleConversationMode() }
-        addItem("Pengetahuan", "▤") { showKnowledgeManager() }
-        addItem("Learning Lab", "✧") { showLearningLab() }
-        addItem("Dashboard Model AI", "▦") { showModelDashboard() }
-        addItem("Model AI lokal", "◇") { showLocalModelsManager() }
-        addItem("Privasi dan data", "☷") { showDataPrivacySettings() }
+        addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
+        addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
+        addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
+        addItem("Dashboard Model AI", R.drawable.ic_dashboard) { showModelDashboard() }
+        addItem("Model AI lokal", R.drawable.ic_model) { showLocalModelsManager() }
+        addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
 
         addSection("Percakapan terbaru")
         val recentMessages = runCatching { knowledgeStore.getRecentChat(100) }.getOrDefault(emptyList())
@@ -440,10 +458,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             gravity = Gravity.CENTER_VERTICAL
         }
         val newChat = MaterialButton(this).apply {
-            text = "✎   Obrolan baru"
+            text = "Obrolan baru"
             textSize = 15f
             isAllCaps = false
             gravity = Gravity.CENTER
+            setIconResource(R.drawable.ic_edit)
+            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = dp(10)
             setTextColor(drawerOnSecondary)
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
             cornerRadius = dp(18)

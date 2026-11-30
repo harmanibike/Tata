@@ -30,14 +30,22 @@ class LocalConversationContext(
         // This keeps follow-ups connected even when the first question is phrased
         // as a function, benefit, comparison, or how-it-works question.
         val markers = listOf(
-            "apa perbedaan ", "apa bedanya ", "apa fungsi ", "apa manfaat ",
-            "apa tujuan ", "apa kegunaan ", "apa penyebab ", "apa dampak ",
-            "apa akibat ", "apa alasan ", "bagaimana cara kerja ",
-            "bagaimana mekanisme ", "bagaimana proses ", "bagaimana penerapan ",
+            "apa yang dimaksud dengan ", "apa perbedaan ", "apa bedanya ",
+            "apa fungsi ", "apa manfaat ", "apa tujuan ", "apa kegunaan ",
+            "apa penyebab ", "apa dampak ", "apa akibat ", "apa alasan ",
+            "bagaimana cara memperbaiki ", "bagaimana memperbaiki ",
+            "bagaimana cara mengatasi ", "bagaimana mengatasi ",
+            "bagaimana cara menggunakan ", "bagaimana menggunakan ",
+            "bagaimana cara membuat ", "bagaimana membuat ",
+            "bagaimana cara menghitung ", "bagaimana menghitung ",
+            "bagaimana cara kerja ", "bagaimana mekanisme ",
+            "bagaimana proses ", "bagaimana penerapan ",
+            "berapa harga ", "berapa biaya ", "berapa lama ", "berapa banyak ",
             "mengapa ", "kenapa ", "siapa ", "kapan ", "dimana ", "di mana ",
-            "berapa ", "apakah ", "apa itu ", "tentang ", "mengenai ",
-            "jelaskan ", "terangkan ", "berita tentang ", "informasi tentang ",
-            "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
+            "berapa ", "apakah ", "apa itu ", "apa maksud ", "tentang ",
+            "mengenai ", "jelaskan ", "terangkan ", "ceritakan tentang ",
+            "berita tentang ", "informasi tentang ", "definisi ",
+            "pengertian ", "sejarah ", "fungsi ", "manfaat "
         )
         val marker = markers.firstOrNull { lower.startsWith(it) }
         if (marker != null) return clean.drop(marker.length).trim().take(100)
@@ -91,9 +99,10 @@ class LocalConversationContext(
             "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",
             "bagaimana cara memeriksanya", "bagaimana cara mengeceknya", "bagaimana cara mengujinya",
             "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",
-            "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
+            "apa kelebihannya", "apa kekurangannya", "apa penyebabnya",
+            "apa dampaknya", "apa akibatnya", "bagaimana prosesnya",
             "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
-            "contohnya", "contoh lainnya", "contoh lain", "contoh nyata",
+            "contohnya", "apa contohnya", "contoh lainnya", "contoh lain", "contoh nyata",
             "berikan contoh", "beri contoh", "kasih contoh",
             "apa maksudnya", "maksudnya apa", "apa hubungannya",
             "bagaimana penerapannya", "apa penerapannya",

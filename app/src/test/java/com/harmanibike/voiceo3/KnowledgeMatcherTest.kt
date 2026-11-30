@@ -20,6 +20,14 @@ class KnowledgeMatcherTest {
     )
 
     @Test
+    fun answersWhetherConversationsAutomaticallyBecomeKnowledgeOffline() {
+        val answer = BuiltInKnowledge.answer("Apakah semua percakapan otomatis menjadi pengetahuan?")
+        assertTrue(answer.orEmpty().contains("Tidak. Percakapan tidak otomatis"))
+        assertTrue(answer.orEmpty().contains("Learning Lab"))
+        assertTrue(answer.orEmpty().contains("tidak otomatis memberi izin"))
+    }
+
+    @Test
     fun exactQuestionGetsHighestRank() {
         val result = KnowledgeMatcher.rank("Apa itu fotosintesis?", entries)
         assertEquals(1, result.size)

@@ -9,9 +9,9 @@ class TataMultiIntentParserTest {
     fun splitsCauseInspectionAndRepairRequests() {
         assertEquals(
             listOf(
-                "Apa penyebab Motor susah hidup?",
-                "Bagaimana cara mengecek Motor susah hidup?",
-                "Bagaimana cara memperbaiki Motor susah hidup?"
+                "Apa penyebab motor susah hidup?",
+                "Bagaimana cara mengecek motor susah hidup?",
+                "Bagaimana cara memperbaiki motor susah hidup?"
             ),
             TataMultiIntentParser.parse(
                 "Motor susah hidup, apa penyebabnya, bagaimana cara mengeceknya, dan bagaimana cara memperbaikinya?"

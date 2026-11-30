@@ -100,12 +100,12 @@ class TataReasoningCoordinatorTest {
         val square = coordinator.solveDeterministic("Luas persegi sisi 5 cm")
         assertNotNull(square)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, square!!.kind)
-        assertTrue(square.answer.contains("5. JAWABAN AKHIR\\n25 cm²."))
+        assertTrue(square.answer.contains("5. JAWABAN AKHIR\n25 cm²."))
         assertTrue(square.answer.contains("4. PENJELASAN"))
 
         val cuboid = coordinator.solveDeterministic("Volume balok panjang 4 cm lebar 3 cm tinggi 2 cm")
         assertNotNull(cuboid)
-        assertTrue(cuboid!!.answer.contains("5. JAWABAN AKHIR\\n24 cm³."))
+        assertTrue(cuboid!!.answer.contains("5. JAWABAN AKHIR\n24 cm³."))
     }
 
     @Test

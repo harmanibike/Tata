@@ -19,8 +19,8 @@ android {
         applicationId = "com.harmanibike.voiceo3"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.4.1"
+        versionCode = 8
+        versionName = "2.4.2"
         ndk {
             abiFilters += "arm64-v8a"
         }

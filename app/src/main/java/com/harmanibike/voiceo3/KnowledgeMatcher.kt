@@ -79,9 +79,10 @@ object KnowledgeMatcher {
 
             // A shared entity name alone is not enough when the requested answer type
             // conflicts with the stored note (e.g. repair instructions vs. a definition).
-            val enoughEvidence = exactPhrase || namedEntityPhrase ||
+            val enoughEvidence = exactPhrase ||
+                (!intentMismatch && namedEntityPhrase) ||
                 (queryTokens.isNotEmpty() && containsPhrase && !intentMismatch) ||
-                (overlap.size >= 2 && coverage >= 0.35) ||
+                (!intentMismatch && overlap.size >= 2 && coverage >= 0.35) ||
                 (!intentMismatch && overlap.size == 1 && queryTokens.size <= 3 &&
                     overlap.first().length >= 7 && overlap.first() !in canonicalTerms.values)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null

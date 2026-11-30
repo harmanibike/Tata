@@ -41,7 +41,8 @@ internal class RatioProportionEngine {
             append("Perbandingan awal: ${format(a)}:${format(b)}.\n")
             append("Cari FPB dari kedua bilangan: FPB($ai, $bi) = $divisor.\n")
             append("Bagi kedua sisi dengan FPB: $left:$right.\n")
-            append("Jawaban: perbandingan paling sederhana adalah $left:$right.")
+            append("Jawaban: perbandingan paling sederhana adalah $left:$right.\\n")
+            append("Jika ditulis sebagai pecahan kiri terhadap kanan: ${fractionText(left, right)}.")
         }
     }
 
@@ -75,6 +76,29 @@ internal class RatioProportionEngine {
             append(explanation).append("\n")
             append("Jawaban: x = ${format(x)}.")
         }
+    }
+
+    private fun fractionText(numerator: Long, denominator: Long): String {
+        if (denominator == 0L) return "tidak terdefinisi"
+        val glyph = when ("$numerator/$denominator") {
+            "1/2" -> "½"
+            "1/3" -> "⅓"
+            "2/3" -> "⅔"
+            "1/4" -> "¼"
+            "3/4" -> "¾"
+            "1/5" -> "⅕"
+            "2/5" -> "⅖"
+            "3/5" -> "⅗"
+            "4/5" -> "⅘"
+            "1/6" -> "⅙"
+            "5/6" -> "⅚"
+            "1/8" -> "⅛"
+            "3/8" -> "⅜"
+            "5/8" -> "⅝"
+            "7/8" -> "⅞"
+            else -> "$numerator/$denominator"
+        }
+        return "$glyph ($numerator/$denominator)"
     }
 
     private fun gcd(first: Long, second: Long): Long {

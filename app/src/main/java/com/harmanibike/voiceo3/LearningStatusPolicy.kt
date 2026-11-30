@@ -18,3 +18,10 @@ internal object LearningStatusPolicy {
     fun canTransition(currentStatus: String, nextStatus: String): Boolean =
         nextStatus in allowedTransitions[currentStatus].orEmpty()
 }
+
+/** Training permission is separate from review/activation and is opt-in per record. */
+internal object LearningTrainingConsentPolicy {
+    private val eligibleStatuses = setOf("diterima", "diterapkan", "sudah_diuji")
+
+    fun canGrant(status: String): Boolean = status in eligibleStatuses
+}

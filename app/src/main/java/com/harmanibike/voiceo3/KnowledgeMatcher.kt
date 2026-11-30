@@ -122,10 +122,12 @@ object KnowledgeMatcher {
      * Keep this conservative: it normalizes common wording, not factual meaning.
      */
     private val canonicalTerms = mapOf(
+        // Equivalent question wording.
         "fungsi" to "manfaat",
         "fungsinya" to "manfaat",
         "kegunaan" to "manfaat",
         "gunanya" to "manfaat",
+        "manfaat" to "manfaat",
         "tujuan" to "manfaat",
         "tujuannya" to "manfaat",
         "mekanisme" to "mekanisme",
@@ -138,11 +140,49 @@ object KnowledgeMatcher {
         "menggunakan" to "gunakan",
         "memakai" to "gunakan",
         "dipakai" to "gunakan",
-        "digunakan" to "gunakan"
+        "digunakan" to "gunakan",
+
+        // Conservative Indonesian synonyms and common inflections.
+        "susah" to "sulit",
+        "sukar" to "sulit",
+        "sulit" to "sulit",
+        "menyala" to "start",
+        "nyala" to "start",
+        "hidup" to "start",
+        "dihidupkan" to "start",
+        "dinyalakan" to "start",
+        "distarter" to "start",
+        "distart" to "start",
+        "menstarter" to "start",
+        "starter" to "start",
+        "start" to "start",
+        "penyebab" to "sebab",
+        "penyebabnya" to "sebab",
+        "alasan" to "sebab",
+        "faktor" to "sebab",
+        "akibat" to "efek",
+        "akibatnya" to "efek",
+        "dampak" to "efek",
+        "dampaknya" to "efek",
+        "efek" to "efek",
+        "pengertian" to "definisi",
+        "definisi" to "definisi",
+        "arti" to "definisi",
+        "makna" to "definisi",
+        "memperbaiki" to "perbaiki",
+        "membetulkan" to "perbaiki",
+        "perbaikan" to "perbaiki",
+        "merawat" to "rawat",
+        "perawatan" to "rawat",
+        "pemeliharaan" to "rawat"
     )
 
     private fun tokens(value: String): Set<String> =
-        normalize(value).split(' ')
+        normalize(value)
+            // Idiomatic phrases that mean an engine cannot be started.
+            .replace(Regex("\\btidak mau (distarter|distart|dihidupkan|dinyalakan)\\b"), "sulit start")
+            .replace(Regex("\\b(susah|sukar|sulit) (hidup|menyala)\\b"), "sulit start")
+            .split(' ')
             .filter { it.length >= 3 && it !in stopWords }
             .map { canonicalTerms[it] ?: it }
             .toSet()

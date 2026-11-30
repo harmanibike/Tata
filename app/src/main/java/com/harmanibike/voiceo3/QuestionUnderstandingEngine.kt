@@ -41,7 +41,7 @@ internal class QuestionUnderstandingEngine {
             text.contains("persamaan") || Regex("\\b[a-z]\\s*[+*/=-]").containsMatchIn(text) -> Intent.EQUATION
             listOf("luas", "keliling", "volume", "luas permukaan").any { text.contains(it) } -> Intent.GEOMETRY
             listOf("konversi", "ubah", "menjadi", "ke meter", "ke kilogram").any { text.contains(it) } && units.isNotEmpty() -> Intent.UNIT_CONVERSION
-            Regex("""\\d\\s*[+*/x×÷-]\\s*\\d""").containsMatchIn(text) -> Intent.CALCULATION
+            Regex("""\d\s*[+*/x×÷-]\s*\d""").containsMatchIn(text) -> Intent.CALCULATION
             numbers.size >= 2 && listOf("berapa", "hitung", "hasil", "tambah", "kurang", "kali", "bagi").any { text.contains(it) } -> Intent.CALCULATION
             listOf("bandingkan", "perbedaan", "lebih baik", "vs ").any { text.contains(it) } -> Intent.COMPARISON
             listOf("buatkan rencana", "susun jadwal", "rencanakan").any { text.contains(it) } -> Intent.PLANNING

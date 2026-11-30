@@ -35,6 +35,8 @@ class LocalReasoningEngine {
             .replace(Regex("\\bdikalikan\\b|\\bdikali\\b|\\bkali\\b|\\btimes\\b"), "*")
             .replace(Regex("\\bdibagi\\b|\\bbagi\\b|\\bper\\b"), "/")
             .replace(Regex("\\bpangkat\\b"), "^")
+            // Huruf x di antara angka dibaca sebagai tanda perkalian (contoh: 4x5).
+            .replace(Regex("(?<=\\d)\\s*[xх]\\s*(?=\\d)"), "*")
             .replace('×', '*')
             .replace('÷', '/')
             .replace(',', '.')

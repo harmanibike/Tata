@@ -85,6 +85,7 @@ internal class MathAnswerFormatter {
                 "fraction" -> "Pecahan menunjukkan beberapa bagian dari satu benda utuh. Perhatikan pembilang di atas dan penyebut di bawah."
                 "equation" -> "Bayangkan tanda sama dengan seperti timbangan. Agar tetap seimbang, lakukan hal yang sama pada kedua sisi."
                 "root" -> "Akar kuadrat adalah angka yang jika dikalikan dengan dirinya sendiri menghasilkan angka yang ditanyakan."
+                "geometry" -> "Bangun datar dan bangun ruang punya rumus berbeda. Pastikan ukuran sisi, panjang, lebar, tinggi, atau jari-jari sudah diketahui."
                 "check" -> "Kita cek dengan cara kebalikan untuk memastikan hasilnya benar."
                 else -> "Kita kerjakan satu langkah demi satu langkah, lalu cek kembali hasilnya."
             }

@@ -849,6 +849,63 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             else -> null
         }
         val options = arrayOf("Edit catatan") + statusOptions + listOfNotNull(trainingOption).toTypedArray()
+        // Android AlertDialog tidak menampilkan setItems() bersama setMessage().
+        // Untuk catatan baru, gunakan isi yang dapat digulir dan tiga keputusan yang jelas.
+        if (record.status == "perlu_ditinjau") {
+            val detailText = TextView(this).apply {
+                text = message
+                textSize = 16f
+                setTextColor(Color.rgb(35, 35, 35))
+                setPadding(dp(20), dp(12), dp(20), dp(12))
+                setTextIsSelectable(true)
+                setLineSpacing(dp(3).toFloat(), 1.0f)
+            }
+            val detailScroll = ScrollView(this).apply {
+                isFillViewport = false
+                addView(detailText)
+            }
+            val reviewDialog = AlertDialog.Builder(this)
+                .setTitle("Tinjau Learning Lab")
+                .setView(detailScroll)
+                .setPositiveButton("Terima", null)
+                .setNegativeButton("Tolak", null)
+                .setNeutralButton("Perbaiki", null)
+                .create()
+            reviewDialog.setOnShowListener {
+                reviewDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    reviewDialog.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Konfirmasi persetujuan")
+                        .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Jika disetujui, catatan berpindah ke status Diterima. Catatan belum aktif sampai Anda memilih Aktifkan.")
+                        .setPositiveButton("Ya, setujui") { _, _ ->
+                            knowledgeStore.updateLearningStatus(record.id, "diterima")
+                            Toast.makeText(this, "Koreksi disetujui. Periksa kembali sebelum mengaktifkannya.", Toast.LENGTH_LONG).show()
+                            showLearningLab("diterima")
+                        }
+                        .setNegativeButton("Periksa lagi", null)
+                        .show()
+                }
+                reviewDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                    reviewDialog.dismiss()
+                    AlertDialog.Builder(this)
+                        .setTitle("Konfirmasi penolakan")
+                        .setMessage("Tolak catatan koreksi ini? Catatan akan tetap tersimpan di Learning Lab dengan status Ditolak.")
+                        .setPositiveButton("Ya, tolak") { _, _ ->
+                            knowledgeStore.updateLearningStatus(record.id, "ditolak")
+                            Toast.makeText(this, "Koreksi ditolak.", Toast.LENGTH_SHORT).show()
+                            showLearningLab("ditolak")
+                        }
+                        .setNegativeButton("Batal", null)
+                        .show()
+                }
+                reviewDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    reviewDialog.dismiss()
+                    showLearningRecordEditor(record.question, editingRecord = record)
+                }
+            }
+            reviewDialog.show()
+            return
+        }
         AlertDialog.Builder(this).setTitle("Tinjau Learning Lab").setMessage(message)
             .setItems(options) { _, which ->
                 when (options[which]) {

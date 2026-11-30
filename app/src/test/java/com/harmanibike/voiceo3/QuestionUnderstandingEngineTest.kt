@@ -46,6 +46,7 @@ class QuestionUnderstandingEngineTest {
         assertFalse(engine.isAnswerSane("Hasilnya NaN"))
         assertFalse(engine.isAnswerSane("Infinity"))
         assertTrue(engine.isAnswerSane("Hasilnya 50"))
+        assertTrue(engine.isAnswerSane("Rencananya perlu diperiksa dari kiri ke kanan."))
     }
 
     @Test fun exposesReasoningChecklist() {

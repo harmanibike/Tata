@@ -24,6 +24,7 @@ def make_record(example_id, source_id, split, quality="passed", user_text=None, 
         ],
         "privacy_review": "passed",
         "quality_review": quality,
+        "training_consent": "granted",
         "split": split,
     }
 
@@ -57,6 +58,22 @@ class DatasetAuditTests(unittest.TestCase):
         self.assertEqual("ready_for_pilot_review", report["status"])
         self.assertEqual(3, report["approved_source_groups"])
         self.assertEqual(1, report["split_source_groups"]["validation"])
+
+    def test_training_readiness_requires_explicit_consent_in_every_split(self):
+        records = [
+            make_record("one", "src-one", "train"),
+            make_record("two", "src-two", "validation"),
+            make_record("three", "src-three", "test"),
+        ]
+        records[0]["training_consent"] = "pending"
+        records[1].pop("training_consent")
+        report = audit_dataset(self.write_records(records))
+        self.assertEqual("blocked", report["status"])
+        self.assertEqual(1, report["training_eligible_examples"])
+        self.assertEqual(0, report["training_consent_granted_examples_by_split"]["train"])
+        self.assertEqual(0, report["training_consent_granted_examples_by_split"]["validation"])
+        self.assertEqual(1, report["training_consent_granted_examples_by_split"]["test"])
+        self.assertTrue(any("training_consent=granted" in item for item in report["blockers"]))
 
     def test_pending_quality_does_not_count_as_approved(self):
         records = [

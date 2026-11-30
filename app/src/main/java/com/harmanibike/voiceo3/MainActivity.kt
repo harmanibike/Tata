@@ -7,6 +7,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.textview.MaterialTextView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.content.ActivityNotFoundException
@@ -144,9 +145,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun buildInterface() {
-        val ink = Color.rgb(32, 33, 36)
-        val muted = Color.rgb(105, 110, 120)
-        val chatBackground = Color.rgb(247, 247, 248)
+        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val chatBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
+        val secondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+        val onSecondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(chatBackground)
@@ -157,7 +162,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(14), dp(8), dp(14), dp(8))
-            setBackgroundColor(Color.WHITE)
+            setBackgroundColor(surface)
         }
         val menuButton = MaterialTextView(this).apply {
             text = "☰"
@@ -186,13 +191,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         connectionStatusView = MaterialTextView(this).apply {
             text = "● OFFLINE"
             textSize = 11f
-            setTextColor(Color.rgb(90, 95, 105))
+            setTextColor(onSecondaryContainer)
             setPadding(dp(9), dp(6), dp(9), dp(6))
-            background = rounded(Color.rgb(242, 243, 245), 18)
+            background = rounded(secondaryContainer, 18)
         }
         header.addView(connectionStatusView)
         root.addView(header)
-        val separator = View(this).apply { setBackgroundColor(Color.rgb(235, 236, 239)) }
+        val separator = View(this).apply { setBackgroundColor(outlineVariant) }
         root.addView(separator, LinearLayout.LayoutParams(-1, dp(1)))
 
         chatScrollView = ScrollView(this).apply {

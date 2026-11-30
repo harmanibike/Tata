@@ -68,6 +68,7 @@ def load_reviewed_sequences(
     sequences: list[list[int]] = []
     source_ids: set[str] = set()
     record_count = 0
+    consent_blocked_records = 0
     unknown_id = token_to_id["<unk>"]
     bos_id = token_to_id["<bos>"]
     eos_id = token_to_id["<eos>"]
@@ -80,6 +81,10 @@ def load_reviewed_sequences(
             if record.get("privacy_review") != "passed" or record.get("quality_review") != "passed":
                 continue
             if record.get("split") != split:
+                continue
+            # Fail closed: missing, pending, or denied user consent never enters training.
+            if record.get("training_consent") != "granted":
+                consent_blocked_records += 1
                 continue
             source = record.get("source")
             if not isinstance(source, dict) or not source.get("source_id"):
@@ -132,6 +137,7 @@ def load_reviewed_sequences(
     metadata = {
         "split": split,
         "records": record_count,
+        "consent_blocked_records": consent_blocked_records,
         "source_groups": len(source_ids),
         "registered_approved_sources": sum(1 for item in approved_sources.values() if item["decision"] == "approved" and item["training_permission"] == "yes"),
         "corpus_sha256": digest,

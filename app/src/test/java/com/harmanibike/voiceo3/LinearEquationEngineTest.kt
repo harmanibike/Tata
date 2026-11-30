@@ -57,6 +57,7 @@ class LinearEquationEngineTest {
     fun coordinatorRoutesLinearEquationQuestions() {
         val result = TataReasoningCoordinator().solveDeterministic("2x + 4 = 10")
         assertNotNull(result)
-        assertTrue("Unexpected coordinator answer: ${result!!.answer}", result.answer.contains("x = 3"))
+        println("DEBUG coordinator kind=${result!!.kind} answer=[${result.answer}]")
+        assertTrue("Unexpected coordinator answer: ${result.answer}", result.answer.contains("x = 3"))
     }
 }

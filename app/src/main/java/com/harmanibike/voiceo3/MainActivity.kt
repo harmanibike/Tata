@@ -430,28 +430,72 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             menuContent.addView(empty)
         } else {
             recentSessions.forEach { session ->
-                val row = MaterialButton(this).apply {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = rounded(
+                        if (session.id == activeChatSessionId) drawerSecondary else drawerSurface,
+                        12
+                    )
+                }
+                val open = MaterialButton(this).apply {
                     text = session.title.ifBlank { "Percakapan baru" }
                     textSize = 14f
                     isAllCaps = false
                     maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER_VERTICAL or Gravity.START
                     setTextColor(drawerOnSurface)
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(
-                        if (session.id == activeChatSessionId) drawerSecondary else drawerSurface
-                    )
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
                     cornerRadius = dp(12)
                     insetTop = 0
                     insetBottom = 0
-                    minHeight = dp(50)
+                    minHeight = dp(52)
                     elevation = 0f
                     setOnClickListener {
                         drawer.dismiss()
                         loadChatSession(session.id)
                     }
                 }
+                row.addView(open, LinearLayout.LayoutParams(0, dp(54), 1f))
+                val remove = MaterialButton(this).apply {
+                    text = ""
+                    setIconResource(R.drawable.ic_close)
+                    iconTint = android.content.res.ColorStateList.valueOf(drawerMuted)
+                    contentDescription = "Hapus percakapan: ${session.title}"
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                    insetTop = 0
+                    insetBottom = 0
+                    minWidth = dp(44)
+                    minHeight = dp(48)
+                    setOnClickListener {
+                        MaterialAlertDialogBuilder(this@MainActivity)
+                            .setTitle("Hapus percakapan?")
+                            .setMessage("Percakapan \"${session.title.ifBlank { "Percakapan baru" }}\" beserta seluruh pesannya akan dihapus dari HP ini. Pengetahuan Tata tidak ikut dihapus.")
+                            .setNegativeButton("Batal", null)
+                            .setPositiveButton("Hapus") { _, _ ->
+                                runCatching { knowledgeStore.deleteChatSession(session.id) }
+                                    .onSuccess {
+                                        if (activeChatSessionId == session.id) {
+                                            activeChatSessionId = -1L
+                                            logView.removeAllViews()
+                                            lastUserQuestionForCorrection = ""
+                                            appendLog("Tata", "Percakapan telah dihapus. Mulai obrolan baru kapan saja.", persist = false)
+                                        }
+                                        drawer.dismiss()
+                                        Toast.makeText(this@MainActivity, "Percakapan dihapus.", Toast.LENGTH_SHORT).show()
+                                        showNavigationMenu()
+                                    }
+                                    .onFailure {
+                                        Toast.makeText(this@MainActivity, "Percakapan gagal dihapus.", Toast.LENGTH_SHORT).show()
+                                    }
+                            }
+                            .show()
+                    }
+                }
+                row.addView(remove, LinearLayout.LayoutParams(dp(44), dp(54)))
                 menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(54)).apply {
-                    bottomMargin = dp(3)
+                    bottomMargin = dp(4)
                 })
             }
         }

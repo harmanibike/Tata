@@ -84,6 +84,17 @@ class TataReasoningCoordinatorTest {
     }
 
     @Test
+    fun routesMultiStepStoryProblemThroughCoordinator() {
+        val result = coordinator.solveDeterministic(
+            "Ani punya 20 kelereng, membeli 5 lagi, lalu memberikan 3 kepada temannya. Berapa sisa kelereng?"
+        )
+        assertNotNull(result)
+        assertEquals(TataReasoningCoordinator.Kind.STORY_PROBLEM, result!!.kind)
+        assertTrue(result.answer.contains("Langkah 1: 20 + 5 = 25"))
+        assertTrue(result.answer.contains("Langkah 2: 25 − 3 = 22"))
+    }
+
+    @Test
     fun doesNotGuessWhenStoryProblemIsAmbiguous() {
         assertNull(
             coordinator.solveDeterministic(

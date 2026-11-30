@@ -47,12 +47,6 @@ internal class TataReasoningCoordinator(
         if (understanding.intent == QuestionUnderstandingEngine.Intent.UNCLEAR) {
             understanding.clarification?.let { return checkedResult(Kind.LOGIC, it) }
         }
-        logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return checkedResult(Kind.LOGIC, it)
-        }
-        legacyLogic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return checkedResult(Kind.LOGIC, it)
-        }
         numberTheory.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
@@ -88,6 +82,12 @@ internal class TataReasoningCoordinator(
         }
         storySolver.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return checkedResult(Kind.STORY_PROBLEM, mathAnswerFormatter.format(rawText, it))
+        }
+        logic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return checkedResult(Kind.LOGIC, it)
+        }
+        legacyLogic.analyze(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return checkedResult(Kind.LOGIC, it)
         }
         return null
     }

@@ -6,7 +6,7 @@ from pathlib import Path
 from build_review_queue import build_review_queue
 
 
-def make_record(example_id, source_id, split="unassigned", privacy="passed", quality="pending", prompt=None):
+def make_record(example_id, source_id, split="unassigned", privacy="passed", quality="pending", prompt=None, training_consent="pending"):
     return {
         "schema_version": 1, "example_id": example_id,
         "source": {"source_id": source_id, "title": "Materi berizin",
@@ -16,7 +16,8 @@ def make_record(example_id, source_id, split="unassigned", privacy="passed", qua
             {"role": "user", "content": prompt or f"Pertanyaan unik {example_id}?"},
             {"role": "assistant", "content": f"Jawaban unik untuk {example_id}."},
         ],
-        "privacy_review": privacy, "quality_review": quality, "split": split,
+        "privacy_review": privacy, "quality_review": quality,
+        "training_consent": training_consent, "split": split,
     }
 
 
@@ -44,9 +45,9 @@ class ReviewQueueTests(unittest.TestCase):
 
     def test_includes_approved_near_duplicate_candidates(self):
         records = [
-            make_record("near-a", "src-a", "train", quality="passed",
+            make_record("near-a", "src-a", "train", quality="passed", training_consent="granted",
                         prompt="Bagaimana cara merawat sepeda gunung?"),
-            make_record("near-b", "src-b", "validation", quality="passed",
+            make_record("near-b", "src-b", "validation", quality="passed", training_consent="granted",
                         prompt="Bagaimana cara merawat sepeda gunung"),
         ]
         source, output = self.setup_corpus(records)
@@ -55,6 +56,23 @@ class ReviewQueueTests(unittest.TestCase):
         self.assertEqual(2, len(queue["items"]))
         self.assertTrue(all(x["related_examples"] for x in queue["items"]))
         self.assertTrue(all(any(reason.startswith("near_duplicate_prompt") for reason in x["reasons"]) for x in queue["items"]))
+
+    def test_queue_surfaces_missing_or_pending_consent_but_not_denied(self):
+        records = [
+            make_record("pending-consent", "src-1", quality="passed", training_consent="pending"),
+            make_record("missing-consent", "src-2", quality="passed", training_consent=None),
+            make_record("denied-consent", "src-3", quality="passed", training_consent="denied"),
+        ]
+        del records[1]["training_consent"]
+        source, output = self.setup_corpus(records)
+
+        build_review_queue(source, output)
+        queue = json.loads(output.read_text(encoding="utf-8"))
+        by_id = {item["example_id"]: item for item in queue["items"]}
+
+        self.assertEqual({"pending-consent", "missing-consent"}, set(by_id))
+        self.assertIn("training_consent_pending", by_id["pending-consent"]["reasons"])
+        self.assertEqual("pending", by_id["missing-consent"]["training_consent"])
 
     def test_refuses_to_overwrite_queue(self):
         source, output = self.setup_corpus([make_record("one", "src-one")])

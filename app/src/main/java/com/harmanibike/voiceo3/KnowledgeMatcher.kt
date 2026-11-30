@@ -59,3 +59,40 @@ object KnowledgeMatcher {
             .replace(Regex("\\s+"), " ")
             .trim()
 }
+
+
+/**
+ * Builds lightweight retrieval hints from a human-reviewed Learning Lab entry.
+ * These terms improve local lookup only; they do not verify facts or train model weights.
+ */
+object LearningKeywordExtractor {
+    private val ignored = setOf(
+        "yang", "dan", "atau", "untuk", "dengan", "dari", "pada", "dalam", "adalah",
+        "ialah", "akan", "bisa", "dapat", "tidak", "juga", "lebih", "saat", "oleh",
+        "karena", "apa", "siapa", "kapan", "dimana", "bagaimana", "mengapa", "kenapa",
+        "tolong", "jelaskan", "sebutkan", "tentang", "mereka", "kami", "kita", "anda",
+        "saya", "serta", "agar", "maka", "jika", "the", "and", "for", "with", "from",
+        "this", "that", "are", "was", "were", "have", "has"
+    )
+
+    fun extract(question: String, reviewedAnswer: String, limit: Int = 20): List<String> {
+        if (limit <= 0) return emptyList()
+        val questionTerms = tokens(question)
+        val answerTerms = tokens(reviewedAnswer)
+        val ranked = linkedMapOf<String, Int>()
+        questionTerms.forEach { ranked[it] = 4 }
+        answerTerms.forEach { term -> ranked[term] = (ranked[term] ?: 0) + 1 }
+        return ranked.entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length })
+            .take(limit)
+            .map { it.key }
+    }
+
+    private fun tokens(value: String): List<String> =
+        Regex("[\\p{L}]{4,}")
+            .findAll(value.lowercase(Locale("id", "ID")))
+            .map { it.value }
+            .filterNot { it in ignored }
+            .distinct()
+            .toList()
+}

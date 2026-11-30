@@ -12,6 +12,32 @@ class LocalConversationContext(
     private val promptLimit: Int = 1400
 ) {
     private val turns = ArrayDeque<Pair<String, String>>()
+    private var activeTopic: String = ""
+
+    fun resolveQuestion(rawQuestion: String): String {
+        val question = rawQuestion.trim()
+        if (question.isBlank() || !isFollowUp(question)) return question
+        val topic = activeTopic.ifBlank {
+            extractTopic(turns.lastOrNull()?.first.orEmpty())
+        }
+        return if (topic.isBlank()) question else "$question\nTopik percakapan: $topic"
+    }
+
+    private fun extractTopic(question: String): String {
+        val clean = question.trim().trimEnd('?', '!', '.', ',')
+        val lower = clean.lowercase(Locale("id", "ID"))
+        val markers = listOf(
+            "tentang ", "mengenai ", "apa itu ", "jelaskan ", "terangkan ", "berita tentang ", "informasi tentang ",
+            "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
+        )
+        val marker = markers.firstOrNull { lower.startsWith(it) }
+        if (marker != null) return clean.drop(marker.length).trim().take(100)
+        val aboutIndex = maxOf(lower.lastIndexOf(" tentang "), lower.lastIndexOf(" mengenai "))
+        if (aboutIndex >= 0) return clean.substring(aboutIndex).trim().substringAfter(' ').trim().take(100)
+        val adalah = lower.indexOf(" adalah ")
+        if (adalah > 0) return clean.substring(0, adalah).trim().take(100)
+        return ""
+    }
 
     fun buildPrompt(rawQuestion: String): String {
         val question = rawQuestion.trim().take(700)
@@ -30,12 +56,17 @@ class LocalConversationContext(
         val cleanQuestion = question.trim().take(180)
         val cleanAnswer = answer.trim().take(260)
         if (cleanQuestion.isBlank() || cleanAnswer.isBlank()) return
+        val detectedTopic = extractTopic(cleanQuestion)
+        // A new standalone question starts a new topic, even when its topic
+        // cannot be extracted. Short follow-ups keep the current topic alive.
+        if (!isFollowUp(cleanQuestion)) activeTopic = detectedTopic
         turns.addLast(cleanQuestion to cleanAnswer)
         while (turns.size > maxTurns.coerceAtLeast(1)) turns.removeFirst()
     }
 
     fun clear() {
         turns.clear()
+        activeTopic = ""
     }
 
     fun size(): Int = turns.size
@@ -49,7 +80,11 @@ class LocalConversationContext(
         val phrases = listOf(
             "lanjutkan", "lanjut", "teruskan", "terus",
             "jelaskan lagi", "perjelas", "lebih rinci", "lebih detail",
+            "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",
+            "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
+            "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
             "contohnya", "contoh lainnya", "contoh lain",
+            "berikan contoh", "beri contoh", "kasih contoh",
             "apa maksudnya", "maksudnya apa", "mengapa demikian",
             "kenapa begitu", "bagaimana dengan itu", "bagaimana tadi",
             "yang tadi", "hal tadi", "topik tadi", "itu bagaimana",

@@ -11,7 +11,10 @@ import java.util.Locale
  */
 class LocalReasoningEngine {
     fun calculate(rawText: String): String? {
+        // Tanda "=" di akhir lazim dipakai saat pengguna mengetik soal langsung
+        // (misalnya "125+25="). Terima hanya sebagai penanda akhir, bukan operator.
         val normalizedText = rawText.lowercase(Locale("id", "ID")).trim()
+            .let { if (it.endsWith("=")) it.dropLast(1).trimEnd() else it }
         convertUnit(normalizedText)?.let { return it }
         calculateBusiness(normalizedText)?.let { return it }
 
@@ -227,4 +230,84 @@ class LocalReasoningEngine {
             while (position < input.length && input[position].isWhitespace()) position++
         }
     }
+}
+
+
+/**
+ * Klasifikasi konteks dan penalaran dasar secara offline.
+ * Premis fiksi/pengandaian tidak diperlakukan sebagai fakta dunia nyata.
+ */
+internal class LogicContextEngine {
+    fun analyze(rawText: String): String? {
+        val text = normalize(rawText)
+        if (text.isBlank()) return null
+
+        val explicitClassification = listOf(
+            "bedakan fakta dan fiksi", "bedakan fiksi dan fakta",
+            "ini fiksi atau fakta", "ini fakta atau fiksi",
+            "analisis logika", "uji logika", "tes logika"
+        ).any { text.contains(it) }
+        val target = normalize(
+            rawText.replaceFirst(
+                Regex("(?i)^(?:tolong\\s+)?(?:bedakan fakta dan fiksi|bedakan fiksi dan fakta|ini fiksi atau fakta|ini fakta atau fiksi|analisis logika|uji logika|tes logika)\\s*[:,-]?\\s*"),
+                ""
+            )
+        )
+        val hypotheticalCue = Regex("\\b(jika|kalau|andaikan|misalkan|seandainya|anggap saja|bagaimana jika)\\b")
+            .containsMatchIn(target)
+        val asksForReasoning = Regex(
+            "\\b(apakah|mengapa|kenapa|jelaskan|uraikan|apa akibat|apa kesimpulan|jawab langsung)\\b"
+        ).containsMatchIn(text)
+        val asksForClassification = explicitClassification ||
+            Regex("\\b(klasifikasikan|termasuk kategori apa|ini termasuk apa|fakta atau fiksi)\\b")
+                .containsMatchIn(text)
+
+        // Evaluasi premis yang jelas terlebih dahulu; kata "jika" tidak boleh
+        // membuat pertanyaan sebab-akibat otomatis berhenti pada label hipotesis.
+        val oxygenPremise = Regex("\\bsemua manusia membutuhkan oksigen\\b").containsMatchIn(target)
+        val oxygenQuestion = Regex("\\b(manusia|orang)\\b.*\\b(hidup|bertahan hidup)\\b.*\\btanpa oksigen\\b")
+            .containsMatchIn(target) ||
+            Regex("\\b(bisa|dapat)\\b.*\\b(hidup|bertahan hidup)\\b.*\\btanpa oksigen\\b")
+                .containsMatchIn(target)
+        if (!asksForClassification && oxygenPremise && oxygenQuestion) {
+            return "Tidak. Berdasarkan premis bahwa semua manusia membutuhkan oksigen untuk hidup, manusia tidak dapat hidup tanpa oksigen. Oksigen diperlukan tubuh untuk menghasilkan energi; kekurangannya mengganggu fungsi organ dan dapat berakibat fatal."
+        }
+
+        val death = Regex("\\b(mati|meninggal|tewas)\\b").containsMatchIn(target)
+        val speech = Regex("\\b(bicara|berbicara|ngomong|berkata|bersuara)\\b").containsMatchIn(target)
+        if (death && speech) {
+            val framing = if (hypotheticalCue) "Bentuk kalimatnya adalah HIPOTESIS/PENGANDAIAN karena menggunakan kondisi “jika”. " else ""
+            return framing + "Analisis logika: pernyataan ini bertentangan jika dimaksudkan secara harfiah. Dalam kondisi nyata, orang yang telah meninggal tidak dapat berbicara secara biologis. Namun, jika ini premis cerita fiksi—misalnya tokoh menjadi hantu atau berbicara melalui rekaman—hal itu dapat berlaku di dalam cerita. Jadi, konteksnya menentukan: kontradiksi untuk kenyataan biasa, tetapi bisa menjadi aturan fiksi."
+        }
+
+        val animal = Regex("\\b(ayam|hewan|kucing|anjing)\\b").containsMatchIn(target)
+        val change = Regex("\\b(berubah|bertransformasi|menjadi|disulap)\\b").containsMatchIn(target)
+        val stone = Regex("\\b(batu|patung batu|batuan)\\b").containsMatchIn(target)
+        if (animal && change && stone) {
+            val framing = if (hypotheticalCue) "Bentuk kalimatnya adalah HIPOTESIS/PENGANDAIAN. " else ""
+            return framing + "Analisis konteks: ayam yang berubah menjadi batu bukan kejadian yang dikenal mungkin terjadi secara biologis dalam kondisi nyata. Jika dimaksudkan sebagai dongeng, fantasi, sihir, atau cerita fiksi, perubahan itu boleh terjadi sebagai aturan dunia cerita. Kesimpulan: klaim nyata tidak didukung; sebagai premis fiksi, boleh digunakan."
+        }
+
+        val fiction = Regex("\\b(fiksi|fantasi|dongeng|khayalan|cerita rekaan|dalam cerita|di dunia cerita|sihir|tokoh cerita|buat cerita|ceritakan kisah)\\b")
+            .containsMatchIn(target) ||
+            (explicitClassification && Regex("\\b(naga|peri|unicorn|manusia bersayap)\\b").containsMatchIn(target))
+        if (fiction) {
+            return "Klasifikasi: FIKSI/FANTASI. Pernyataan ini ditempatkan dalam dunia rekaan. Peristiwanya boleh terjadi sesuai aturan cerita, tetapi tidak otomatis menjadi fakta di dunia nyata. Saya akan memeriksa konsistensi ceritanya berdasarkan aturan yang diberikan."
+        }
+
+        if (hypotheticalCue && (asksForClassification || !asksForReasoning)) {
+            return "Klasifikasi: HIPOTESIS/PENGANDAIAN. Ini adalah kondisi yang diminta untuk dibayangkan atau diuji, bukan pernyataan bahwa peristiwa tersebut benar-benar terjadi. Saya akan menerima premisnya sementara, lalu memeriksa apakah kesimpulannya mengikuti premis dan membedakannya dari kondisi nyata."
+        }
+
+        if (explicitClassification) {
+            return "Saya bisa mengklasifikasikannya, tetapi perlu kalimat atau cerita yang ingin diperiksa. Saya akan membedakan fakta yang dapat diverifikasi, fiksi yang mengikuti aturan cerita, hipotesis/pengandaian, dan kontradiksi logis."
+        }
+        return null
+    }
+
+    private fun normalize(value: String): String =
+        value.lowercase(java.util.Locale("id", "ID"))
+            .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
 }

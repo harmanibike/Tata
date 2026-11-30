@@ -10,6 +10,21 @@ class LocalReasoningEngineTest {
     private val engine = LocalReasoningEngine()
 
     @Test
+    fun calculatesDirectExpressionsWithoutACommandWordOrTrailingEquals() {
+        assertEquals("Hasil perhitungannya adalah 150.", engine.calculate("125 + 25"))
+        assertEquals("Hasil perhitungannya adalah 150.", engine.calculate("125+25="))
+        assertEquals("Hasil perhitungannya adalah 4.", engine.calculate("2+2="))
+        assertEquals("Hasil perhitungannya adalah 3.", engine.calculate("12/4"))
+        assertEquals("Hasil perhitungannya adalah 180.", engine.calculate("12×15="))
+        assertEquals("Hasil perhitungannya adalah 5.", engine.calculate("(8+2)/2="))
+    }
+
+    @Test
+    fun rejectsEqualsSignInsideAnExpression() {
+        assertEquals(null, engine.calculate("125=25+100"))
+    }
+
+    @Test
     fun calculatesIndonesianAdditionAndMultiplicationPrecedence() {
         assertEquals("Hasil perhitungannya adalah 200.", engine.calculate("berapa 125 tambah 75"))
         assertEquals("Hasil perhitungannya adalah 40.", engine.calculate("hitung 20 tambah 5 kali 4"))
@@ -204,14 +219,12 @@ class LocalReasoningEngineTest {
 
     @Test
     fun answersIdentityQuestionsWithOnlyRelevantInformation() {
-        assertEquals(
-            "Saya Tata AI, asisten digital Android yang sedang dikembangkan untuk membantu Anda.",
-            TataIdentity.answer("Siapa Tata AI?")
-        )
-        assertEquals(
-            "AI adalah singkatan dari Artificial Intelligence, yaitu kecerdasan buatan.",
-            TataIdentity.answer("Apa arti AI?")
-        )
+        val identityAnswer = TataIdentity.answer("Siapa Tata AI?")
+        assertTrue(identityAnswer.contains("Saya Tata AI"))
+        assertTrue(identityAnswer.contains("kecerdasan buatan"))
+        val aiMeaningAnswer = TataIdentity.answer("Apa arti AI?")
+        assertTrue(aiMeaningAnswer.contains("Artificial Intelligence"))
+        assertTrue(aiMeaningAnswer.contains("kecerdasan buatan"))
         assertTrue(TataIdentity.answer("Versi berapa?", "2.4.0").contains("2.4.0"))
         assertTrue(TataIdentity.answer("Apa kemampuanmu?").contains("pengetahuan lokal"))
     }
@@ -224,9 +237,21 @@ class LocalReasoningEngineTest {
         assertTrue(standalone.startsWith("Pertanyaan pengguna:"))
         assertFalse(standalone.contains("fotosintesis"))
 
+        assertTrue(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan: fotosintesis"))
+        assertTrue(context.resolveQuestion("Apa manfaatnya?").contains("Topik percakapan: fotosintesis"))
+
         val followUp = context.buildPrompt("Contohnya bagaimana?")
         assertTrue(followUp.contains("fotosintesis"))
         assertTrue(followUp.contains("Contohnya bagaimana?"))
+
+        context.remember("Apa manfaatnya?", "Membantu proses kehidupan tumbuhan.")
+        assertTrue(context.resolveQuestion("Berikan contoh lainnya.")
+            .contains("Topik percakapan: fotosintesis"))
+        assertTrue(context.resolveQuestion("Beri contoh lain.")
+            .contains("Topik percakapan: fotosintesis"))
+        context.clear()
+        assertEquals(0, context.size())
+        assertFalse(context.resolveQuestion("Contohnya bagaimana?").contains("Topik percakapan:"))
     }
 
     @Test
@@ -240,6 +265,8 @@ class LocalReasoningEngineTest {
         assertFalse(prompt.contains("Pertanyaan satu"))
         assertTrue(prompt.contains("Pertanyaan dua"))
         assertTrue(prompt.contains("Pertanyaan tiga"))
+        assertEquals("Lanjutkan", context.resolveQuestion("Lanjutkan"))
+        assertEquals("Lanjutkan", context.resolveQuestion("Lanjutkan"))
         context.clear()
         assertEquals(0, context.size())
         assertTrue(context.buildPrompt("Lanjutkan").startsWith("Pertanyaan pengguna:"))
@@ -263,6 +290,16 @@ class LocalReasoningEngineTest {
     fun webSearchRequiresAnExplicitRequest() {
         assertTrue(ResearchIntent.isExplicitWebSearch("Cari di internet tentang sejarah Kediri"))
         assertTrue(ResearchIntent.isExplicitWebSearch("Tolong telusuri web harga sepeda"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Tolong cari berita terbaru tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Cari berita di internet tentang teknologi AI"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan berita tentang inflasi"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Tolong carikan berita ekonomi Indonesia"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan 3 berita tentang emas"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan 2 layanan bengkel"))
+        assertTrue(ResearchIntent.isExplicitWebSearch("Carikan layanan bengkel di Kediri"))
+        assertTrue(ResearchIntent.isNewsSearch("Carikan 3 berita tentang emas"))
+        assertFalse(ResearchIntent.isNewsSearch("Carikan 2 layanan bengkel di Kediri"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Jelaskan sejarah Kediri"))
         assertFalse(ResearchIntent.isExplicitWebSearch("Apa itu kecerdasan buatan"))
     }
@@ -271,6 +308,33 @@ class LocalReasoningEngineTest {
     fun webSearchPrefixIsRemovedFromQuery() {
         assertEquals("sejarah Kediri", ResearchIntent.cleanQuery("Cari di internet tentang sejarah Kediri"))
         assertEquals("harga sepeda", ResearchIntent.cleanQuery("tolong telusuri web harga sepeda"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Cari berita tentang emas"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Tolong cari berita terbaru tentang emas"))
+        assertEquals("teknologi AI", ResearchIntent.cleanQuery("Cari berita di internet tentang teknologi AI"))
+        assertEquals("inflasi", ResearchIntent.cleanQuery("Carikan berita tentang inflasi"))
+        assertEquals("ekonomi Indonesia", ResearchIntent.cleanQuery("Tolong carikan berita ekonomi Indonesia"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Carikan 3 berita tentang emas"))
+        assertEquals("bengkel", ResearchIntent.cleanQuery("Carikan 2 layanan bengkel"))
+        assertEquals(3, ResearchIntent.resultLimit("Carikan 3 berita tentang emas"))
+        assertEquals(2, ResearchIntent.resultLimit("Carikan 2 layanan bengkel"))
+        assertEquals(5, ResearchIntent.resultLimit("Cari berita tentang emas"))
+        assertEquals(10, ResearchIntent.resultLimit("Carikan 25 berita tentang emas"))
+        assertEquals("bengkel di Kediri", ResearchIntent.cleanQuery("Carikan layanan bengkel di Kediri"))
+        assertEquals("emas", ResearchIntent.cleanQuery("Carikan 3 berita hari ini tentang emas"))
+        assertEquals("", ResearchIntent.cleanQuery("Carikan 3 berita"))
+        assertEquals(1, ResearchIntent.dateWindowDays("Carikan berita hari ini tentang emas"))
+        assertEquals(7, ResearchIntent.dateWindowDays("Carikan berita inflasi dalam 7 hari terakhir"))
+        assertEquals(30, ResearchIntent.dateWindowDays("Carikan berita ekonomi bulan ini"))
+        assertEquals(null, ResearchIntent.dateWindowDays("Carikan berita tentang emas"))
+    }
+
+    @Test
+    fun topicMatcherAcceptsDifferentRequestedTopicsAndRejectsGenericHeadlines() {
+        assertTrue(NewsTopicMatcher.matches("emas", "Harga emas dunia menguat", "Pasar logam mulia bergerak naik"))
+        assertTrue(NewsTopicMatcher.matches("inflasi", "Inflasi Indonesia melandai", "Data harga konsumen terbaru"))
+        assertTrue(NewsTopicMatcher.matches("teknologi AI", "Perusahaan teknologi meluncurkan AI baru", ""))
+        assertFalse(NewsTopicMatcher.matches("inflasi", "Berita politik nasional terbaru", "Pembahasan kabinet dan pemilu"))
+        assertTrue(NewsTopicMatcher.matches("berita terbaru", "Berita utama hari ini", ""))
     }
 
     @Test
@@ -419,5 +483,84 @@ class LocalReasoningEngineTest {
         val matches = KnowledgeMatcher.rank("Apa itu AI?", entries)
         assertEquals(1, matches.size)
         assertEquals("AI adalah kecerdasan buatan.", matches.first().entry.answer)
+    }
+}
+
+
+class LogicContextEngineTest {
+    private val engine = LogicContextEngine()
+
+    @Test
+    fun identifiesLiteralDeathAndSpeechAsARealWorldContradiction() {
+        val answer = engine.analyze("Jika saya mati, saya berbicara")!!
+        assertTrue(answer.contains("bertentangan"))
+        assertTrue(answer.contains("cerita fiksi"))
+    }
+
+    @Test
+    fun separatesAnimalTransformationFantasyFromRealWorldClaim() {
+        val answer = engine.analyze("Ayam bisa berubah jadi batu")!!
+        assertTrue(answer.contains("kondisi nyata"))
+        assertTrue(answer.contains("fiksi"))
+    }
+
+    @Test
+    fun recognizesFictionAsASeparateStoryContext() {
+        val answer = engine.analyze("Ini fiksi atau fakta: naga menjaga kerajaan")!!
+        assertTrue(answer.contains("FIKSI/FANTASI"))
+        assertTrue(answer.contains("dunia rekaan"))
+    }
+
+    @Test
+    fun recognizesHypotheticalPremises() {
+        val answer = engine.analyze("Andaikan manusia bisa terbang, apa akibatnya?")!!
+        assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
+        assertTrue(answer.contains("bukan pernyataan"))
+    }
+
+    @Test
+    fun asksForTextWhenClassificationRequestHasNoStatement() {
+        val answer = engine.analyze("Tolong bedakan fakta dan fiksi")!!
+        assertTrue(answer.contains("perlu kalimat atau cerita"))
+    }
+
+    @Test
+    fun leavesOrdinaryQuestionsForOtherEngines() {
+        assertEquals(null, engine.analyze("Berapa 2 tambah 3?"))
+        assertEquals(null, engine.analyze("Siapa presiden Indonesia?"))
+    }
+
+    @Test
+    fun reasonsFromAnOxygenPremiseInsteadOfReturningOnlyHypothesisLabel() {
+        val answer = engine.analyze(
+            "Jika semua manusia membutuhkan oksigen, apakah manusia bisa hidup tanpa oksigen?"
+        )!!
+        assertTrue(answer.startsWith("Tidak."))
+        assertTrue(answer.contains("Berdasarkan premis"))
+        assertFalse(answer.contains("Klasifikasi: HIPOTESIS"))
+    }
+
+    @Test
+    fun followsDirectAnswerInstructionForOxygenReasoningQuestion() {
+        val answer = engine.analyze(
+            "Jawab langsung: Jika semua manusia membutuhkan oksigen, apakah manusia dapat hidup tanpa oksigen? Jelaskan alasannya dalam 2 kalimat. Jangan mengklasifikasikan pertanyaan."
+        )!!
+        assertTrue(answer.startsWith("Tidak."))
+        assertTrue(answer.contains("Oksigen diperlukan tubuh"))
+        assertFalse(answer.contains("Klasifikasi: HIPOTESIS"))
+    }
+
+    @Test
+    fun explicitClassificationRequestIsNotReplacedByPremiseEvaluation() {
+        val answer = engine.analyze(
+            "Klasifikasikan: Jika semua manusia membutuhkan oksigen, apakah manusia bisa hidup tanpa oksigen?"
+        )!!
+        assertTrue(answer.contains("HIPOTESIS/PENGANDAIAN"))
+    }
+
+    @Test
+    fun keepsDeathAndSpeechContradictionDetection() {
+        val answer = engine.analyze("Jika saya mati, saya berbicara")!!
+        assertTrue(answer.contains("bertentangan"))
     }
 }

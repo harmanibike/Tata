@@ -22,11 +22,14 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
     for record in records:
         privacy = record.get("privacy_review")
         quality = record.get("quality_review")
+        consent = record.get("training_consent", "pending")
         reasons = []
         if privacy == "pending":
             reasons.append("privacy_review_pending")
         if quality == "pending":
             reasons.append("quality_review_pending")
+        if consent not in {"granted", "denied"}:
+            reasons.append("training_consent_pending")
         if reasons:
             queue[record["example_id"]] = {
                 "example_id": record["example_id"],
@@ -35,22 +38,26 @@ def build_review_queue(corpus_path: Path, output_path: Path) -> dict:
                 "split": record.get("split", "unassigned"),
                 "privacy_review": privacy,
                 "quality_review": quality,
+                "training_consent": consent,
                 "reasons": reasons,
                 "related_examples": [],
             }
+    records_by_id = {record["example_id"]: record for record in records}
     duplicate_stats = near_duplicate_prompt_stats(records)
     for pair in duplicate_stats["review_candidates"]:
         for current, related in (
             (pair["example_id_a"], pair["example_id_b"]),
             (pair["example_id_b"], pair["example_id_a"]),
         ):
+            current_record = records_by_id.get(current, {})
             item = queue.setdefault(current, {
                 "example_id": current,
-                "source_id": None,
-                "license": None,
-                "split": None,
-                "privacy_review": "passed",
-                "quality_review": "passed",
+                "source_id": current_record.get("source", {}).get("source_id"),
+                "license": current_record.get("source", {}).get("license"),
+                "split": current_record.get("split", "unassigned"),
+                "privacy_review": current_record.get("privacy_review", "passed"),
+                "quality_review": current_record.get("quality_review", "passed"),
+                "training_consent": current_record.get("training_consent", "pending"),
                 "reasons": [],
                 "related_examples": [],
             })

@@ -1,73 +1,30 @@
-name: Build Tata AI APK
+name: Build Tata AI APK (Manual Release)
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+  push:
+    branches:
+      - test/transformer-runtime-smoke
 
 permissions:
   contents: read
 
 jobs:
-  build-debug:
+  build-release:
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.2'
-      - name: Install Android NDK and CMake
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;27.2.12479018" "cmake;3.22.1"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
-
-      - name: Run local reasoning unit tests
-        run: gradle testDebugUnitTest --no-daemon
-
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: tata-ai-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-
-  build-signed-release:
-    needs: build-debug
-    runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       TATA_KEYSTORE_BASE64: ${{ secrets.TATA_KEYSTORE_BASE64 }}
       TATA_STORE_PASSWORD: ${{ secrets.TATA_STORE_PASSWORD }}
       TATA_KEY_ALIAS: ${{ secrets.TATA_KEY_ALIAS }}
       TATA_KEY_PASSWORD: ${{ secrets.TATA_KEY_PASSWORD }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
       - name: Install Android NDK and CMake
@@ -76,33 +33,55 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;27.2.12479018" "cmake;3.22.1"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;34.0.0"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
-
-      - name: Restore private release keystore
-        if: ${{ env.TATA_KEYSTORE_BASE64 != '' && env.TATA_STORE_PASSWORD != '' && env.TATA_KEY_ALIAS != '' && env.TATA_KEY_PASSWORD != '' }}
+      - name: Validate required release signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TATA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.TATA_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TATA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TATA_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub Actions secret TATA_${name} is missing. Follow docs/RELEASE_SIGNING.md."
+              exit 1
+            fi
+          done
+      - name: Restore private release keystore
+        run: |
+          set -euo pipefail
           printf '%s' "$TATA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tata-release.jks"
           test -s "$RUNNER_TEMP/tata-release.jks"
-
+          keytool -list -keystore "$RUNNER_TEMP/tata-release.jks" -storepass "$TATA_STORE_PASSWORD" -alias "$TATA_KEY_ALIAS" >/dev/null
       - name: Build signed release APK
-        if: ${{ env.TATA_KEYSTORE_BASE64 != '' && env.TATA_STORE_PASSWORD != '' && env.TATA_KEY_ALIAS != '' && env.TATA_KEY_PASSWORD != '' }}
         env:
           TATA_SIGNING_STORE_FILE: ${{ runner.temp }}/tata-release.jks
           TATA_SIGNING_STORE_PASSWORD: ${{ env.TATA_STORE_PASSWORD }}
           TATA_SIGNING_KEY_ALIAS: ${{ env.TATA_KEY_ALIAS }}
           TATA_SIGNING_KEY_PASSWORD: ${{ env.TATA_KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
+      - name: Verify release APK signature and package identity
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$APKSIGNER" verify --print-certs "$APK"
+          PACKAGE="$("$AAPT" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          if [ "$PACKAGE" != "com.harmanibike.voiceo3" ]; then
+            echo "::error::Unexpected Release applicationId: $PACKAGE"
+            exit 1
+          fi
+          echo "Verified signed Release APK for $PACKAGE"
 
       - name: Upload signed release APK
-        if: ${{ env.TATA_KEYSTORE_BASE64 != '' && env.TATA_STORE_PASSWORD != '' && env.TATA_KEY_ALIAS != '' && env.TATA_KEY_PASSWORD != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: tata-ai-signed-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-
-      - name: Explain missing signing secrets
-        if: ${{ env.TATA_KEYSTORE_BASE64 == '' || env.TATA_STORE_PASSWORD == '' || env.TATA_KEY_ALIAS == '' || env.TATA_KEY_PASSWORD == '' }}
-        run: echo "Release signing belum dijalankan. Tambahkan empat GitHub Actions Secrets sesuai README."

@@ -35,3 +35,40 @@ object KnowledgeAnswerComposer {
             .replace(Regex("\\s+"), " ")
             .trim()
 }
+
+/**
+ * Curated facts shipped with the app so common questions can be answered offline.
+ * This is deliberately a small, reviewed knowledge pack, not an unrestricted generator.
+ */
+object BuiltInKnowledge {
+    private val entries = listOf(
+        KnowledgeEntry(
+            question = "Apa fungsi freehub sepeda?",
+            keywords = listOf("freehub", "hub belakang", "roda belakang", "ratchet", "pawl", "kaset", "sprocket", "mengayuh", "meluncur"),
+            answer = "Freehub adalah mekanisme pada hub roda belakang yang menghubungkan kaset/sprocket dengan roda saat kita mengayuh, tetapi memungkinkan roda tetap berputar bebas ketika kita berhenti mengayuh. Mekanisme ratchet atau pawl di dalamnya juga biasanya menghasilkan suara klik saat roda meluncur. Singkatnya, freehub meneruskan tenaga kayuhan ke roda dan memungkinkan sepeda meluncur tanpa pedal terus berputar."
+        ),
+        KnowledgeEntry(
+            question = "Apa perbedaan freehub dan freewheel?",
+            keywords = listOf("freehub", "freewheel", "free wheel", "fungsi free wheel", "fungsi freewheel", "kaset", "ulir", "sprocket", "hub"),
+            answer = "Freehub adalah mekanisme satu arah yang menyatu dengan hub belakang; sprocket kaset dipasang pada badan freehub. Freewheel adalah unit sprocket dan mekanisme ratchet yang menyatu dan dipasang dengan ulir pada hub. Keduanya memungkinkan roda meluncur saat pedal berhenti dikayuh, tetapi sistem pemasangan dan letak mekanismenya berbeda."
+        ),
+        KnowledgeEntry(
+            question = "Apa fungsi derailleur sepeda?",
+            keywords = listOf("derailleur", "oper gigi", "pindah gigi", "rantai", "sprocket", "gear"),
+            answer = "Derailleur adalah mekanisme pemindah gigi pada sepeda. Derailleur menggeser rantai ke sprocket atau chainring lain agar rasio kayuhan berubah, sehingga pengendara dapat menyesuaikan kayuhan dengan kecepatan dan kondisi jalan."
+        ),
+        KnowledgeEntry(
+            question = "Apa fungsi rantai sepeda?",
+            keywords = listOf("rantai", "chain", "pedal", "crank", "sprocket", "tenaga"),
+            answer = "Rantai sepeda meneruskan tenaga putaran dari crank dan chainring menuju sprocket belakang, sehingga roda belakang dapat digerakkan."
+        ),
+        KnowledgeEntry(
+            question = "Apa fungsi crank sepeda?",
+            keywords = listOf("crank", "engkol", "pedal", "chainring", "bottom bracket"),
+            answer = "Crank atau engkol menghubungkan pedal dengan poros bottom bracket dan chainring. Saat pengendara menekan pedal, crank memutar chainring untuk meneruskan tenaga ke rantai."
+        )
+    )
+
+    fun answer(query: String): String? =
+        KnowledgeMatcher.rank(query, entries, 1).firstOrNull()?.entry?.answer
+}

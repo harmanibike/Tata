@@ -2,15 +2,16 @@ package com.harmanibike.voiceo3
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 
 data class KnowledgeEntry(
     val question: String,
     val keywords: List<String>,
-    val answer: String
+    val answer: String,
+    val source: String = ""
 )
 
 data class KnowledgeRevision(val id: Long, val knowledgeId: Long, val question: String, val keywords: String, val answer: String, val revisionType: String, val createdAt: Long)
@@ -28,7 +29,9 @@ data class LearningRecord(
     val correction: String,
     val source: String,
     val status: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val trainingConsent: Boolean = false,
+    val trainingConsentAt: Long = 0L
 )
 
 data class AssistantCapability(
@@ -43,17 +46,39 @@ data class AssistantCapability(
  * Penyimpanan lokal baru Tata AI.
  * Database dibuat bersih pada instalasi baru; data contoh/JSON lama tidak dimigrasikan.
  */
-class KnowledgeStore(context: Context) : SQLiteOpenHelper(
+class KnowledgeStore private constructor(
+    context: Context,
+    private val securityBootstrap: DatabaseSecurityBootstrap
+) : SQLiteOpenHelper(
     context.applicationContext,
     DATABASE_NAME,
+    securityBootstrap.passphrase,
     null,
-    DATABASE_VERSION
+    DATABASE_VERSION,
+    0,
+    null,
+    null,
+    true
 ) {
+    constructor(context: Context) : this(
+        context.applicationContext,
+        DatabaseSecurity.prepare(context.applicationContext)
+    )
+
     init {
-        // Reset penyimpanan lama sesuai permintaan: tidak mengimpor data knowledge.json.
-        context.applicationContext.deleteFile("knowledge.json")
-        writableDatabase
+        // Keep any legacy JSON file untouched; never import or delete user data automatically.
+        val db = writableDatabase
+        migrateLegacyDatabaseIfNeeded(db, securityBootstrap.legacyDatabase)
         ensureDefaultCapabilities()
+    }
+
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        // Clear sensitive SQLite/SQLCipher working memory and overwrite deleted database cells.
+        // PRAGMA statements can return result rows. SQLCipher's execSQL rejects
+        // row-producing statements, so consume them through rawQuery instead.
+        db.rawQuery("PRAGMA cipher_memory_security = ON", null).use { }
+        db.rawQuery("PRAGMA secure_delete = ON", null).use { }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -63,6 +88,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
                 question TEXT NOT NULL,
                 keywords TEXT NOT NULL DEFAULT '',
                 answer TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             )""".trimIndent()
         )
@@ -85,6 +111,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         createDynamicCapabilityTables(db)
         createLearningTable(db)
         createKnowledgeRevisionTable(db)
+        createSecurityMetaTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -92,6 +119,85 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 2) createDynamicCapabilityTables(db)
         if (oldVersion < 3) createLearningTable(db)
         if (oldVersion < 4) createKnowledgeRevisionTable(db)
+        if (oldVersion < 5) insertDefaultNewsSources(db)
+        if (oldVersion < 6) createSecurityMetaTable(db)
+        if (oldVersion < 7) db.execSQL("ALTER TABLE knowledge ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+        // Versions before 3 create the table with the current schema above; only existing
+        // Learning Lab tables from versions 3 through 7 need these additive columns.
+        if (shouldAddLearningConsentColumns(oldVersion)) {
+            db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+    private fun createSecurityMetaTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS security_meta (meta_key TEXT PRIMARY KEY, meta_value TEXT NOT NULL)")
+    }
+
+    /** Copy old plain SQLite rows into the encrypted database in one transaction. */
+    private fun migrateLegacyDatabaseIfNeeded(db: SQLiteDatabase, legacyFile: java.io.File?) {
+        if (legacyFile == null || !legacyFile.exists()) return
+
+        val completed = db.rawQuery(
+            "SELECT meta_value FROM security_meta WHERE meta_key=?",
+            arrayOf("plaintext_migration_v1")
+        ).use { it.moveToFirst() && it.getString(0) == "complete" }
+        if (completed) {
+            deleteLegacyDatabaseFiles(legacyFile)
+            return
+        }
+
+        val path = legacyFile.absolutePath.replace("'", "''")
+        db.execSQL("ATTACH DATABASE '$path' AS legacy KEY ''")
+        try {
+            db.beginTransaction()
+            try {
+                val tables = listOf(
+                    "knowledge", "chat_messages", "app_settings",
+                    "assistant_capabilities", "news_sources",
+                    "learning_records", "knowledge_revisions"
+                )
+                tables.forEach { table ->
+                    val sourceColumns = tableColumns(db, "legacy", table)
+                    val targetColumns = tableColumns(db, "main", table)
+                    val common = sourceColumns.filter { it in targetColumns }
+                    if (common.isNotEmpty()) {
+                        val columns = common.joinToString(", ") { "\"$it\"" }
+                        db.execSQL(
+                            "INSERT OR REPLACE INTO main.\"$table\" ($columns) " +
+                                "SELECT $columns FROM legacy.\"$table\""
+                        )
+                    }
+                }
+                db.execSQL(
+                    "INSERT OR REPLACE INTO security_meta(meta_key, meta_value) VALUES(?, ?)",
+                    arrayOf("plaintext_migration_v1", "complete")
+                )
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        } finally {
+            db.execSQL("DETACH DATABASE legacy")
+        }
+        deleteLegacyDatabaseFiles(legacyFile)
+    }
+
+    private fun tableColumns(db: SQLiteDatabase, schema: String, table: String): Set<String> {
+        val columns = linkedSetOf<String>()
+        db.rawQuery("PRAGMA $schema.table_info('$table')", null).use { cursor ->
+            while (cursor.moveToNext()) columns += cursor.getString(1)
+        }
+        return columns
+    }
+
+    private fun deleteLegacyDatabaseFiles(legacyFile: java.io.File) {
+        listOf(legacyFile, java.io.File(legacyFile.path + "-wal"), java.io.File(legacyFile.path + "-shm"))
+            .forEach { file ->
+                check(!file.exists() || file.delete()) {
+                    "Migrasi selesai, tetapi salinan database lama belum dapat dihapus."
+                }
+            }
     }
 
     private fun createKnowledgeRevisionTable(db: SQLiteDatabase) {
@@ -109,7 +215,9 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
                 source TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'perlu_ditinjau',
                 created_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL
+                updated_at INTEGER NOT NULL,
+                training_consent INTEGER NOT NULL DEFAULT 0,
+                training_consent_at INTEGER NOT NULL DEFAULT 0
             )""".trimIndent()
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_learning_created ON learning_records(created_at DESC)")
@@ -143,14 +251,23 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
                 "VALUES ('news_reader', 'Pembaca berita', 'Mengambil dan membacakan berita dari sumber RSS yang diaktifkan.', 1, 1, '{}', ?)",
             arrayOf(System.currentTimeMillis())
         )
-        db.execSQL(
-            "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
-            arrayOf("ANTARA", "https://www.antaranews.com/rss/terkini.xml", System.currentTimeMillis())
+        insertDefaultNewsSources(db)
+    }
+
+    /** Seed only missing defaults; never overwrites or disables sources configured by the user. */
+    private fun insertDefaultNewsSources(db: SQLiteDatabase) {
+        val defaults = listOf(
+            "ANTARA" to "https://www.antaranews.com/rss/terkini.xml",
+            "CNA Indonesia" to "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml",
+            "CNN Indonesia" to "https://www.cnnindonesia.com/rss",
+            "CNN Indonesia" to "https://www.cnnindonesia.com/nasional/rss"
         )
-        db.execSQL(
-            "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
-            arrayOf("CNA Indonesia", "https://www.cna.id/api/v1/rss-outbound-feed?_format=xml", System.currentTimeMillis())
-        )
+        defaults.forEach { (name, url) ->
+            db.execSQL(
+                "INSERT OR IGNORE INTO news_sources (name, feed_url, enabled, created_at) VALUES (?, ?, 1, ?)",
+                arrayOf(name, url, System.currentTimeMillis())
+            )
+        }
     }
 
     @Synchronized
@@ -214,13 +331,14 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
     fun getAll(): List<KnowledgeEntry> {
         val result = mutableListOf<KnowledgeEntry>()
         readableDatabase.rawQuery(
-            "SELECT question, keywords, answer FROM knowledge ORDER BY id ASC", null
+            "SELECT question, keywords, answer, source FROM knowledge ORDER BY id ASC", null
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 result += KnowledgeEntry(
                     cursor.getString(0),
                     cursor.getString(1).split("|").filter { it.isNotBlank() },
-                    cursor.getString(2)
+                    cursor.getString(2),
+                    cursor.getString(3)
                 )
             }
         }
@@ -246,12 +364,35 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         return getAll().filter { normalize(it.question) == target }
     }
 
+    /**
+     * Finds likely topic duplicates without changing or merging any approved entry.
+     * A conservative token-overlap threshold is used only to warn the reviewer.
+     */
     @Synchronized
-    fun add(question: String, keywords: List<String>, answer: String) {
+    fun findSimilarKnowledge(question: String, keywords: List<String>, limit: Int = 5): List<KnowledgeEntry> {
+        val incoming = (normalize(question).split(" ") + keywords.map { normalize(it) })
+            .filter { it.length >= 3 }
+            .toSet()
+        if (incoming.size < 2) return emptyList()
+        return getAll().mapNotNull { entry ->
+            if (normalize(entry.question) == normalize(question)) return@mapNotNull null
+            val existing = (normalize(entry.question).split(" ") + entry.keywords.map { normalize(it) })
+                .filter { it.length >= 3 }
+                .toSet()
+            val shared = incoming.intersect(existing).size
+            val union = incoming.union(existing).size.coerceAtLeast(1)
+            val score = shared.toDouble() / union
+            if (shared >= 2 && score >= 0.35) score to entry else null
+        }.sortedByDescending { it.first }.take(limit).map { it.second }
+    }
+
+    @Synchronized
+    fun add(question: String, keywords: List<String>, answer: String, source: String = "") {
         val values = ContentValues().apply {
             put("question", question.trim())
             put("keywords", keywords.joinToString("|") { it.trim() }.trim('|'))
             put("answer", answer.trim())
+            put("source", source.trim().take(1000))
             put("created_at", System.currentTimeMillis())
         }
         writableDatabase.insertOrThrow("knowledge", null, values)
@@ -354,11 +495,12 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
     fun getLearningRecords(): List<LearningRecord> {
         val records = mutableListOf<LearningRecord>()
         readableDatabase.rawQuery(
-            "SELECT id, question, correction, source, status, created_at FROM learning_records ORDER BY id DESC", null
+            "SELECT id, question, correction, source, status, created_at, training_consent, training_consent_at FROM learning_records ORDER BY id DESC", null
         ).use { cursor ->
             while (cursor.moveToNext()) records += LearningRecord(
                 cursor.getLong(0), cursor.getString(1), cursor.getString(2),
-                cursor.getString(3), cursor.getString(4), cursor.getLong(5)
+                cursor.getString(3), cursor.getString(4), cursor.getLong(5),
+                cursor.getInt(6) == 1, cursor.getLong(7)
             )
         }
         return records
@@ -419,20 +561,56 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
             put("correction", nextCorrection)
             put("source", nextSource)
             // Setiap perubahan isi membatalkan persetujuan/pengujian sebelumnya.
-            if (changed) put("status", "perlu_ditinjau")
+            if (changed) {
+                put("status", "perlu_ditinjau")
+                put("training_consent", 0)
+                put("training_consent_at", 0L)
+            }
             put("updated_at", System.currentTimeMillis())
         }
         writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString()))
     }
 
+    /**
+     * Apply only an allowed status transition. The old status is included in the
+     * UPDATE predicate so a stale review screen cannot overwrite a newer decision.
+     */
     @Synchronized
-    fun updateLearningStatus(id: Long, status: String) {
-        require(status in setOf("perlu_ditinjau", "diterima", "ditolak", "diterapkan", "sudah_diuji"))
+    fun updateLearningStatus(id: Long, status: String): Boolean {
+        val current = readableDatabase.rawQuery(
+            "SELECT status FROM learning_records WHERE id=?",
+            arrayOf(id.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: return false
+        if (!LearningStatusPolicy.canTransition(current, status)) return false
+
         val values = ContentValues().apply {
             put("status", status)
+            if (!LearningTrainingConsentPolicy.canGrant(status)) {
+                put("training_consent", 0)
+                put("training_consent_at", 0L)
+            }
             put("updated_at", System.currentTimeMillis())
         }
-        writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString()))
+        return writableDatabase.update(
+            "learning_records", values, "id=? AND status=?",
+            arrayOf(id.toString(), current)
+        ) == 1
+    }
+
+    /** Persetujuan pelatihan dicatat per catatan dan dapat dicabut kapan saja. */
+    @Synchronized
+    fun setLearningTrainingConsent(id: Long, granted: Boolean): Boolean {
+        val status = readableDatabase.rawQuery(
+            "SELECT status FROM learning_records WHERE id=?", arrayOf(id.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null } ?: return false
+        if (granted && !LearningTrainingConsentPolicy.canGrant(status)) return false
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("training_consent", if (granted) 1 else 0)
+            put("training_consent_at", if (granted) now else 0L)
+            put("updated_at", now)
+        }
+        return writableDatabase.update("learning_records", values, "id=?", arrayOf(id.toString())) == 1
     }
 
     @Synchronized
@@ -476,12 +654,26 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
 
     /** Menghapus hanya pengetahuan yang dipelajari; riwayat chat dan pengaturan tidak disentuh. */
     @Synchronized
+    fun getLearnedDataCount(): Int {
+        val db = readableDatabase
+        fun countRows(table: String): Int =
+            db.rawQuery("SELECT COUNT(*) FROM $table", null).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getInt(0) else 0
+            }
+        return countRows("knowledge") + countRows("learning_records") +
+            countRows("knowledge_revisions")
+    }
+
+    /** Menghapus pengetahuan aktif, catatan Learning Lab, dan revisinya; chat/pengaturan tetap aman. */
+    @Synchronized
     fun clearAllLearnedKnowledge(): Int {
         val db = writableDatabase
         db.beginTransaction()
         try {
-            val count = getKnowledgeCount()
+            val count = getLearnedDataCount()
             db.delete("knowledge", null, null)
+            db.delete("learning_records", null, null)
+            db.delete("knowledge_revisions", null, null)
             db.setTransactionSuccessful()
             return count
         } finally {
@@ -574,7 +766,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
     @Synchronized
     fun exportJson(): String {
         val array = JSONArray()
-        getAll().forEach { array.put(toJson(it.question, it.keywords, it.answer)) }
+        getAll().forEach { array.put(toJson(it.question, it.keywords, it.answer, it.source)) }
         return array.toString(2)
     }
 
@@ -592,7 +784,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
             }
             val raw = item.optJSONArray("keywords") ?: JSONArray()
             val keywords = (0 until raw.length()).map { raw.optString(it).trim() }.filter { it.isNotBlank() }
-            validated += KnowledgeEntry(question, keywords, answer)
+            validated += KnowledgeEntry(question, keywords, answer, item.optString("source").trim().take(1000))
         }
         val db = writableDatabase
         db.beginTransaction()
@@ -603,6 +795,7 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
                     put("question", entry.question)
                     put("keywords", entry.keywords.joinToString("|"))
                     put("answer", entry.answer)
+                    put("source", entry.source)
                     put("created_at", System.currentTimeMillis())
                 }
                 db.insertOrThrow("knowledge", null, values)
@@ -623,14 +816,14 @@ class KnowledgeStore(context: Context) : SQLiteOpenHelper(
         }
     }
 
-    private fun toJson(question: String, keywords: List<String>, answer: String) =
-        JSONObject().put("question", question).put("keywords", JSONArray(keywords)).put("answer", answer)
+    private fun toJson(question: String, keywords: List<String>, answer: String, source: String) =
+        JSONObject().put("question", question).put("keywords", JSONArray(keywords)).put("answer", answer).put("source", source)
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 4
+        private const val DATABASE_VERSION = 8
     }
 }

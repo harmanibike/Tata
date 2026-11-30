@@ -19,8 +19,8 @@ android {
         applicationId = "com.harmanibike.voiceo3"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "2.4.0"
+        versionCode = 7
+        versionName = "2.4.1"
         ndk {
             abiFilters += "arm64-v8a"
         }
@@ -71,7 +71,12 @@ android {
 }
 
 dependencies {
+    // Full SQLite database encryption; native library supports arm64-v8a and Android API 23+.
+    implementation("net.zetetic:sqlcipher-android:4.13.0@aar")
+    implementation("androidx.sqlite:sqlite:2.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jsoup:jsoup:1.18.3")
     testImplementation("junit:junit:4.13.2")
+    // Real org.json implementation for local JVM unit tests; Android runtime uses platform org.json.
+    testImplementation("org.json:json:20240303")
 }

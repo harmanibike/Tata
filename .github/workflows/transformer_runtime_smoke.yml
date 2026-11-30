@@ -1,0 +1,28 @@
+name: Tata Transformer Runtime Smoke Test (Manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  transformer-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install onnx onnxruntime
+      - name: Run Transformer runtime and checkpoint safety tests
+        run: python -m unittest tools.model.tests.test_transformer_runtime tools.model.tests.test_training_checkpoint tools.model.tests.test_export_transformer_onnx -v
+      - name: Run 64-token autoregressive smoke test on synthetic fixture
+        run: |
+          python tools/model/create_tata_transformer_stress_fixture.py /tmp/tata-runtime-smoke.onnx --hidden-size 128 --layers 2 --heads 4 --intermediate-size 512 --context-length 128
+          python tools/model/test_onnx_autoregressive_smoke.py --model /tmp/tata-runtime-smoke.onnx --steps 64 --context 128 --vocab-size 516

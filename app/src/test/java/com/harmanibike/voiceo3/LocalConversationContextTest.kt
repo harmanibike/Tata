@@ -87,6 +87,33 @@ class LocalConversationContextTest {
     }
 
     @Test
+    @Test
+    fun extractsTopicsFromWhyWhoAndCauseQuestions() {
+        val context = LocalConversationContext()
+
+        context.remember("Mengapa langit berwarna biru?", "Karena hamburan Rayleigh.")
+        assertEquals("contohnya langit berwarna biru", context.resolveQuestion("contohnya"))
+
+        context.remember("Siapa penemu telepon?", "Pertanyaan sejarah yang perlu sumber.")
+        assertEquals("kapan penemu telepon? penemu telepon", context.resolveQuestion("kapan?"))
+
+        context.remember("Apa penyebab mesin motor sulit hidup?", "Ada beberapa kemungkinan.")
+        assertEquals(
+            "bagaimana cara memeriksanya? mesin motor sulit hidup",
+            context.resolveQuestion("bagaimana cara memeriksanya?")
+        )
+    }
+
+    @Test
+    fun recognizesNaturalFollowUpPhrases() {
+        val context = LocalConversationContext()
+        context.remember("Jelaskan manfaat olahraga", "Olahraga membantu kebugaran.")
+
+        assertTrue(context.resolveQuestion("contoh nyata").contains("manfaat olahraga"))
+        assertTrue(context.resolveQuestion("apa hubungannya?").contains("manfaat olahraga"))
+        assertTrue(context.resolveQuestion("bagaimana penerapannya?").contains("manfaat olahraga"))
+    }
+
     fun clearRemovesConversationHistoryAndTopic() {
         val context = LocalConversationContext()
         context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")

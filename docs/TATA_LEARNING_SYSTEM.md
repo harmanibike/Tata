@@ -178,3 +178,14 @@ Mulai dari **audit Tahap A dan validasi implementasi awal Tahap B**. Jangan meng
 - Paket hanya berisi konteks, koreksi, catatan sumber, status, waktu, dan hash kandidat. ID database lokal dan identitas perangkat tidak disertakan.
 - Semua kandidat diberi privacy_review=pending, quality_review=pending, split=unassigned, dan source_metadata_complete=false. Ini bukan korpus siap latih; metadata sumber, bukti izin/lisensi, peninjauan manusia, dan pembagian data tetap wajib.
 - Ekspor tidak mengunggah data, tidak melatih model, dan tidak mengubah bobot model. Jalur impor/konversi desktop ke korpus training masih menjadi pekerjaan berikutnya.
+
+### Membuka paket kandidat di komputer (tanpa unggah otomatis)
+
+Gunakan alat lokal berikut setelah file kandidat terenkripsi dipindahkan sendiri dari HP ke komputer:
+
+```bash
+python -m pip install cryptography==44.0.3
+python tools/model/import_training_candidates.py --input kandidat-terekripsi.json --output kandidat-review-lokal.json
+```
+
+Alat meminta kata sandi secara tersembunyi (bukan argumen terminal), memeriksa format, AES-GCM, hash isi, izin, status, dan metadata pemeriksaan yang harus tetap pending. File hasil dekripsi dibuat baru dengan izin file 0600 pada sistem POSIX; file yang sudah ada tidak ditimpa. Hasilnya tetap hanya kandidat lokal, bukan korpus training. Jangan commit atau unggah file hasil dekripsi ke GitHub. Tahap pemetaan sumber dan review manusia masih terpisah.

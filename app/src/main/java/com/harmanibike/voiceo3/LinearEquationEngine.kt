@@ -19,7 +19,7 @@ internal class LinearEquationEngine {
         if (!sides.all { it.matches(Regex("[0-9.x+*/-]+")) }) return null
         val left = parseSide(sides[0]) ?: return null
         val right = parseSide(sides[1]) ?: return null
-        if (left.variableCount + right.variableCount != 1) return null
+        if (left.variableCount + right.variableCount == 0) return null
 
         val coefficient = left.coefficient - right.coefficient
         val constant = right.constant - left.constant

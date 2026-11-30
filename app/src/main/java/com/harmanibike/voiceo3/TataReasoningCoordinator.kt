@@ -22,6 +22,7 @@ internal class TataReasoningCoordinator(
     private val fractionArithmetic: FractionArithmeticEngine = FractionArithmeticEngine(),
     private val fractionConversion: FractionConversionEngine = FractionConversionEngine(),
     private val mathExplainer: MathExplanationEngine = MathExplanationEngine(),
+    private val multiStepStorySolver: MultiStepStoryProblemSolver = MultiStepStoryProblemSolver(),
     private val storySolver: StoryProblemSolver = StoryProblemSolver(),
     private val composer: TataGenerativeEngine = TataGenerativeEngine()
 ) {
@@ -71,6 +72,9 @@ internal class TataReasoningCoordinator(
         }
         calculator.calculate(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.CALCULATION, it)
+        }
+        multiStepStorySolver.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return Result(Kind.STORY_PROBLEM, it)
         }
         storySolver.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return Result(Kind.STORY_PROBLEM, it)

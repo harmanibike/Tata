@@ -94,6 +94,12 @@ def validate_candidate_payload(plaintext: str) -> dict[str, Any]:
         raise ValueError("File bukan paket kandidat pelatihan Tata.")
     if payload.get("schemaVersion") != CANDIDATE_VERSION:
         raise ValueError("Versi paket kandidat tidak didukung.")
+    expected_payload_fields = {
+        "format", "schemaVersion", "exportedAt", "candidateCount", "excludedCount",
+        "payloadSha256", "candidates", "training_started", "note",
+    }
+    if set(payload) != expected_payload_fields:
+        raise ValueError("Struktur bidang paket kandidat tidak valid.")
     if payload.get("training_started") is not False:
         raise ValueError("Paket kandidat tidak boleh menandai pelatihan sudah dimulai.")
     exported_at = payload.get("exportedAt")

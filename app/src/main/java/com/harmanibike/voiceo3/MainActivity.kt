@@ -915,6 +915,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             reviewDialog.show()
             return
         }
+        if (record.status == "diterima") {
+            AlertDialog.Builder(this)
+                .setTitle("Tinjau Learning Lab")
+                .setMessage(message)
+                .setPositiveButton("Aktifkan") { _, _ ->
+                    confirmApplyLearningRecord(record)
+                }
+                .setNeutralButton("Edit catatan") { _, _ ->
+                    showLearningRecordEditor(record.question, editingRecord = record)
+                }
+                .setNegativeButton("Tutup", null)
+                .show()
+            return
+        }
         AlertDialog.Builder(this).setTitle("Tinjau Learning Lab").setMessage(message)
             .setItems(options) { _, which ->
                 when (options[which]) {

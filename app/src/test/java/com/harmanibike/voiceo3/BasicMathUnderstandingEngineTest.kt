@@ -32,7 +32,7 @@ class BasicMathUnderstandingEngineTest {
 
     @Test fun rejectsInvalidFractionAndNegativeSquareRoot() {
         assertTrue(engine.solve("5/4 dari 80")!!.contains("Pecahan harus"))
-        assertTrue(engine.solve("akar dari -9") == null)
+        assertTrue(engine.solve("akar dari -9")!!.contains("tidak menghasilkan bilangan real"))
     }
 
     @Test fun leavesUnrelatedQuestionsToOtherEngines() {

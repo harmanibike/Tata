@@ -16,11 +16,33 @@ class LocalConversationContext(
 
     fun resolveQuestion(rawQuestion: String): String {
         val question = rawQuestion.trim()
-        if (question.isBlank() || !isFollowUp(question)) return question
+        if (question.isBlank()) return question
+        val inverted = normalizeInvertedQuestion(question)
+        if (inverted != null) return inverted
+        if (!isFollowUp(question)) return question
         val topic = activeTopic.ifBlank {
             extractTopic(turns.lastOrNull()?.first.orEmpty())
         }
         return if (topic.isBlank()) question else "$question $topic"
+
+    /**
+     * Reframes a clear Indonesian subject-first "why?" question without
+     * inventing a topic. The original message is not modified in history.
+     */
+    private fun normalizeInvertedQuestion(question: String): String? {
+        val clean = question.trim().trimEnd('?', '!', '.', ',')
+        val lower = clean.lowercase(Locale("id", "ID"))
+        val endings = listOf(
+            " kenapa" to "Apa penyebab",
+            " mengapa" to "Apa penyebab",
+            " gimana" to "Bagaimana",
+            " bagaimana" to "Bagaimana"
+        )
+        val ending = endings.firstOrNull { lower.endsWith(it.first) } ?: return null
+        val subject = clean.dropLast(ending.first.length).trim()
+        if (subject.split(Regex("\\s+")).size < 2 || subject.length < 6) return null
+        return "${ending.second} $subject?"
+    }
     }
 
     private fun extractTopic(question: String): String {
@@ -109,6 +131,9 @@ class LocalConversationContext(
             "mengapa demikian",
             "kenapa begitu", "bagaimana dengan itu", "bagaimana tadi",
             "yang tadi", "hal tadi", "topik tadi", "itu bagaimana",
+            "kalau sudah", "kalau begitu", "setelah diganti", "sesudah diganti",
+            "masih sama", "tetap sama", "masih begitu", "tetap begitu",
+            "kalau masih", "jika masih", "setelah diperbaiki", "sesudah diperbaiki",
             "itu maksudnya", "lalu bagaimana", "selanjutnya bagaimana"
         )
         return phrases.any { text == it || text.startsWith("$it ") } ||

@@ -142,24 +142,19 @@ def write_new_private_file(path: Path, content: str) -> None:
     if path.exists():
         raise FileExistsError("File tujuan sudah ada; pilih nama file baru agar tidak menimpa data.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary: Path | None = None
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
-        descriptor, temporary_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
-        temporary = Path(temporary_name)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.write("\\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except Exception:
         try:
-            os.fchmod(descriptor, 0o600)
-            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-                handle.write(content)
-                handle.write("\n")
-                handle.flush()
-                os.fsync(handle.fileno())
-        except Exception:
-            os.close(descriptor)
-            raise
-        os.link(temporary, path)
-    finally:
-        if temporary and temporary.exists():
-            temporary.unlink()
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def main() -> int:

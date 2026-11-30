@@ -18,6 +18,24 @@ object TataSmallTalk {
                 "Aku Tata AI, asisten kecerdasan buatan yang dirancang untuk membantu menjawab pertanyaan dan mendukung aktivitasmu. Aku bisa bekerja secara offline dengan kemampuan yang tersedia di perangkat."
             isCorrection(text) ->
                 "Oh, begitu. Maaf, tadi aku salah menangkap maksudmu. Coba jelaskan bagian yang kamu maksud, ya. Aku akan menyesuaikan jawabanku."
+            isInvitingQuestion(text) ->
+                "Sini, aku dengarkan. Mau tanya apa? Ceritakan saja, ya."
+            isResearchRequest(text) ->
+                "Tentu, aku bantu cari tahu. Kirim topik, pertanyaan, atau detail yang ingin kamu ketahui dulu, ya."
+            isUnclearFeedback(text) ->
+                "Maaf kalau penjelasanku tadi belum jelas. Aku bisa mencoba menjelaskannya ulang dengan bahasa yang lebih sederhana. Bagian mana yang masih membingungkan?"
+            isSimplificationRequest(text) ->
+                "Bisa. Aku akan menjelaskannya dengan kata-kata yang lebih sederhana dan langkah yang lebih mudah diikuti."
+            isUnderstandingCheck(text) ->
+                "Aku sedang berusaha memahami maksudmu. Kalau ada bagian yang belum kutangkap, ceritakan sedikit lagi supaya aku tidak salah menafsirkan."
+            isConfidenceCheck(text) ->
+                "Aku bisa saja keliru, jadi aku tidak mau asal mengaku yakin. Sebutkan jawaban atau bagian yang kamu ragukan, nanti kita periksa alasan dan sumbernya bersama."
+            isConfusion(text) ->
+                "Tidak apa-apa, kita pelan-pelan saja. Ceritakan bagian yang membuatmu bingung, nanti aku bantu uraikan satu per satu."
+            isConversationRequest(text) ->
+                "Boleh, aku siap menemani percakapan ini. Mau cerita tentang apa? Aku akan mendengarkan dan menanggapi sebisaku."
+            isShortSummaryRequest(text) ->
+                "Bisa. Aku akan fokus pada inti jawaban dan menghindari penjelasan yang bertele-tele."
             isApology(text) ->
                 "Nggak merepotkan kok. Kamu tidak perlu minta maaf. Aku di sini untuk membantu."
             isThanks(text) ->
@@ -48,6 +66,48 @@ object TataSmallTalk {
             text.startsWith("bukan begitu") || text.startsWith("bukan gitu") ||
             text.startsWith("bukan itu maksudku") || text.startsWith("bukan itu maksud saya") ||
             text.startsWith("aku maksudnya") || text.startsWith("yang aku maksud")
+
+    private fun isInvitingQuestion(text: String): Boolean =
+        text.startsWith("sini dong") || text.startsWith("sini ya") ||
+            text.startsWith("aku mau tanya") || text.startsWith("saya mau tanya") ||
+            text.startsWith("ada yang mau aku tanyakan") || text.startsWith("ada yang ingin aku tanyakan")
+
+    private fun isResearchRequest(text: String): Boolean =
+        text.startsWith("coba bantu aku cari tahu") || text.startsWith("bantu aku cari tahu") ||
+            text.startsWith("bantu saya cari tahu") || text.startsWith("tolong cari tahu") ||
+            text.startsWith("coba cari tahu")
+
+    private fun isUnclearFeedback(text: String): Boolean =
+        text.startsWith("agak kurang jelas") || text.startsWith("penjelasannya kurang jelas") ||
+            text.startsWith("penjelasanmu kurang jelas") || text.startsWith("aku kurang paham penjelasan") ||
+            text.startsWith("saya kurang paham penjelasan")
+
+    private fun isSimplificationRequest(text: String): Boolean =
+        text.startsWith("bisa dijelaskan lebih gampang") || text.startsWith("jelaskan lebih gampang") ||
+            text.startsWith("bisa jelaskan lebih sederhana") || text.startsWith("jelaskan dengan bahasa sederhana") ||
+            text.startsWith("pakai bahasa yang lebih mudah") || text.startsWith("yang lebih mudah dipahami")
+
+    private fun isUnderstandingCheck(text: String): Boolean =
+        text.startsWith("kamu ngerti yang aku maksud") || text.startsWith("kamu paham maksudku") ||
+            text.startsWith("kamu mengerti maksud saya") || text.startsWith("apa kamu paham maksudku")
+
+    private fun isConfidenceCheck(text: String): Boolean =
+        text.startsWith("kamu yakin dengan jawabanmu") || text.startsWith("kamu yakin jawabannya") ||
+            text.startsWith("apa kamu yakin") || text.startsWith("seberapa yakin kamu")
+
+    private fun isConfusion(text: String): Boolean =
+        text.startsWith("aku bingung") || text.startsWith("saya bingung") ||
+            text.startsWith("aku benar benar bingung") || text.startsWith("saya benar benar bingung")
+
+    private fun isConversationRequest(text: String): Boolean =
+        text.startsWith("aku butuh teman ngobrol") || text.startsWith("saya butuh teman ngobrol") ||
+            text.startsWith("temani aku ngobrol") || text.startsWith("temani saya ngobrol") ||
+            text.startsWith("aku ingin ngobrol sebentar") || text.startsWith("saya ingin ngobrol sebentar")
+
+    private fun isShortSummaryRequest(text: String): Boolean =
+        text.startsWith("bisa ringkas saja intinya") || text.startsWith("ringkas saja intinya") ||
+            text.startsWith("singkat saja intinya") || text.startsWith("ambil intinya saja") ||
+            text.startsWith("jawab singkat saja")
 
     private fun isApology(text: String): Boolean =
         text.startsWith("maaf") || text.startsWith("sorry") ||

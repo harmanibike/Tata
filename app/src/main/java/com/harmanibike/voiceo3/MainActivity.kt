@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.textview.MaterialTextView
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.content.Intent
 import android.content.ActivityNotFoundException
@@ -120,7 +123,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val summary = "${error.javaClass.simpleName}: ${error.message ?: "Tidak ada pesan error."}\n\n" +
             "Tata AI belum dapat dimulai. Data lokal tidak dihapus. Salin detail error dan kirimkan untuk pemeriksaan."
-        val message = TextView(this).apply {
+        val message = MaterialMaterialTextView(this).apply {
             text = summary
             textSize = 14f
             setTextColor(Color.DKGRAY)
@@ -156,7 +159,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(14), dp(8), dp(14), dp(8))
             setBackgroundColor(Color.WHITE)
         }
-        val menuButton = TextView(this).apply {
+        val menuButton = MaterialTextView(this).apply {
             text = "☰"
             textSize = 28f
             gravity = Gravity.CENTER
@@ -166,13 +169,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         header.addView(menuButton, LinearLayout.LayoutParams(dp(50), dp(50)))
         val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val title = TextView(this).apply {
+        val title = MaterialTextView(this).apply {
             text = "Tata AI"
             textSize = 18f
             setTextColor(ink)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
-        conversationStatusView = TextView(this).apply {
+        conversationStatusView = MaterialTextView(this).apply {
             text = "Asisten pribadi"
             textSize = 11f
             setTextColor(muted)
@@ -180,7 +183,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         heading.addView(title)
         heading.addView(conversationStatusView)
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        connectionStatusView = TextView(this).apply {
+        connectionStatusView = MaterialTextView(this).apply {
             text = "● OFFLINE"
             textSize = 11f
             setTextColor(Color.rgb(90, 95, 105))
@@ -212,7 +215,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(10), dp(8), dp(10), dp(10))
             setBackgroundColor(chatBackground)
         }
-        messageInput = EditText(this).apply {
+        messageInput = TextInputEditText(this).apply {
             hint = "Kirim pesan ke Tata"
             textSize = 15f
             setTextColor(ink)
@@ -233,7 +236,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 } else false
             }
         }
-        composerShell.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
+        composerShell.addView(outlinedInput(messageInput), LinearLayout.LayoutParams(0, -2, 1f))
         val send = MaterialButton(this).apply {
             text = "➤"
             textSize = 21f
@@ -290,14 +293,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = TextView(this).apply {
+        val brand = MaterialTextView(this).apply {
             text = "Tata AI"
             textSize = 23f
             setTextColor(Color.BLACK)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
-        val search = TextView(this).apply {
+        val search = MaterialTextView(this).apply {
             text = "⌕"
             textSize = 34f
             gravity = Gravity.CENTER
@@ -313,7 +316,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
-        val close = TextView(this).apply {
+        val close = MaterialTextView(this).apply {
             text = "✕"
             textSize = 24f
             gravity = Gravity.CENTER
@@ -335,7 +338,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         fun addSection(title: String) {
-            val heading = TextView(this).apply {
+            val heading = MaterialTextView(this).apply {
                 text = title.uppercase()
                 textSize = 11f
                 setTextColor(Color.rgb(120, 120, 120))
@@ -358,7 +361,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     action()
                 }
             }
-            val icon = TextView(this).apply {
+            val icon = MaterialTextView(this).apply {
                 text = symbol
                 textSize = 28f
                 gravity = Gravity.CENTER
@@ -366,7 +369,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setTextColor(Color.BLACK)
             }
             item.addView(icon, LinearLayout.LayoutParams(dp(48), -1))
-            val text = TextView(this).apply {
+            val text = MaterialTextView(this).apply {
                 text = label
                 textSize = 16f
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
@@ -395,7 +398,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .distinctBy { it.second.trim() }
             .take(12)
         if (recentQuestions.isEmpty()) {
-            val empty = TextView(this).apply {
+            val empty = MaterialTextView(this).apply {
                 text = "Belum ada percakapan tersimpan."
                 textSize = 14f
                 setTextColor(Color.rgb(125, 125, 125))
@@ -404,7 +407,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             menuContent.addView(empty)
         } else {
             recentQuestions.forEach { (_, question) ->
-                val row = TextView(this).apply {
+                val row = MaterialTextView(this).apply {
                     text = question.replace(Regex("\\s+"), " ").take(48)
                     textSize = 15f
                     maxLines = 2
@@ -456,7 +459,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         footer.addView(newChat, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
             rightMargin = dp(12)
         })
-        val profile = TextView(this).apply {
+        val profile = MaterialTextView(this).apply {
             text = "T"
             textSize = 19f
             gravity = Gravity.CENTER
@@ -767,7 +770,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val checks = linkedMapOf<Long, android.widget.CheckBox>()
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(8), dp(18), dp(8)) }
-        content.addView(TextView(this).apply {
+        content.addView(MaterialTextView(this).apply {
             text = "BELUM DIKONFIRMASI: " + records.count { it.status == "perlu_ditinjau" } +
                 "\nDISETUJUI, BELUM AKTIF: " + records.count { it.status == "diterima" } +
                 "\n\nPilih banyak catatan. 'Lihat isi' membuka koreksi dan sumber lengkap."
@@ -783,7 +786,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setPadding(0, dp(6), 0, dp(6))
             }
             checks[record.id] = check; rows.addView(check)
-            rows.addView(TextView(this).apply {
+            rows.addView(MaterialTextView(this).apply {
                 text = "Lihat isi dan sumber  ›"; textSize = 13f
                 setTextColor(Color.rgb(30, 105, 145)); setPadding(dp(34), 0, 0, dp(8))
                 setOnClickListener { showLearningRecordDetail(record) }
@@ -803,7 +806,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         "\nPERTANYAAN: " + record.question + "\n\nKOREKSI:\n" + record.correction +
                         "\n\nSUMBER: " + record.source.ifBlank { "Tidak dicantumkan" }
                 }
-                val detail = TextView(this).apply { text = fullReview; textSize = 14f; setTextColor(Color.DKGRAY); setPadding(dp(18), dp(12), dp(18), dp(12)); setTextIsSelectable(true) }
+                val detail = MaterialTextView(this).apply { text = fullReview; textSize = 14f; setTextColor(Color.DKGRAY); setPadding(dp(18), dp(12), dp(18), dp(12)); setTextIsSelectable(true) }
                 val review = MaterialAlertDialogBuilder(this).setTitle("Periksa " + chosen.size + " catatan")
                     .setView(ScrollView(this).apply { addView(detail) }).setPositiveButton("Konfirmasi pilihan", null)
                     .setNegativeButton("Periksa lagi", null).create()
@@ -847,7 +850,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         initialSource: String = ""
     ) {
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(8), dp(20), dp(4)) }
-        fun input(hintText: String, lines: Int): EditText = EditText(this).apply {
+        fun input(hintText: String, lines: Int): EditText = TextInputEditText(this).apply {
             hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
             inputType = InputType.TYPE_CLASS_TEXT or (if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0) or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             gravity = if (lines > 1) Gravity.TOP else Gravity.CENTER_VERTICAL
@@ -859,7 +862,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val source = input("Sumber/referensi (opsional)", 1).apply {
             setText(editingRecord?.source ?: initialSource)
         }
-        form.addView(question); form.addView(correction); form.addView(source)
+        form.addView(outlinedInput(question)); form.addView(outlinedInput(correction)); form.addView(outlinedInput(source))
         val explanation = buildString {
             append("Data hanya disimpan jika kamu menekan Simpan. Tidak dikirim dan tidak otomatis menjadi pengetahuan aktif.")
             if (previousAnswer.isNotBlank()) append("\n\nJawaban Tata sebelumnya:\n").append(previousAnswer.take(1800))
@@ -933,7 +936,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // Android AlertDialog tidak menampilkan setItems() bersama setMessage().
         // Untuk catatan baru, gunakan isi yang dapat digulir dan tiga keputusan yang jelas.
         if (record.status == "perlu_ditinjau") {
-            val detailText = TextView(this).apply {
+            val detailText = MaterialTextView(this).apply {
                 text = message
                 textSize = 16f
                 setTextColor(Color.rgb(35, 35, 35))
@@ -1199,7 +1202,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
         fun field(hintText: String, value: String = "", multiline: Boolean = false): EditText {
-            return EditText(this).apply {
+            return TextInputEditText(this).apply {
                 hint = hintText
                 setText(value)
                 textSize = 15f
@@ -1217,9 +1220,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val question = field("Pertanyaan, contoh: siapa pemilik toko?", existing?.question ?: initialQuestion)
         val keywords = field("Kata kunci, pisahkan dengan koma", existing?.keywords?.joinToString(", ").orEmpty())
         val answer = field("Jawaban yang akan disampaikan Tata", existing?.answer ?: initialAnswer, true)
-        form.addView(question)
-        form.addView(keywords)
-        form.addView(answer)
+        form.addView(outlinedInput(question))
+        form.addView(outlinedInput(keywords))
+        form.addView(outlinedInput(answer))
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(if (index == null) "Tambah pengetahuan" else "Edit pengetahuan")
@@ -1329,12 +1332,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         confirmPassword: Boolean,
         onPassword: (CharArray) -> Unit
     ) {
-        val passwordInput = EditText(this).apply {
+        val passwordInput = TextInputEditText(this).apply {
             hint = "Kata sandi cadangan (minimal 10 karakter)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             textSize = 16f
         }
-        val confirmationInput = if (confirmPassword) EditText(this).apply {
+        val confirmationInput = if (confirmPassword) TextInputEditText(this).apply {
             hint = "Ulangi kata sandi"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             textSize = 16f
@@ -1342,8 +1345,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(8), dp(24), dp(4))
-            addView(passwordInput)
-            confirmationInput?.let { addView(it) }
+            addView(outlinedInput(passwordInput))
+            confirmationInput?.let { addView(outlinedInput(it)) }
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(title)
@@ -2040,7 +2043,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             append("Data Learning Lab dan pengetahuan membantu jawaban Tata, tetapi tidak otomatis mengubah bobot model neural. Izin pelatihan tetap terpisah.\n")
             append("Ruang kosong: ${formatModelSize(localModelStore.availableBytes())}")
         }
-        val contentView = TextView(this).apply {
+        val contentView = MaterialTextView(this).apply {
             text = details
             textSize = 14f
             setTextColor(Color.rgb(45, 48, 54))
@@ -2194,7 +2197,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showTemporaryResearchInput(question: String) {
-        val answerInput = EditText(this).apply {
+        val answerInput = TextInputEditText(this).apply {
             hint = "Tempel teks hasil pencarian atau jawaban AI di sini..."
             textSize = 14f
             minLines = 5
@@ -2206,12 +2209,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), 0)
-            addView(TextView(this@MainActivity).apply {
+            addView(MaterialTextView(this@MainActivity).apply {
                 text = "Tempel hasil yang ingin Tata baca. Teks ini hanya diproses sementara di perangkat dan tidak disimpan ke database."
                 textSize = 13f
                 setTextColor(Color.rgb(90, 90, 102))
             })
-            addView(answerInput, LinearLayout.LayoutParams(-1, dp(150)).apply { topMargin = dp(10) })
+            addView(outlinedInput(answerInput), LinearLayout.LayoutParams(-1, dp(170)).apply { topMargin = dp(10) })
         }
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Baca hasil pencarian")
@@ -2282,7 +2285,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             Toast.makeText(this, "Teks sementara sudah tidak tersedia. Tempel ulang jika ingin bertanya.", Toast.LENGTH_LONG).show()
             return
         }
-        val questionInput = EditText(this).apply {
+        val questionInput = TextInputEditText(this).apply {
             hint = "Contoh: Apa penyebabnya? Siapa yang terlibat?"
             textSize = 14f
             minLines = 2
@@ -2293,7 +2296,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Tanya berdasarkan teks sementara")
             .setMessage("Tata mencari kalimat yang paling cocok dari teks yang tadi ditempel. Pemrosesan lokal dan tidak disimpan.")
-            .setView(questionInput)
+            .setView(outlinedInput(questionInput))
             .setPositiveButton("Cari jawaban", null)
             .setNegativeButton("Batal", null)
             .create()
@@ -2381,7 +2384,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun editCapabilityDescription(capability: AssistantCapability) {
-        val editor = EditText(this).apply {
+        val editor = TextInputEditText(this).apply {
             setText(capability.description)
             textSize = 14f
             minLines = 4
@@ -2392,7 +2395,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Ubah " + capability.displayName)
             .setMessage("Deskripsi ini menjadi bagian dari profil yang dapat Tata ceritakan. Simpan hanya jika Anda menyetujui perubahan.")
-            .setView(editor)
+            .setView(outlinedInput(editor))
             .setPositiveButton("Simpan", null)
             .setNegativeButton("Batal", null)
             .create()
@@ -2488,17 +2491,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        val name = EditText(this).apply {
+        val name = TextInputEditText(this).apply {
             hint = "Nama sumber, contoh: ANTARA"
             setSingleLine(true)
         }
-        val url = EditText(this).apply {
+        val url = TextInputEditText(this).apply {
             hint = "URL feed RSS (https://...)"
             setSingleLine(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
-        form.addView(name)
-        form.addView(url)
+        form.addView(outlinedInput(name))
+        form.addView(outlinedInput(url))
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Tambah sumber berita")
             .setView(form)
@@ -2666,7 +2669,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (isUser) background = rounded(Color.rgb(235, 235, 235), 20)
         }
         if (!isUser) {
-            val label = TextView(this).apply {
+            val label = MaterialTextView(this).apply {
                 text = if (isAssistant) "Tata AI" else speaker
                 textSize = 12f
                 setTextColor(if (isAssistant) Color.rgb(37, 99, 180) else Color.rgb(105, 110, 120))
@@ -2676,7 +2679,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             column.addView(label)
         }
         val correctionQuestion = lastUserQuestionForCorrection
-        val body = TextView(this).apply {
+        val body = MaterialTextView(this).apply {
             text = safeMessage
             textSize = 15f
             setTextColor(Color.rgb(32, 33, 36))
@@ -2797,7 +2800,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else "Berikut berita yang ditemukan."
 
         if (intro.isNotBlank()) {
-            val introView = TextView(this).apply {
+            val introView = MaterialTextView(this).apply {
                 text = intro
                 textSize = 14f
                 setTextColor(Color.rgb(75, 80, 90))
@@ -2817,7 +2820,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     setStroke(dp(1), Color.rgb(230, 232, 236))
                 }
             }
-            val sourceView = TextView(this).apply {
+            val sourceView = MaterialTextView(this).apply {
                 text = article.source
                 textSize = 11f
                 setTextColor(Color.rgb(37, 99, 180))
@@ -2825,7 +2828,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             card.addView(sourceView)
 
-            val titleView = TextView(this).apply {
+            val titleView = MaterialTextView(this).apply {
                 text = article.title
                 textSize = 15f
                 setTextColor(Color.rgb(32, 33, 36))
@@ -2836,7 +2839,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             card.addView(titleView)
 
             if (article.description.isNotBlank()) {
-                val descriptionView = TextView(this).apply {
+                val descriptionView = MaterialTextView(this).apply {
                     text = article.description.take(280)
                     textSize = 13f
                     setTextColor(Color.rgb(85, 90, 100))
@@ -2846,7 +2849,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
 
             if (article.published.isNotBlank()) {
-                val dateView = TextView(this).apply {
+                val dateView = MaterialTextView(this).apply {
                     text = article.published
                     textSize = 11f
                     setTextColor(Color.rgb(125, 130, 138))
@@ -2855,7 +2858,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 card.addView(dateView)
             }
 
-            val readMore = Button(this).apply {
+            val readMore = MaterialButton(this).apply {
                 text = "Baca selengkapnya"
                 isAllCaps = false
                 textSize = 13f
@@ -2963,6 +2966,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         activityScope.cancel()
         super.onDestroy()
+    }
+
+    /** Wrap every editable field in a Material 3 outlined text-field container. */
+    private fun outlinedInput(input: EditText): TextInputLayout {
+        val field = TextInputLayout(this).apply {
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            hint = input.hint
+            setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
+            addView(input, TextInputLayout.LayoutParams(-1, -2))
+        }
+        input.hint = null
+        input.background = null
+        input.setPadding(dp(12), dp(12), dp(12), dp(12))
+        return field
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

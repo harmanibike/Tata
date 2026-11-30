@@ -42,6 +42,27 @@ object TataTextNormalizer {
         "akiih" to "aki"
     )
 
+    // Common conversational forms with a stable standard equivalent.
+    // Ambiguous abbreviations (for example "km", "sy", "dr") are intentionally excluded.
+    private val colloquialForms = mapOf(
+        "gimana" to "bagaimana",
+        "gmn" to "bagaimana",
+        "kalo" to "kalau",
+        "klo" to "kalau",
+        "nggak" to "tidak",
+        "enggak" to "tidak",
+        "gak" to "tidak",
+        "ga" to "tidak",
+        "udah" to "sudah",
+        "dah" to "sudah",
+        "bgt" to "banget",
+        "aja" to "saja",
+        "tp" to "tapi",
+        "utk" to "untuk",
+        "yg" to "yang",
+        "krn" to "karena"
+    )
+
     // A deliberately small vocabulary: fuzzy matching outside this list is unsafe.
     private val correctionVocabulary = setOf(
         "bagaimana", "kenapa", "mengapa", "fungsi", "penyebab", "dampaknya",
@@ -57,7 +78,7 @@ object TataTextNormalizer {
         val output = Regex("[\\p{L}]+").replace(input) { match ->
             val originalWord = match.value
             val lower = originalWord.lowercase(Locale("id", "ID"))
-            val corrected = commonTypos[lower] ?: fuzzyCandidate(lower) ?: lower
+            val corrected = commonTypos[lower] ?: colloquialForms[lower] ?: fuzzyCandidate(lower) ?: lower
             if (corrected == lower) originalWord
             else {
                 corrections += originalWord to corrected

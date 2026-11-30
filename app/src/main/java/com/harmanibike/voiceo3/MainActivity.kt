@@ -1266,7 +1266,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }.onFailure {
                     Toast.makeText(this, "Gagal mengekspor kandidat: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
-                password?.fill('\\u0000')
+                password?.fill('\u0000')
             }
             REQUEST_EXPORT_LEARNING -> {
                 val password = pendingExportPassword
@@ -1328,10 +1328,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val findings = SensitiveDataScanner.scan(fields)
         if (findings.isNotEmpty()) {
             val counts = findings.groupingBy { it.kind }.eachCount()
-                .entries.joinToString("\\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
+                .entries.joinToString("\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
             AlertDialog.Builder(this)
                 .setTitle("Kandidat belum aman diekspor")
-                .setMessage("Ada kemungkinan data pribadi atau rahasia pada catatan yang dipilih. Ekspor dibatalkan agar isi tidak terkirim tanpa pemeriksaan. Periksa dan edit catatan di Learning Lab terlebih dahulu.\\n\\n$counts")
+                .setMessage("Ada kemungkinan data pribadi atau rahasia pada catatan yang dipilih. Ekspor dibatalkan agar isi tidak terkirim tanpa pemeriksaan. Periksa dan edit catatan di Learning Lab terlebih dahulu.\n\n$counts")
                 .setPositiveButton("Mengerti", null).show()
             return
         }

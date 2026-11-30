@@ -84,7 +84,9 @@ object KnowledgeMatcher {
                 (queryTokens.isNotEmpty() && containsPhrase && !intentMismatch) ||
                 (!intentMismatch && overlap.size >= 2 && coverage >= 0.35) ||
                 (!intentMismatch && overlap.size == 1 && queryTokens.size <= 3 &&
-                    overlap.first().length >= 7 && overlap.first() !in canonicalTerms.values)
+                    overlap.first().length >= 7 &&
+                    overlap.first() !in canonicalTerms.values &&
+                    overlap.first() !in genericSingleMatchTerms)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null
         }.sortedByDescending { it.score }.take(limit)
     }
@@ -121,6 +123,13 @@ object KnowledgeMatcher {
      * stored keywords pass through it, so equivalent wording shares evidence.
      * Keep this conservative: it normalizes common wording, not factual meaning.
      */
+    // Broad country/region and generic context words are not distinctive
+    // enough to retrieve every record that happens to mention the same place.
+    private val genericSingleMatchTerms = setOf(
+        "indonesia", "indonesian", "negara", "nasional", "pemerintah",
+        "masyarakat", "penduduk", "wilayah", "daerah", "kota"
+    )
+
     private val canonicalTerms = mapOf(
         // Equivalent question wording.
         "fungsi" to "manfaat",

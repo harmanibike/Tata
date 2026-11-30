@@ -855,6 +855,29 @@ class KnowledgeStore private constructor(
     fun getLatestChatSession(): ChatSession? = getRecentChatSessions(1).firstOrNull()
 
     @Synchronized
+    fun searchChatSessions(query: String, limit: Int = 40): List<ChatSession> {
+        val term = query.trim().lowercase()
+        if (term.isBlank()) return getRecentChatSessions(limit)
+        val sessions = mutableListOf<ChatSession>()
+        readableDatabase.rawQuery(
+            """SELECT s.id, s.title, s.updated_at
+               FROM chat_sessions s
+               WHERE instr(lower(s.title), ?) > 0
+                  OR EXISTS (
+                      SELECT 1 FROM chat_messages m
+                      WHERE m.session_id=s.id AND instr(lower(m.message), ?) > 0
+                  )
+               ORDER BY s.updated_at DESC, s.id DESC LIMIT ?""",
+            arrayOf(term, term, limit.coerceIn(1, 100).toString())
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                sessions += ChatSession(cursor.getLong(0), cursor.getString(1), cursor.getLong(2))
+            }
+        }
+        return sessions
+    }
+
+    @Synchronized
     fun getChatSessionMessages(sessionId: Long, limit: Int = 300): List<Pair<String, String>> {
         val rows = mutableListOf<Pair<String, String>>()
         readableDatabase.rawQuery(

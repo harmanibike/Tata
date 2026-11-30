@@ -71,17 +71,17 @@ internal class FractionArithmeticEngine {
             else -> ""
         }
         return buildString {
-            append("Ini adalah $symbol pecahan.\\n")
-            append("$step\\n")
+            append("Ini adalah $symbol pecahan.\n")
+            append("$step\n")
             if (operator == "+" || operator == "-") {
-                append("Perhitungan: ($a × $d) $operator ($c × $b) / ($b × $d).\\n")
-                append("= ${result.numerator}/${result.denominator}.\\n")
+                append("Perhitungan: ($a × $d) $operator ($c × $b) / ($b × $d).\n")
+                append("= ${result.numerator}/${result.denominator}.\n")
             } else if (operator == "*") {
-                append("Perhitungan: ($a × $c) / ($b × $d).\\n")
-                append("= ${result.numerator}/${result.denominator}.\\n")
+                append("Perhitungan: ($a × $c) / ($b × $d).\n")
+                append("= ${result.numerator}/${result.denominator}.\n")
             } else {
-                append("Perhitungan: ($a × $d) / ($b × $c).\\n")
-                append("= ${result.numerator}/${result.denominator}.\\n")
+                append("Perhitungan: ($a × $d) / ($b × $c).\n")
+                append("= ${result.numerator}/${result.denominator}.\n")
             }
             append("Hasil paling sederhana: ${display(result)}.")
         }

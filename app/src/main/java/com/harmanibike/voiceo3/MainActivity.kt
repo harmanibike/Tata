@@ -124,7 +124,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val summary = "${error.javaClass.simpleName}: ${error.message ?: "Tidak ada pesan error."}\n\n" +
             "Tata AI belum dapat dimulai. Data lokal tidak dihapus. Salin detail error dan kirimkan untuk pemeriksaan."
-        val message = MaterialMaterialTextView(this).apply {
+        val message = MaterialTextView(this).apply {
             text = summary
             textSize = 14f
             setTextColor(Color.DKGRAY)
@@ -2979,7 +2979,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             hint = input.hint
             setBoxCornerRadii(dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat(), dp(12).toFloat())
-            addView(input, TextInputLayout.LayoutParams(-1, -2))
+            addView(input, LinearLayout.LayoutParams(-1, -2))
         }
         input.hint = null
         input.background = null

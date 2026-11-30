@@ -30,8 +30,14 @@ object KnowledgeMatcher {
             val entryTokens = allTerms.flatMap(::tokens).toSet()
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
-            val containsPhrase = questionNormalized.contains(queryNormalized) ||
-                queryNormalized.contains(questionNormalized).takeIf { questionNormalized.length >= 8 } == true
+            // Avoid treating a broad one-word substring (for example, "sepeda")
+            // as sufficient evidence. A single-token phrase must be distinctive.
+            val phraseIsSpecific = queryTokens.size >= 2 ||
+                (queryTokens.size == 1 && queryTokens.first().length >= 7)
+            val containsPhrase = phraseIsSpecific && (
+                questionNormalized.contains(queryNormalized) ||
+                    queryNormalized.contains(questionNormalized).takeIf { questionNormalized.length >= 8 } == true
+                )
             val coverage = overlap.size.toDouble() / queryTokens.size.toDouble()
             val specificity = overlap.sumOf { token -> if (token.length >= 7) 1.5 else 1.0 }
             val score = when {

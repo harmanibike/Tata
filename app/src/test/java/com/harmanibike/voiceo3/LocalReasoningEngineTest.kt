@@ -17,6 +17,8 @@ class LocalReasoningEngineTest {
         assertEquals("Hasil perhitungannya adalah 3.", engine.calculate("12/4"))
         assertEquals("Hasil perhitungannya adalah 180.", engine.calculate("12×15="))
         assertEquals("Hasil perhitungannya adalah 20.", engine.calculate("4x5"))
+        assertEquals("Hasil perhitungannya adalah 20.", engine.calculate("4x5="))
+        assertEquals("Hasil perhitungannya adalah 20.", engine.calculate("4 X 5="))
         assertEquals("Hasil perhitungannya adalah 20.", engine.calculate("4 X 5"))
         assertEquals("Hasil perhitungannya adalah 20.", engine.calculate("4 х 5"))
         assertEquals("Hasil perhitungannya adalah 5.", engine.calculate("(8+2)/2="))

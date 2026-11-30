@@ -1027,11 +1027,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setMessage(confirmation)
             .setPositiveButton("Konfirmasi & aktifkan") { _, _ ->
                 runCatching {
-                    knowledgeStore.add(record.question, proposedKeywords, record.correction, record.source)
-                    knowledgeStore.updateLearningStatus(record.id, "diterapkan")
-                }.onSuccess {
-                    Toast.makeText(this, "Pengetahuan berhasil diaktifkan. Silakan uji jawaban Tata.", Toast.LENGTH_LONG).show()
-                    showLearningLab("diterapkan")
+                    knowledgeStore.activateLearningRecord(
+                        record.id, record.question, proposedKeywords, record.correction, record.source
+                    )
+                }.onSuccess { activated ->
+                    if (activated) {
+                        Toast.makeText(this, "Pengetahuan berhasil diaktifkan. Silakan uji jawaban Tata.", Toast.LENGTH_LONG).show()
+                        showLearningLab("diterapkan")
+                    } else {
+                        Toast.makeText(this, "Aktivasi dibatalkan karena status catatan berubah. Periksa kembali Learning Lab.", Toast.LENGTH_LONG).show()
+                        showLearningLab()
+                    }
                 }.onFailure {
                     Toast.makeText(this, "Gagal mengaktifkan pengetahuan: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
                 }

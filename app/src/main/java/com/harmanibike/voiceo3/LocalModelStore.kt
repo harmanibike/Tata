@@ -106,6 +106,32 @@ class LocalModelStore(context: Context) {
         return LocalModelFile(destination.name, destination, destination.length())
     }
 
+
+    /**
+     * Returns a fingerprint for display/export. This alone does not establish
+     * authenticity; compare it with a digest from a trusted signed manifest.
+     */
+    fun calculateModelSha256(model: LocalModelFile): String {
+        val candidate = validatedModelFile(model)
+        return FileIntegrity.sha256(candidate)
+    }
+
+    /** Verifies a model against a digest obtained from a trusted release manifest. */
+    fun verifyModelSha256(model: LocalModelFile, trustedSha256: String): Boolean {
+        val candidate = validatedModelFile(model)
+        return FileIntegrity.matchesSha256(candidate, trustedSha256)
+    }
+
+    private fun validatedModelFile(model: LocalModelFile): File {
+        val candidate = model.file.canonicalFile
+        val allowedDirectory = modelDirectory.canonicalFile
+        require(candidate.parentFile == allowedDirectory) { "Lokasi file model tidak valid." }
+        require(candidate.extension.equals("gguf", ignoreCase = true) && candidate.isFile) {
+            "File model tidak ditemukan atau jenisnya tidak valid."
+        }
+        return candidate
+    }
+
     fun deleteModel(model: LocalModelFile): Boolean {
         val candidate = model.file.canonicalFile
         val allowedDirectory = modelDirectory.canonicalFile

@@ -42,7 +42,7 @@ internal class MathAnswerFormatter {
     private fun detectLevel(question: String, answer: String): Level {
         val text = "$question $answer".lowercase(Locale("id", "ID"))
         return when {
-            Regex("\\b[a-z]\\s*[=+*/-]|\\([^)]*[a-z][^)]*\\)").containsMatchIn(text) ||
+            Regex("\\bx\\s*[=+*/-]|\\([^)]*x[^)]*\\)").containsMatchIn(text) ||
                 text.contains("akar kuadrat") || text.contains("persamaan") ||
                 text.contains("variabel") -> Level.SMA
             text.contains("persentase") || text.contains("persen") ||
@@ -70,7 +70,7 @@ internal class MathAnswerFormatter {
             text.contains("persentase") || text.contains("persen") || text.contains("%") -> "percent"
             text.contains("perbandingan") || text.contains("proporsi") || text.contains("perkalian silang") -> "ratio"
             text.contains("pecahan") || Regex("\\d+\\s*/\\s*\\d+").containsMatchIn(text) -> "fraction"
-            text.contains("persamaan") || Regex("\\b[a-z]\\s*=").containsMatchIn(text) -> "equation"
+            text.contains("persamaan") || Regex("\\bx\\s*=").containsMatchIn(text) -> "equation"
             text.contains("akar kuadrat") || text.contains("√") -> "root"
             text.contains("luas") || text.contains("keliling") || text.contains("volume") -> "geometry"
             text.contains("pemeriksaan") -> "check"

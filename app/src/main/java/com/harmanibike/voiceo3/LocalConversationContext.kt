@@ -31,11 +31,13 @@ class LocalConversationContext(
         // as a function, benefit, comparison, or how-it-works question.
         val markers = listOf(
             "apa perbedaan ", "apa bedanya ", "apa fungsi ", "apa manfaat ",
-            "apa tujuan ", "apa kegunaan ", "bagaimana cara kerja ",
-            "bagaimana mekanisme ", "bagaimana proses ", "apa itu ",
-            "tentang ", "mengenai ", "jelaskan ", "terangkan ",
-            "berita tentang ", "informasi tentang ", "definisi ",
-            "pengertian ", "sejarah ", "fungsi ", "manfaat "
+            "apa tujuan ", "apa kegunaan ", "apa penyebab ", "apa dampak ",
+            "apa akibat ", "apa alasan ", "bagaimana cara kerja ",
+            "bagaimana mekanisme ", "bagaimana proses ", "bagaimana penerapan ",
+            "mengapa ", "kenapa ", "siapa ", "kapan ", "dimana ", "di mana ",
+            "berapa ", "apakah ", "apa itu ", "tentang ", "mengenai ",
+            "jelaskan ", "terangkan ", "berita tentang ", "informasi tentang ",
+            "definisi ", "pengertian ", "sejarah ", "fungsi ", "manfaat "
         )
         val marker = markers.firstOrNull { lower.startsWith(it) }
         if (marker != null) return clean.drop(marker.length).trim().take(100)
@@ -90,9 +92,11 @@ class LocalConversationContext(
             "apa manfaatnya", "apa tujuannya", "apa fungsinya", "apa dampaknya",
             "apa kelebihannya", "apa kekurangannya", "bagaimana prosesnya",
             "bagaimana cara kerjanya", "contoh penerapannya", "mengapa", "kenapa",
-            "contohnya", "contoh lainnya", "contoh lain",
+            "contohnya", "contoh lainnya", "contoh lain", "contoh nyata",
             "berikan contoh", "beri contoh", "kasih contoh",
-            "apa maksudnya", "maksudnya apa", "mengapa demikian",
+            "apa maksudnya", "maksudnya apa", "apa hubungannya",
+            "bagaimana penerapannya", "apa penerapannya",
+            "mengapa demikian",
             "kenapa begitu", "bagaimana dengan itu", "bagaimana tadi",
             "yang tadi", "hal tadi", "topik tadi", "itu bagaimana",
             "itu maksudnya", "lalu bagaimana", "selanjutnya bagaimana"

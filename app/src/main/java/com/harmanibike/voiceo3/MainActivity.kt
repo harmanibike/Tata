@@ -589,8 +589,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setNegativeButton("Batal", null)
             .setPositiveButton("Cari") { _, _ ->
                 val query = queryInput.text?.toString()?.trim().orEmpty()
-                val matches = knowledgeStore.getRecentChatSessions(100)
-                    .filter { query.isBlank() || it.title.contains(query, ignoreCase = true) }
+                val matches = knowledgeStore.searchChatSessions(query, 100)
                 if (matches.isEmpty()) {
                     Toast.makeText(this, "Tidak ada percakapan yang cocok.", Toast.LENGTH_SHORT).show()
                 } else {

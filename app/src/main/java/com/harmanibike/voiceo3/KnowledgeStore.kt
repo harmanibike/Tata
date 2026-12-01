@@ -16,6 +16,14 @@ data class KnowledgeEntry(
     val source: String = ""
 )
 
+data class MasterKnowledgeItem(
+    val question: String,
+    val keywords: List<String>,
+    val answer: String,
+    val source: String,
+    val category: String
+)
+
 data class KnowledgeRevision(val id: Long, val knowledgeId: Long, val question: String, val keywords: String, val answer: String, val revisionType: String, val createdAt: Long)
 
 data class NewsSource(
@@ -104,6 +112,8 @@ class KnowledgeStore private constructor(
                 session_id INTEGER NOT NULL DEFAULT 1
             )""".trimIndent()
         )
+        db.execSQL("CREATE TABLE master_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, keywords TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL, source TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'umum', pack_version INTEGER NOT NULL DEFAULT 1, UNIQUE(question, pack_version))")
+        db.execSQL("CREATE INDEX idx_master_knowledge_question ON master_knowledge(question)")
         db.execSQL("CREATE INDEX idx_knowledge_question ON knowledge(question)")
         db.execSQL("CREATE INDEX idx_chat_created ON chat_messages(created_at)")
         db.execSQL("CREATE INDEX idx_chat_session ON chat_messages(session_id, id)")
@@ -134,6 +144,10 @@ class KnowledgeStore private constructor(
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
         }
         if (oldVersion < 9) migrateChatSessions(db)
+        if (oldVersion < 10) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS master_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, keywords TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL, source TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'umum', pack_version INTEGER NOT NULL DEFAULT 1, UNIQUE(question, pack_version))")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_master_knowledge_question ON master_knowledge(question)")
+        }
     }
 
     private fun createChatSessionTables(db: SQLiteDatabase) {
@@ -398,8 +412,66 @@ class KnowledgeStore private constructor(
      * Pending/rejected Learning Lab records are stored elsewhere and are never searched here.
      */
     @Synchronized
-    fun searchRelevant(query: String, limit: Int = 3): List<KnowledgeEntry> =
-        KnowledgeMatcher.rank(query, getAll(), limit).map { it.entry }
+    fun searchRelevant(query: String, limit: Int = 3): List<KnowledgeEntry> {
+        // Pengetahuan pribadi yang disetujui mengungguli entri Master dengan pertanyaan sama.
+        val combined = (getAll() + getMasterKnowledge()).distinctBy {
+            normalize(it.question)
+        }
+        return KnowledgeMatcher.rank(query, combined, limit).map { it.entry }
+    }
+
+    @Synchronized
+    fun seedMasterKnowledge(items: List<MasterKnowledgeItem>, packVersion: Int): Int {
+        require(packVersion > 0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var inserted = 0
+            items.forEach { item ->
+                if (item.question.isBlank() || item.answer.isBlank()) return@forEach
+                val values = ContentValues().apply {
+                    put("question", item.question.trim())
+                    put("keywords", item.keywords.joinToString("|") { it.trim() }.trim('|'))
+                    put("answer", item.answer.trim())
+                    put("source", item.source.trim().take(1000))
+                    put("category", item.category.trim().ifBlank { "umum" })
+                    put("pack_version", packVersion)
+                }
+                val row = db.insertWithOnConflict(
+                    "master_knowledge", null, values, SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (row != -1L) inserted++
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun getMasterKnowledge(): List<KnowledgeEntry> {
+        val result = mutableListOf<KnowledgeEntry>()
+        readableDatabase.rawQuery(
+            "SELECT question, keywords, answer, source FROM master_knowledge ORDER BY id ASC", null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += KnowledgeEntry(
+                    cursor.getString(0),
+                    cursor.getString(1).split("|").filter { it.isNotBlank() },
+                    cursor.getString(2),
+                    cursor.getString(3)
+                )
+            }
+        }
+        return result
+    }
+
+    @Synchronized
+    fun getMasterKnowledgeCount(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM master_knowledge", null).use {
+            if (it.moveToFirst()) it.getInt(0) else 0
+        }
 
     @Synchronized
     fun findKnowledgeByQuestion(question: String): List<KnowledgeEntry> {
@@ -1136,6 +1208,6 @@ class KnowledgeStore private constructor(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = 10
     }
 }

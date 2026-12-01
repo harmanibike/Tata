@@ -95,7 +95,7 @@ internal class MathPracticeSession private constructor(
                     token == "sepuluh" -> current += 10
                     token == "sebelas" -> current += 11
                     token == "belas" -> current = (if (current == 0L) 1L else current) + 10L
-                    token == "puluh" -> current = (if (current == 0L) 1L else current) * 10L
+                    token == "puluh" -> current = if (current >= 100L) (current / 100L) * 100L + (current % 100L) * 10L else (if (current == 0L) 1L else current) * 10L
                     token == "ratus" -> current = (if (current == 0L) 1L else current) * 100L
                     token == "ribu" -> {
                         total += (if (current == 0L) 1L else current) * 1_000L

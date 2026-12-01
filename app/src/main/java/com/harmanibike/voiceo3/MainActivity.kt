@@ -374,7 +374,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(7), dp(10), dp(5), dp(10))
             setOnEditorActionListener { _, actionId, event ->
                 val enterPressed = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                    event.action == android.view.KeyEvent.ACTION_DOWN && !event.isShiftPressed
+                    event?.action == android.view.KeyEvent.ACTION_DOWN && event?.isShiftPressed == false
                 if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
                     submitTypedMessage()
                     true
@@ -798,17 +798,59 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showSettingsMenu() {
-        val items = arrayOf("Tentang Tata AI", "Suara Tata", "Cadangan data", "Privasi", "Sumber berita")
-        FullScreenMaterialAlertDialogBuilder(this).setTitle("Pengaturan Tata")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> showAboutTata()
-                    1 -> showVoiceSettings()
-                    2 -> showKnowledgeBackupOptions()
-                    3 -> showDataPrivacySettings()
-                    4 -> showNewsSourcesManager()
+        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val container = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.LTGRAY)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(18))
+        }
+        content.addView(MaterialTextView(this).apply {
+            text = "Atur pengalaman Tata AI. Pengaturan dan data tetap tersimpan secara lokal di perangkat."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(4), dp(2), dp(4), dp(14))
+        })
+        lateinit var dialog: androidx.appcompat.app.AlertDialog
+        val options = listOf(
+            Triple("Tentang Tata AI", android.R.drawable.ic_menu_info_details) { showAboutTata() },
+            Triple("Suara Tata", android.R.drawable.ic_btn_speak_now) { showVoiceSettings() },
+            Triple("Cadangan data", android.R.drawable.ic_menu_save) { showKnowledgeBackupOptions() },
+            Triple("Privasi dan data", android.R.drawable.ic_lock_lock) { showDataPrivacySettings() },
+            Triple("Sumber berita", android.R.drawable.ic_menu_search) { showNewsSourcesManager() }
+        )
+        options.forEach { (label, icon, action) ->
+            val item = MaterialButton(this).apply {
+                text = label
+                textSize = 15f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setIconResource(icon)
+                setIconSize(dp(22))
+                iconPadding = dp(16)
+                iconTint = android.content.res.ColorStateList.valueOf(ink)
+                setTextColor(ink)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(container)
+                cornerRadius = dp(16)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(58)
+                setPadding(dp(16), 0, dp(14), 0)
+                setOnClickListener {
+                    dialog.dismiss()
+                    action()
                 }
-            }.setNegativeButton("Kembali") { _, _ -> showNavigationMenu() }.show()
+            }
+            content.addView(item, LinearLayout.LayoutParams(-1, dp(58)).apply {
+                bottomMargin = dp(9)
+            })
+        }
+        dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Pengaturan Tata AI")
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton("Tutup", null)
+            .create()
+        dialog.show()
     }
 
     private var isVoiceMuted = false
@@ -1219,42 +1261,116 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "sudah_diuji" -> "Sudah diuji"
             else -> "Semua"
         }
-        val recordLabels = records.map { record ->
-            val status = when (record.status) {
-                "diterima" -> "Diterima untuk ditinjau sebagai pengetahuan"
-                "ditolak" -> "Ditolak"
-                "diterapkan" -> "Sudah menjadi pengetahuan aktif"
-                "sudah_diuji" -> "Sudah diuji"
-                else -> "Perlu ditinjau"
-            }
-            "${record.question.take(58)}\n$status"
+        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.LTGRAY)
+        val primaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(18))
         }
-        val labels = (listOf("🔎  Evaluasi pengetahuan aktif", "▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
-        val dialog = FullScreenMaterialAlertDialogBuilder(this)
-            .setTitle("Learning Lab · $filterLabel (${records.size}/${allRecords.size})")
-            .setItems(labels) { _, which ->
-                if (which == 0) showKnowledgeSelfCorrectionReview()
-                else if (which == 1) showLearningPractice()
-                else showLearningRecordDetail(records[which - 2])
+        content.addView(MaterialTextView(this).apply {
+            text = "Tinjau, koreksi, dan tentukan sendiri catatan yang boleh menjadi pengetahuan aktif. Tidak ada catatan yang diaktifkan otomatis."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(4), dp(2), dp(4), dp(14))
+        })
+        lateinit var dialog: androidx.appcompat.app.AlertDialog
+        fun actionCard(label: String, icon: Int, action: () -> Unit) {
+            val button = MaterialButton(this).apply {
+                text = label
+                textSize = 14f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setIconResource(icon)
+                setIconSize(dp(21))
+                iconPadding = dp(14)
+                iconTint = android.content.res.ColorStateList.valueOf(ink)
+                setTextColor(ink)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(primaryContainer)
+                cornerRadius = dp(16)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(54)
+                setPadding(dp(14), 0, dp(12), 0)
+                setOnClickListener {
+                    dialog.dismiss()
+                    action()
+                }
             }
+            content.addView(button, LinearLayout.LayoutParams(-1, dp(54)).apply {
+                bottomMargin = dp(8)
+            })
+        }
+        actionCard("Evaluasi pengetahuan aktif", android.R.drawable.ic_menu_search) { showKnowledgeSelfCorrectionReview() }
+        actionCard("Pertanyaan Latih Tata", android.R.drawable.ic_media_play) { showLearningPractice() }
+        content.addView(MaterialTextView(this).apply {
+            text = "CATATAN PEMBELAJARAN  ·  ${records.size} / ${allRecords.size}  ·  $filterLabel"
+            textSize = 11f
+            setTextColor(muted)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(dp(4), dp(18), dp(4), dp(8))
+        })
+        if (records.isEmpty()) {
+            content.addView(MaterialTextView(this).apply {
+                text = if (allRecords.isEmpty()) {
+                    "Belum ada catatan pembelajaran. Catatan hanya disimpan setelah kamu menekan Simpan."
+                } else {
+                    "Tidak ada catatan pada filter ini."
+                }
+                textSize = 14f
+                setTextColor(muted)
+                setPadding(dp(12), dp(18), dp(12), dp(18))
+                background = rounded(surface, 16)
+            }, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            records.forEach { record ->
+                val status = when (record.status) {
+                    "diterima" -> "Disetujui · belum aktif"
+                    "ditolak" -> "Ditolak"
+                    "diterapkan" -> "Sudah menjadi pengetahuan aktif"
+                    "sudah_diuji" -> "Sudah diuji"
+                    else -> "Perlu ditinjau"
+                }
+                val item = MaterialButton(this).apply {
+                    text = "${record.question.take(76)}\n$status"
+                    textSize = 13f
+                    isAllCaps = false
+                    maxLines = 3
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    setIconResource(android.R.drawable.ic_menu_edit)
+                    setIconSize(dp(20))
+                    iconPadding = dp(12)
+                    iconTint = android.content.res.ColorStateList.valueOf(ink)
+                    setTextColor(ink)
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
+                    cornerRadius = dp(15)
+                    insetTop = 0
+                    insetBottom = 0
+                    minHeight = dp(68)
+                    setPadding(dp(14), dp(5), dp(12), dp(5))
+                    setOnClickListener {
+                        dialog.dismiss()
+                        showLearningRecordDetail(record)
+                    }
+                }
+                content.addView(item, LinearLayout.LayoutParams(-1, dp(68)).apply {
+                    bottomMargin = dp(7)
+                })
+            }
+        }
+        dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Learning Lab · $filterLabel")
+            .setView(ScrollView(this).apply {
+                isFillViewport = false
+                addView(content)
+            })
             .setPositiveButton("Tambah koreksi", null)
             .setNegativeButton("Tutup", null)
             .setNeutralButton("Pilih banyak", null)
             .create()
-        if (records.isEmpty()) dialog.setMessage(
-            if (allRecords.isEmpty()) "Belum ada catatan pembelajaran. Catatan hanya disimpan setelah kamu menekan Simpan."
-            else "Tidak ada catatan pada filter ini."
-        )
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 105, 170))
-                setTextColor(Color.WHITE)
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(95, 75, 145))
-                setTextColor(Color.WHITE)
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.rgb(95, 99, 105))
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 dialog.dismiss()
                 showLearningRecordEditor()

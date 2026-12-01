@@ -1530,7 +1530,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     Toast.makeText(this, "Pertanyaan dan jawaban wajib diisi.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                val words = keywords.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }
+                val manualWords = keywords.text.toString().split(",").map { it.trim() }.filter { it.isNotBlank() }
+                // Always index both the reviewed question and answer; retain user-entered hints.
+                val words = (manualWords + LearningKeywordExtractor.extract(q, a)).distinct().take(30)
                 if (index == null) knowledgeStore.add(q, words, a)
                 else knowledgeStore.update(index, q, words, a)
                 dialog.dismiss()

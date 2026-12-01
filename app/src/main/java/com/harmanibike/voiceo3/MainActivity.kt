@@ -359,7 +359,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         chatCanvas.addView(logView, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
         welcomePanel = createWelcomePanel(ink, muted, page)
         chatCanvas.addView(welcomePanel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
-        chatScrollView.addView(chatCanvas, ScrollView.LayoutParams(-1, -1))
+        chatScrollView.addView(chatCanvas, FrameLayout.LayoutParams(-1, -1))
         root.addView(chatScrollView, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Composer mengambang dengan satu bidang input tanpa garis outline ganda.

@@ -54,15 +54,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private inner class FullScreenMaterialAlertDialogBuilder(
         context: android.content.Context
     ) : MaterialAlertDialogBuilder(context) {
-        override fun create(): androidx.appcompat.app.AlertDialog {
-            val dialog = super.create()
+        private fun applyFullScreen(dialog: androidx.appcompat.app.AlertDialog) {
             dialog.window?.apply {
+                setBackgroundDrawableResource(android.R.color.transparent)
                 setLayout(
                     android.view.WindowManager.LayoutParams.MATCH_PARENT,
                     android.view.WindowManager.LayoutParams.MATCH_PARENT
                 )
                 setGravity(Gravity.FILL)
             }
+        }
+
+        override fun create(): androidx.appcompat.app.AlertDialog {
+            val dialog = super.create()
+            applyFullScreen(dialog)
+            return dialog
+        }
+
+        override fun show(): androidx.appcompat.app.AlertDialog {
+            val dialog = super.show()
+            applyFullScreen(dialog)
             return dialog
         }
     }
@@ -579,7 +590,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(R.drawable.ic_settings)
+            setIconResource(android.R.drawable.ic_menu_preferences)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             iconPadding = dp(8)

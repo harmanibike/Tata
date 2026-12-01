@@ -38,11 +38,11 @@ class TataReasoningCoordinatorTest {
         val result = coordinator.solveDeterministic("125 + 25=")
         assertNotNull(result)
         assertEquals(TataReasoningCoordinator.Kind.CALCULATION, result!!.kind)
-        assertTrue(result.answer.contains("1. DIKETAHUI"))
-        assertTrue(result.answer.contains("2. DITANYA"))
-        assertTrue(result.answer.contains("3. LANGKAH-LANGKAH"))
-        assertTrue(result.answer.contains("4. PENJELASAN"))
-        assertTrue(result.answer.contains("5. JAWABAN AKHIR"))
+        assertFalse(result.answer.contains("DIKETAHUI"))
+        assertFalse(result.answer.contains("DITANYA"))
+        assertFalse(result.answer.contains("LANGKAH-LANGKAH"))
+        assertFalse(result.answer.contains("PENJELASAN"))
+        assertFalse(result.answer.contains("JAWABAN AKHIR"))
         assertTrue(result.answer.contains("150."))
     }
 
@@ -51,14 +51,14 @@ class TataReasoningCoordinatorTest {
         val fraction = coordinator.solveDeterministic("Berapa setengah dari 80?")
         assertNotNull(fraction)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, fraction!!.kind)
-        assertTrue(fraction.answer.contains("5. JAWABAN AKHIR"))
+        assertFalse(fraction.answer.contains("JAWABAN AKHIR"))
         assertTrue(fraction.answer.contains("40"))
 
         val root = coordinator.solveDeterministic("Akar kuadrat dari 81")
         assertNotNull(root)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, root!!.kind)
         assertTrue(root.answer.contains("√81 = 9"))
-        assertTrue(root.answer.contains("5. JAWABAN AKHIR"))
+        assertFalse(root.answer.contains("JAWABAN AKHIR"))
     }
 
     @Test
@@ -87,12 +87,12 @@ class TataReasoningCoordinatorTest {
         val decimalToFraction = coordinator.solveDeterministic("Ubah 0,75 menjadi pecahan")
         assertNotNull(decimalToFraction)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, decimalToFraction!!.kind)
-        assertTrue(decimalToFraction.answer.contains("5. JAWABAN AKHIR\n3/4"))
+        assertTrue(decimalToFraction.answer.contains("3/4"))
 
         val fractionToDecimal = coordinator.solveDeterministic("Ubah 3/4 menjadi desimal")
         assertNotNull(fractionToDecimal)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, fractionToDecimal!!.kind)
-        assertTrue(fractionToDecimal.answer.contains("5. JAWABAN AKHIR\n0,75"))
+        assertTrue(fractionToDecimal.answer.contains("0,75"))
     }
 
     @Test
@@ -100,8 +100,8 @@ class TataReasoningCoordinatorTest {
         val square = coordinator.solveDeterministic("Luas persegi sisi 5 cm")
         assertNotNull(square)
         assertEquals(TataReasoningCoordinator.Kind.MATH_EXPLANATION, square!!.kind)
-        assertTrue(square.answer.contains("5. JAWABAN AKHIR\n25 cm²."))
-        assertTrue(square.answer.contains("4. PENJELASAN"))
+        assertTrue(square.answer.contains("25 cm²."))
+        assertFalse(square.answer.contains("PENJELASAN"))
 
         val cuboid = coordinator.solveDeterministic("Volume balok panjang 4 cm lebar 3 cm tinggi 2 cm")
         assertNotNull(cuboid)
@@ -116,13 +116,13 @@ class TataReasoningCoordinatorTest {
         assertNotNull(result)
         assertEquals(TataReasoningCoordinator.Kind.STORY_PROBLEM, result!!.kind)
         assertTrue(result.answer.contains("3 + 2 = 5"))
-        assertTrue(result.answer.contains("1. DIKETAHUI"))
-        assertTrue(result.answer.contains("2. DITANYA"))
-        assertTrue(result.answer.contains("3. LANGKAH-LANGKAH"))
-        assertTrue(result.answer.contains("4. PENJELASAN"))
-        assertTrue(result.answer.contains("5. JAWABAN AKHIR"))
+        assertFalse(result.answer.contains("DIKETAHUI"))
+        assertFalse(result.answer.contains("DITANYA"))
+        assertFalse(result.answer.contains("LANGKAH-LANGKAH"))
+        assertFalse(result.answer.contains("PENJELASAN"))
+        assertFalse(result.answer.contains("JAWABAN AKHIR"))
         assertTrue(result.answer.contains("Pemeriksaan ulang"))
-        assertTrue(result.answer.contains("5. JAWABAN AKHIR\n5"))
+        assertTrue(result.answer.contains("5"))
     }
 
     @Test
@@ -134,7 +134,7 @@ class TataReasoningCoordinatorTest {
         assertEquals(TataReasoningCoordinator.Kind.STORY_PROBLEM, result!!.kind)
         assertTrue(result.answer.contains("Langkah 1: 20 + 5 = 25"))
         assertTrue(result.answer.contains("Langkah 2: 25 − 3 = 22"))
-        assertTrue(result.answer.contains("5. JAWABAN AKHIR\n22"))
+        assertTrue(result.answer.contains("22"))
     }
 
     @Test

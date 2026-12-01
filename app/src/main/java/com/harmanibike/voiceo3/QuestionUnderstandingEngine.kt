@@ -52,14 +52,14 @@ internal class QuestionUnderstandingEngine {
             listOf("membeli", "memiliki", "dibagikan", "tersisa", "masing masing").any { hasPhrase(text, it) } && numbers.size >= 2 -> Intent.STORY_PROBLEM
             Regex("\\b(hari apa|hari apakah)\\b").containsMatchIn(text) -> Intent.DATE_DAY
             Regex("\\b(kapan|tanggal berapa)\\b").containsMatchIn(text) -> Intent.DATE_EVENT
-            Regex("\\b(siapa (nama|itu|penemu|pencipta|pembuat|presiden|tokoh|pendiri))\\b").containsMatchIn(text) -> Intent.PERSON_IDENTITY
+            Regex("^siapa\\\\b").containsMatchIn(text) -> Intent.PERSON_IDENTITY
             listOf("bandingkan", "perbedaan", "apa beda", "bedanya", "lebih baik", "vs").any { hasPhrase(text, it) } -> Intent.COMPARISON
             listOf("menurutmu", "menurut kamu", "pendapatmu", "apa pendapat", "bagaimana pendapat").any { hasPhrase(text, it) } -> Intent.OPINION
             listOf("buatkan rencana", "susun jadwal", "rencanakan", "bagaimana mengatur").any { hasPhrase(text, it) } -> Intent.PLANNING
             listOf("contohnya", "jelaskan lagi", "lanjutkan", "maksudnya", "yang tadi", "itu bagaimana").any { text.startsWith(it) } -> Intent.FOLLOW_UP
             listOf("bagaimana cara", "cara membuat", "cara menggunakan", "langkah membuat", "langkah untuk", "bagaimana meng").any { hasPhrase(text, it) } -> Intent.HOW_TO
             listOf("mengapa", "kenapa", "apa penyebab", "apa akibat", "apa dampak", "mengakibatkan", "disebabkan").any { hasPhrase(text, it) } -> Intent.CAUSE_EFFECT
-            listOf("apa itu", "pengertian", "definisi", "arti dari", "apa yang dimaksud").any { hasPhrase(text, it) } -> Intent.DEFINITION
+            listOf("apa itu", "pengertian", "definisi", "arti dari", "apa yang dimaksud").any { hasPhrase(text, it) } || Regex("\\\\b(adalah|merupakan)$").containsMatchIn(text) -> Intent.DEFINITION
             listOf("siapa", "kapan", "di mana", "dimana", "berapa umur", "berapa lama", "berapa jauh", "apa", "bagaimana", "jelaskan").any { text.startsWith(it) } -> Intent.FACTUAL_QUESTION
             else -> Intent.UNCLEAR
         }

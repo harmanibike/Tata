@@ -301,19 +301,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             contentDescription = "Buka navigasi Tata AI"
             scaleType = android.widget.ImageView.ScaleType.CENTER
             setPadding(dp(12), dp(12), dp(12), dp(12))
+            val selectableBackground = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBackground, true)
             background = androidx.core.content.ContextCompat.getDrawable(
-                this@MainActivity, com.google.android.material.R.drawable.mtrl_ic_arrow_drop_down
-            )?.let {
-                android.util.TypedValue().let { _ ->
-                    android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(
-                            MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
-                        ),
-                        null,
-                        null
-                    )
-                }
-            } ?: android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+                this@MainActivity, selectableBackground.resourceId
+            )
             setOnClickListener { showNavigationMenu() }
         }
         header.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))

@@ -1988,6 +1988,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         warning +
                         "Isi file backup:\\n" +
                         "• Pengetahuan umum: ${backup.knowledgeCount} catatan\\n" +
+                        "• Kata kunci: dibuat ulang otomatis dari pertanyaan dan jawaban\\n" +
                         "• Learning Lab: ${backup.learningRecords.size} catatan\\n" +
                         "• Pola instruksi mencurigakan: $suspiciousCount\\n\\n" +
                         "Jika Anda menyetujui, seluruh data pengetahuan dan Learning Lab yang sekarang tersimpan akan DIHAPUS dan diganti dengan isi file backup ini. " +

@@ -46,6 +46,111 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
+
+    /**
+     * Semua dialog aplikasi menggunakan kanvas layar penuh agar navigasi,
+     * formulir, tinjauan, dan konfirmasi memiliki pola ukuran yang konsisten.
+     */
+    private inner class FullScreenMaterialAlertDialogBuilder(
+        private val dialogContext: android.content.Context
+    ) : MaterialAlertDialogBuilder(dialogContext) {
+        private fun applyMaterial3Header(dialog: androidx.appcompat.app.AlertDialog) {
+            val onSurface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+            val surface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+            val surfaceContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface)
+            val titleId = dialogContext.resources.getIdentifier("alertTitle", "id", "android")
+            val titleText = if (titleId != 0) dialog.findViewById<TextView>(titleId)?.text?.toString().orEmpty() else ""
+            val resolvedTitle = titleText.ifBlank { "Tata AI" }
+            val header = LinearLayout(dialogContext).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(20), dp(12), dp(12), dp(12))
+                setBackgroundColor(surface)
+            }
+            val titleView = MaterialTextView(dialogContext).apply {
+                text = titleText
+                textSize = 20f
+                setTextColor(onSurface)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            header.addView(titleView, LinearLayout.LayoutParams(0, dp(52), 1f))
+            val close = MaterialButton(dialogContext).apply {
+                text = ""
+                contentDescription = "Tutup"
+                setIconResource(android.R.drawable.ic_menu_close_clear_cancel)
+                iconTint = android.content.res.ColorStateList.valueOf(onSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceContainer)
+                cornerRadius = dp(24)
+                insetTop = 0
+                insetBottom = 0
+                minWidth = dp(48)
+                minHeight = dp(48)
+                setOnClickListener { dialog.dismiss() }
+            }
+            header.addView(close, LinearLayout.LayoutParams(dp(48), dp(48)))
+            dialog.setCustomTitle(header)
+        }
+
+        private fun applyMaterial3Actions(dialog: androidx.appcompat.app.AlertDialog) {
+            val primary = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+            val onPrimary = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
+            val secondaryContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+            val onSecondaryContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+            listOf(
+                android.content.DialogInterface.BUTTON_POSITIVE,
+                android.content.DialogInterface.BUTTON_NEGATIVE,
+                android.content.DialogInterface.BUTTON_NEUTRAL
+            ).forEach { which ->
+                dialog.getButton(which)?.apply {
+                    isAllCaps = false
+                    textSize = 14f
+                    minHeight = dp(48)
+                    setPadding(dp(16), 0, dp(16), 0)
+                    if (which == android.content.DialogInterface.BUTTON_POSITIVE) {
+                        setTextColor(onPrimary)
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
+                    } else {
+                        setTextColor(onSecondaryContainer)
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(secondaryContainer)
+                    }
+                }
+            }
+        }
+
+        private fun applyFullScreen(dialog: androidx.appcompat.app.AlertDialog) {
+            val surfaceColor = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+            dialog.window?.apply {
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(surfaceColor))
+                setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+                setGravity(Gravity.FILL)
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                attributes = attributes.apply { dimAmount = 0.22f }
+                decorView.setBackgroundColor(surfaceColor)
+                decorView.setPadding(0, 0, 0, 0)
+            }
+            applyMaterial3Header(dialog)
+            dialog.setOnShowListener {
+                applyMaterial3Actions(dialog)
+                dialog.window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
+            }
+        }
+
+        override fun create(): androidx.appcompat.app.AlertDialog {
+            val dialog = super.create()
+            applyFullScreen(dialog)
+            return dialog
+        }
+
+        override fun show(): androidx.appcompat.app.AlertDialog {
+            val dialog = super.show()
+            applyFullScreen(dialog)
+            applyMaterial3Actions(dialog)
+            return dialog
+        }
+    }
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer
@@ -147,7 +252,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.DKGRAY)
             setPadding(dp(20), dp(12), dp(20), dp(12))
         }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Tata AI gagal dibuka")
             .setView(ScrollView(this).apply { addView(message) })
             .setPositiveButton("Salin detail error") { _, _ ->
@@ -310,61 +415,97 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun showNavigationMenu() {
         val drawer = android.app.Dialog(this)
-        val screenWidth = resources.displayMetrics.widthPixels
-        val drawerWidth = (screenWidth * 0.80f).toInt()
         val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
         val drawerOnSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val drawerMuted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         val drawerOutline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
         val drawerSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
         val drawerOnSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(drawerSurface)
-            setPadding(dp(18), dp(12), dp(18), dp(14))
+            setPadding(dp(18), dp(10), dp(18), dp(14))
         }
 
+        // Bilah aksi atas: tombol utama sejajar di kiri, tutup selalu di kanan.
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = MaterialTextView(this).apply {
-            text = "Tata AI"
-            textSize = 23f
-            setTextColor(drawerOnSurface)
-            setTypeface(null, android.graphics.Typeface.BOLD)
+        fun topAction(icon: Int, label: String, action: () -> Unit): MaterialButton {
+            return MaterialButton(this).apply {
+                text = label
+                textSize = 13f
+                isAllCaps = false
+                gravity = Gravity.CENTER
+                setIconResource(icon)
+                iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                iconPadding = dp(7)
+                setTextColor(drawerOnSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
+                cornerRadius = dp(14)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(46)
+                minWidth = dp(48)
+                setPadding(dp(12), 0, dp(12), 0)
+                rippleColor = android.content.res.ColorStateList.valueOf(drawerOutline)
+                contentDescription = label
+                setOnClickListener {
+                    drawer.dismiss()
+                    action()
+                }
+            }
         }
-        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
+        val newChat = topAction(R.drawable.ic_edit, "Obrolan baru") { startNewChat() }
+        topBar.addView(newChat, LinearLayout.LayoutParams(-2, dp(46)).apply {
+            rightMargin = dp(8)
+        })
         val search = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_search)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Cari percakapan"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
+            cornerRadius = dp(14)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(48)
-            minHeight = dp(48)
+            minWidth = dp(46)
+            minHeight = dp(46)
             setOnClickListener {
                 drawer.dismiss()
                 showChatSearchDialog()
             }
         }
-        topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
+        topBar.addView(search, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val topSpacer = View(this)
+        topBar.addView(topSpacer, LinearLayout.LayoutParams(0, 1, 1f))
         val close = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_close)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Tutup navigasi"
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            cornerRadius = dp(14)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(44)
-            minHeight = dp(48)
+            minWidth = dp(46)
+            minHeight = dp(46)
             setOnClickListener { drawer.dismiss() }
         }
-        topBar.addView(close, LinearLayout.LayoutParams(dp(42), dp(52)))
+        topBar.addView(close, LinearLayout.LayoutParams(dp(46), dp(46)))
         panel.addView(topBar)
+
+        val brand = MaterialTextView(this).apply {
+            text = "Tata AI"
+            textSize = 22f
+            setTextColor(drawerOnSurface)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(dp(4), dp(18), dp(4), dp(8))
+        }
+        panel.addView(brand)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -373,7 +514,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(14), 0, dp(16))
+            setPadding(0, dp(6), 0, dp(16))
         }
 
         fun addSection(title: String) {
@@ -475,7 +616,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     minWidth = dp(44)
                     minHeight = dp(48)
                     setOnClickListener {
-                        MaterialAlertDialogBuilder(this@MainActivity)
+                        FullScreenMaterialAlertDialogBuilder(this@MainActivity)
                             .setTitle("Hapus percakapan?")
                             .setMessage("Percakapan \"${session.title.ifBlank { "Percakapan baru" }}\" beserta seluruh pesannya akan dihapus dari HP ini. Pengetahuan Tata tidak ikut dihapus.")
                             .setNegativeButton("Batal", null)
@@ -512,63 +653,46 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val divider = View(this).apply { setBackgroundColor(drawerOutline) }
         panel.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
-            bottomMargin = dp(12)
+            bottomMargin = dp(10)
         })
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val newChat = MaterialButton(this).apply {
-            text = "Obrolan baru"
-            textSize = 15f
+        val settings = MaterialButton(this).apply {
+            text = "Pengaturan"
+            textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(R.drawable.ic_edit)
+            setIconResource(android.R.drawable.ic_menu_preferences)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(10)
+            iconPadding = dp(8)
             setTextColor(drawerOnSecondary)
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(18)
+            cornerRadius = dp(16)
             insetTop = 0
             insetBottom = 0
-            minHeight = dp(54)
-            setOnClickListener {
-                drawer.dismiss()
-                startNewChat()
-            }
-        }
-        footer.addView(newChat, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
-            rightMargin = dp(12)
-        })
-        val profile = MaterialTextView(this).apply {
-            text = "T"
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(drawerOnSecondary)
-            background = rounded(drawerSecondary, 32)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Pengaturan Tata"
+            minHeight = dp(48)
             setOnClickListener {
                 drawer.dismiss()
                 showSettingsMenu()
             }
         }
-        footer.addView(profile, LinearLayout.LayoutParams(dp(50), dp(50)))
+        footer.addView(settings, LinearLayout.LayoutParams(-1, dp(50)))
         panel.addView(footer)
 
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout(drawerWidth, -1)
-            setGravity(Gravity.START)
+            setLayout(-1, -1)
+            setGravity(Gravity.TOP or Gravity.START)
             setWindowAnimations(R.style.NavigationDrawerAnimation)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.42f }
+            attributes = attributes.apply { dimAmount = 0.32f }
         }
         drawer.show()
-        drawer.window?.setLayout(drawerWidth, -1)
+        drawer.window?.setLayout(-1, -1)
     }
 
     private fun ensureActiveChatSession(): Long {
@@ -615,7 +739,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun showChatSearchDialog() {
         if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow") {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Pencarian riwayat")
                 .setMessage("Aktifkan izin penyimpanan percakapan untuk mencari riwayat di perangkat ini.")
                 .setPositiveButton("Mengerti", null)
@@ -633,7 +757,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             addView(queryInput, LinearLayout.LayoutParams(-1, -2))
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Cari percakapan")
             .setView(wrapper)
             .setNegativeButton("Batal", null)
@@ -643,7 +767,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (matches.isEmpty()) {
                     Toast.makeText(this, "Tidak ada percakapan yang cocok.", Toast.LENGTH_SHORT).show()
                 } else {
-                    MaterialAlertDialogBuilder(this)
+                    FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Hasil pencarian")
                         .setItems(matches.map { it.title }.toTypedArray()) { _, which ->
                             loadChatSession(matches[which].id)
@@ -657,7 +781,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun showSettingsMenu() {
         val items = arrayOf("Tentang Tata AI", "Suara Tata", "Cadangan data", "Privasi", "Sumber berita")
-        MaterialAlertDialogBuilder(this).setTitle("Pengaturan Tata")
+        FullScreenMaterialAlertDialogBuilder(this).setTitle("Pengaturan Tata")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> showAboutTata()
@@ -739,7 +863,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val voices = availableIndonesianVoices()
         if (voices.isEmpty()) {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Suara Tata")
                 .setMessage("Belum ada pilihan suara bahasa Indonesia dari mesin Text-to-Speech di HP ini. Tata akan memakai suara bawaan Android dengan karakter lebih lembut.")
                 .setPositiveButton("Pengaturan suara Android") { _, _ ->
@@ -763,7 +887,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "${voice.name} (${voice.locale.displayName})$quality$mode"
         }.toTypedArray()
 
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Pilih suara Tata")
             .setMessage("Profil yang diinginkan: perempuan muda-dewasa sekitar 25 tahun, lembut dan ramah, dengan nuansa tutur Jawa/Solo. Aksen daerah hanya bisa terdengar jika mesin TTS dan paket suara di HP menyediakan suara tersebut; pengaturan ini tidak mengunduh suara atau memakai API.")
             .setSingleChoiceItems(labels, selected) { dialog, which ->
@@ -859,7 +983,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .distinct()
             .take(10)
             .joinToString(" ; ")
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Tinjau hasil riset Tata")
             .setMessage(
                 "Hasil pencarian ini masih berupa bahan riset sementara dan belum disimpan ke Learning Lab. " +
@@ -932,7 +1056,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(outlinedInput(question))
         content.addView(answer)
         content.addView(actions)
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Pertanyaan Latih Tata")
             .setMessage("Ajukan pertanyaan, periksa jawaban Tata, lalu simpan untuk ditinjau atau berikan koreksi. Tidak ada data yang otomatis diaktifkan sebagai pengetahuan.")
             .setView(content)
@@ -972,7 +1096,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     answer.text = result
                     askButton.isEnabled = true
                     addAction("Simpan untuk ditinjau", Color.rgb(35, 105, 170)) {
-                        MaterialAlertDialogBuilder(this@MainActivity)
+                        FullScreenMaterialAlertDialogBuilder(this@MainActivity)
                             .setTitle("Simpan ke Learning Lab?")
                             .setMessage("Pertanyaan dan jawaban ini akan disimpan lokal dengan status Perlu ditinjau. Belum menjadi pengetahuan aktif dan tidak melatih model.")
                             .setPositiveButton("Ya, simpan") { _, _ ->
@@ -1009,7 +1133,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showKnowledgeSelfCorrectionReview() {
         val findings = KnowledgeSelfCorrectionEngine.evaluate(knowledgeStore.getAll())
         if (findings.isEmpty()) {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Evaluasi mandiri Tata")
                 .setMessage("Tidak ditemukan masalah format, jawaban sangat singkat, duplikasi pertanyaan, atau sumber yang kosong pada pemeriksaan dasar ini. Ini bukan jaminan bahwa semua fakta benar.")
                 .setPositiveButton("Kembali") { _, _ -> showLearningLab() }
@@ -1021,7 +1145,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             title.take(62) + "\n" + finding.issues.size + " temuan · " +
                 if (finding.suggestedAnswer != null) "format dapat dirapikan" else "perlu pemeriksaan"
         }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Evaluasi mandiri · ${findings.size} temuan")
             .setItems(labels) { _, which ->
                 val finding = findings[which]
@@ -1037,7 +1161,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                     append("\n\nSUMBER\n").append(finding.entry.source.ifBlank { "Belum dicantumkan" })
                 }
-                MaterialAlertDialogBuilder(this)
+                FullScreenMaterialAlertDialogBuilder(this)
                     .setTitle("Hasil evaluasi")
                     .setMessage(detail)
                     .setPositiveButton("Kirim usulan ke Learning Lab") { _, _ ->
@@ -1078,7 +1202,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "${record.question.take(58)}\n$status"
         }
         val labels = (listOf("🔎  Evaluasi pengetahuan aktif", "▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Learning Lab · $filterLabel (${records.size}/${allRecords.size})")
             .setItems(labels) { _, which ->
                 if (which == 0) showKnowledgeSelfCorrectionReview()
@@ -1118,7 +1242,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showBulkLearningReview(sourceRecords: List<LearningRecord>) {
         val records = sourceRecords.filter { it.status == "perlu_ditinjau" || it.status == "diterima" }
         if (records.isEmpty()) {
-            MaterialAlertDialogBuilder(this).setTitle("Tindakan massal")
+            FullScreenMaterialAlertDialogBuilder(this).setTitle("Tindakan massal")
                 .setMessage("Tidak ada catatan yang menunggu persetujuan atau aktivasi.")
                 .setPositiveButton("Kembali") { _, _ -> showLearningLab() }.show()
             return
@@ -1150,7 +1274,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         selectAll.setOnCheckedChangeListener { _, checked -> checks.values.forEach { it.isChecked = checked } }
         content.addView(ScrollView(this).apply { addView(rows) }, LinearLayout.LayoutParams(-1, dp(330)))
-        val dialog = MaterialAlertDialogBuilder(this).setTitle("Learning Lab · Pilih banyak")
+        val dialog = FullScreenMaterialAlertDialogBuilder(this).setTitle("Learning Lab · Pilih banyak")
             .setView(content).setPositiveButton("Tinjau pilihan", null).setNegativeButton("Kembali", null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -1162,14 +1286,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         "\n\nSUMBER: " + record.source.ifBlank { "Tidak dicantumkan" }
                 }
                 val detail = MaterialTextView(this).apply { text = fullReview; textSize = 14f; setTextColor(Color.DKGRAY); setPadding(dp(18), dp(12), dp(18), dp(12)); setTextIsSelectable(true) }
-                val review = MaterialAlertDialogBuilder(this).setTitle("Periksa " + chosen.size + " catatan")
+                val review = FullScreenMaterialAlertDialogBuilder(this).setTitle("Periksa " + chosen.size + " catatan")
                     .setView(ScrollView(this).apply { addView(detail) }).setPositiveButton("Konfirmasi pilihan", null)
                     .setNegativeButton("Periksa lagi", null).create()
                 review.setOnShowListener {
                     review.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val toApprove = chosen.filter { it.status == "perlu_ditinjau" }
                         val toActivate = chosen.filter { it.status == "diterima" }
-                        MaterialAlertDialogBuilder(this).setTitle("Konfirmasi tindakan massal")
+                        FullScreenMaterialAlertDialogBuilder(this).setTitle("Konfirmasi tindakan massal")
                             .setMessage("Setujui " + toApprove.size + " catatan dan coba aktifkan " + toActivate.size +
                                 " catatan yang sudah disetujui? Aktivasi dengan pertanyaan duplikat/serupa dilewati, tidak menimpa pengetahuan lama. Izin pelatihan model tidak diubah.")
                             .setPositiveButton("Ya, lanjutkan") { _, _ ->
@@ -1240,7 +1364,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ))
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle(if (editingRecord == null) "Koreksi jawaban Tata" else "Edit catatan pembelajaran")
             .setView(contentScroll)
             .setPositiveButton("Simpan lokal", null)
@@ -1250,7 +1374,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val q = question.text.toString().trim(); val a = correction.text.toString().trim()
                 if (q.isBlank() || a.isBlank()) { Toast.makeText(this, "Konteks dan koreksi wajib diisi.", Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-                MaterialAlertDialogBuilder(this).setTitle("Simpan koreksi di HP ini?")
+                FullScreenMaterialAlertDialogBuilder(this).setTitle("Simpan koreksi di HP ini?")
                     .setMessage("Koreksi dan sumber yang kamu masukkan akan disimpan ke Learning Lab lokal. Tidak dibagikan dan tidak melatih model secara otomatis.")
                     .setPositiveButton("Ya, simpan") { _, _ ->
                         if (editingRecord == null) {
@@ -1324,7 +1448,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 isFillViewport = false
                 addView(detailText)
             }
-            val reviewDialog = MaterialAlertDialogBuilder(this)
+            val reviewDialog = FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Tinjau Learning Lab")
                 .setView(detailScroll)
                 .setPositiveButton("Terima", null)
@@ -1334,7 +1458,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             reviewDialog.setOnShowListener {
                 reviewDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                     reviewDialog.dismiss()
-                    MaterialAlertDialogBuilder(this)
+                    FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Konfirmasi persetujuan")
                         .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Pilih Setujui & aktifkan agar pelajaran langsung masuk ke pengetahuan lokal Tata dan dapat digunakan saat menjawab. Pilih Setujui saja jika ingin menyimpannya untuk diaktifkan nanti.")
                         .setPositiveButton("Setujui & aktifkan") { _, _ ->
@@ -1356,7 +1480,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 }
                 reviewDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
                     reviewDialog.dismiss()
-                    MaterialAlertDialogBuilder(this)
+                    FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Konfirmasi penolakan")
                         .setMessage("Tolak catatan koreksi ini? Catatan akan tetap tersimpan di Learning Lab dengan status Ditolak.")
                         .setPositiveButton("Ya, tolak") { _, _ ->
@@ -1376,7 +1500,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (record.status == "diterima") {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Tinjau Learning Lab")
                 .setMessage(message)
                 .setPositiveButton("Aktifkan") { _, _ ->
@@ -1389,11 +1513,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 .show()
             return
         }
-        MaterialAlertDialogBuilder(this).setTitle("Tinjau Learning Lab").setMessage(message)
+        FullScreenMaterialAlertDialogBuilder(this).setTitle("Tinjau Learning Lab").setMessage(message)
             .setItems(options) { _, which ->
                 when (options[which]) {
                     "Edit catatan" -> showLearningRecordEditor(record.question, editingRecord = record)
-                    "Tinjau dan konfirmasi persetujuan" -> MaterialAlertDialogBuilder(this)
+                    "Tinjau dan konfirmasi persetujuan" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Konfirmasi persetujuan")
                         .setMessage("Apakah Anda sudah memeriksa pertanyaan, koreksi, dan sumbernya? Jika disetujui, catatan berpindah ke status Diterima. Catatan belum aktif sampai Anda memilih Aktifkan.")
                         .setPositiveButton("Ya, setujui") { _, _ ->
@@ -1401,7 +1525,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.makeText(this, "Koreksi disetujui. Periksa kembali sebelum mengaktifkannya.", Toast.LENGTH_LONG).show()
                             showLearningLab("diterima")
                         }.setNegativeButton("Periksa lagi", null).show()
-                    "Tolak koreksi" -> MaterialAlertDialogBuilder(this)
+                    "Tolak koreksi" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Konfirmasi penolakan")
                         .setMessage("Tolak catatan koreksi ini? Catatan akan tetap tersimpan di Learning Lab dengan status Ditolak.")
                         .setPositiveButton("Ya, tolak") { _, _ ->
@@ -1409,7 +1533,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.makeText(this, "Koreksi ditolak.", Toast.LENGTH_SHORT).show()
                             showLearningLab("ditolak")
                         }.setNegativeButton("Batal", null).show()
-                    "Tandai sudah diuji" -> MaterialAlertDialogBuilder(this)
+                    "Tandai sudah diuji" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Konfirmasi pengujian")
                         .setMessage("Tandai catatan ini sudah diuji? Gunakan status ini setelah Anda benar-benar mencoba pertanyaan tersebut di percakapan Tata.")
                         .setPositiveButton("Ya, sudah diuji") { _, _ ->
@@ -1417,7 +1541,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.makeText(this, "Status diperbarui menjadi Sudah diuji.", Toast.LENGTH_SHORT).show()
                             showLearningLab("sudah_diuji")
                         }.setNegativeButton("Batal", null).show()
-                    "Kembalikan untuk ditinjau" -> MaterialAlertDialogBuilder(this)
+                    "Kembalikan untuk ditinjau" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Kembalikan catatan?")
                         .setMessage("Catatan akan kembali ke antrean Perlu ditinjau.")
                         .setPositiveButton("Kembalikan") { _, _ ->
@@ -1426,7 +1550,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             showLearningLab("perlu_ditinjau")
                         }.setNegativeButton("Batal", null).show()
                     "Aktifkan ke pengetahuan Tata" -> confirmApplyLearningRecord(record)
-                    "Izinkan untuk pelatihan model" -> MaterialAlertDialogBuilder(this)
+                    "Izinkan untuk pelatihan model" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Izin pelatihan model")
                         .setMessage("Izinkan isi catatan ini dipertimbangkan sebagai bahan pelatihan Tata pada masa mendatang? Izin ini hanya berlaku untuk catatan ini. Data tetap di HP dan belum dikirim atau dipakai melatih model. Sebelum penggunaan, data tetap harus lolos pemeriksaan privasi, sumber, kualitas, dan lisensi. Izin dapat dicabut kapan saja.")
                         .setPositiveButton("Ya, izinkan") { _, _ ->
@@ -1434,7 +1558,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.makeText(this, if (saved) "Izin pelatihan dicatat untuk item ini." else "Status catatan belum memenuhi syarat izin.", Toast.LENGTH_LONG).show()
                             showLearningLab()
                         }.setNegativeButton("Batal", null).show()
-                    "Cabut izin pelatihan model" -> MaterialAlertDialogBuilder(this)
+                    "Cabut izin pelatihan model" -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Cabut izin pelatihan?")
                         .setMessage("Tata akan menghapus izin pelatihan untuk catatan ini. Catatan lokal tetap tersimpan.")
                         .setPositiveButton("Ya, cabut izin") { _, _ ->
@@ -1442,7 +1566,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.makeText(this, "Izin pelatihan dicabut.", Toast.LENGTH_SHORT).show()
                             showLearningLab()
                         }.setNegativeButton("Batal", null).show()
-                    "Hapus catatan" -> MaterialAlertDialogBuilder(this).setTitle("Hapus catatan pembelajaran?")
+                    "Hapus catatan" -> FullScreenMaterialAlertDialogBuilder(this).setTitle("Hapus catatan pembelajaran?")
                         .setMessage("Catatan lokal ini akan dihapus. Pengetahuan aktif tidak terpengaruh.")
                         .setPositiveButton("Hapus") { _, _ ->
                             knowledgeStore.deleteLearningRecord(record.id)
@@ -1468,7 +1592,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         if (matches.isNotEmpty()) {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Perlu menyelesaikan konflik")
                 .setMessage("Sudah ada pengetahuan aktif dengan pertanyaan yang sama, tetapi jawabannya berbeda. Tata tidak akan menimpa jawaban lama secara otomatis. Buka menu Pengetahuan untuk memeriksa dan menyelesaikan konflik.")
                 .setPositiveButton("Buka Pengetahuan") { _, _ -> showKnowledgeManager() }
@@ -1479,7 +1603,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val similar = knowledgeStore.findSimilarKnowledge(record.question, proposedKeywords)
         if (similar.isNotEmpty()) {
             val preview = similar.joinToString("\n\n") { "• ${it.question}" }
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Topik mirip sudah ada")
                 .setMessage("Tata menemukan pengetahuan aktif dengan topik yang mungkin serupa:\n\n$preview\n\nPeriksa data lama agar tidak menambah duplikat. Jika memang berbeda, Anda tetap dapat menyimpan sebagai pengetahuan terpisah.")
                 .setPositiveButton("Periksa pengetahuan") { _, _ -> showKnowledgeManager() }
@@ -1497,7 +1621,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (record.source.isNotBlank()) append("\n\nSumber:\n").append(record.source)
             append("\n\nSetelah dikonfirmasi, Tata dapat menggunakan jawaban ini secara offline. Ini tidak melatih bobot model AI.")
         }
-        MaterialAlertDialogBuilder(this).setTitle("Konfirmasi aktivasi pengetahuan")
+        FullScreenMaterialAlertDialogBuilder(this).setTitle("Konfirmasi aktivasi pengetahuan")
             .setMessage(confirmation)
             .setPositiveButton("Konfirmasi & aktifkan") { _, _ ->
                 runCatching {
@@ -1525,7 +1649,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (keys.isBlank()) entry.question else "${entry.question}\nKata kunci: $keys"
         }.toTypedArray()
 
-        val builder = MaterialAlertDialogBuilder(this)
+        val builder = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Pengetahuan Tata")
             .setItems(labels) { _, which -> showKnowledgeEditor(which) }
             .setPositiveButton("Tambah data", null)
@@ -1550,16 +1674,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showKnowledgeRevisionHistory() {
         val revisions = knowledgeStore.getKnowledgeRevisions()
         if (revisions.isEmpty()) {
-            MaterialAlertDialogBuilder(this).setTitle("Riwayat pengetahuan")
+            FullScreenMaterialAlertDialogBuilder(this).setTitle("Riwayat pengetahuan")
                 .setMessage("Belum ada perubahan yang tercatat. Riwayat mulai dibuat saat pengetahuan diedit atau dihapus pada versi ini.")
                 .setPositiveButton("Kembali") { _, _ -> showKnowledgeManager() }.show()
             return
         }
         val labels = revisions.map { it.question + " — " + it.revisionType.replace("_", " ") }.toTypedArray()
-        MaterialAlertDialogBuilder(this).setTitle("Riwayat perubahan")
+        FullScreenMaterialAlertDialogBuilder(this).setTitle("Riwayat perubahan")
             .setItems(labels) { _, which ->
                 val item = revisions[which]
-                MaterialAlertDialogBuilder(this).setTitle("Pulihkan versi ini?")
+                FullScreenMaterialAlertDialogBuilder(this).setTitle("Pulihkan versi ini?")
                     .setMessage("Pertanyaan: " + item.question + "\n\nJawaban sebelumnya:\n" + item.answer + "\n\nVersi aktif saat ini akan tetap dicadangkan.")
                     .setPositiveButton("Pulihkan") { _, _ ->
                         val ok = knowledgeStore.restoreKnowledgeRevision(item.id)
@@ -1600,7 +1724,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         form.addView(outlinedInput(keywords))
         form.addView(outlinedInput(answer))
 
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle(if (index == null) "Tambah pengetahuan" else "Edit pengetahuan")
             .setView(form)
             .setPositiveButton("Simpan", null)
@@ -1628,7 +1752,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             if (index != null) {
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                    MaterialAlertDialogBuilder(this)
+                    FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Hapus pengetahuan?")
                         .setMessage("Data ini akan dihapus dari Tata.")
                         .setPositiveButton("Hapus") { _, _ ->
@@ -1647,7 +1771,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showKnowledgeBackupOptions() {
         // AlertDialog tidak dapat menampilkan setMessage() dan setItems() bersamaan.
         // Gunakan tiga tombol dialog agar kedua tindakan selalu terlihat.
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Cadangan Data Tata")
             .setMessage(
                 "Pindahkan pengetahuan umum dan Learning Lab antara Debug dan Release menggunakan satu file.\n\n" +
@@ -1682,7 +1806,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         if (findings.isEmpty()) continueExport() else {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Periksa data sebelum backup")
                 .setMessage("Ada kemungkinan data pribadi atau rahasia di dalam cadangan. File akan dienkripsi dengan kata sandi yang Anda buat. Simpan file dan kata sandi di tempat aman.")
                 .setPositiveButton("Lanjutkan backup") { _, _ -> continueExport() }
@@ -1700,7 +1824,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val categories = findings.groupingBy { it.kind }.eachCount()
             .entries.joinToString("\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Data sensitif terdeteksi")
             .setMessage(
                 "Tata menemukan kemungkinan data pribadi atau rahasia. Nilai aslinya tidak ditampilkan. " +
@@ -1747,7 +1871,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             addView(outlinedInput(passwordInput))
             confirmationInput?.let { addView(outlinedInput(it)) }
         }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setMessage(if (confirmPassword) {
                 "Simpan kata sandi ini di tempat aman. Tanpa kata sandi, cadangan tidak dapat dipulihkan di HP lain."
@@ -1880,7 +2004,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val records = knowledgeStore.getLearningRecords()
         val preview = LearningTrainingCandidateExport.encode(records)
         if (preview.eligibleCount == 0) {
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Belum ada kandidat pelatihan")
                 .setMessage(
                     "Tidak masalah jika daftar ini masih kosong. Agar sebuah catatan dapat diekspor, " +
@@ -1913,13 +2037,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (findings.isNotEmpty()) {
             val counts = findings.groupingBy { it.kind }.eachCount()
                 .entries.joinToString("\n") { (kind, count) -> "• ${kind.name}: $count temuan" }
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Kandidat belum aman diekspor")
                 .setMessage("Ada kemungkinan data pribadi atau rahasia pada catatan yang dipilih. Ekspor dibatalkan agar isi tidak terkirim tanpa pemeriksaan. Periksa dan edit catatan di Learning Lab terlebih dahulu.\n\n$counts")
                 .setPositiveButton("Mengerti", null).show()
             return
         }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Ekspor kandidat pelatihan?")
             .setMessage("${preview.eligibleCount} catatan memiliki izin pelatihan. ${preview.excludedCount} catatan dikecualikan. File ini hanya paket kandidat terenkripsi; setiap contoh masih perlu pemeriksaan sumber, privasi, kualitas, dan lisensi. Belum ada data yang dikirim ke server dan model belum dilatih.")
             .setPositiveButton("Lanjutkan") { _, _ ->
@@ -1977,7 +2101,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     password.fill('\u0000')
                 }
             } else {
-                MaterialAlertDialogBuilder(this)
+                FullScreenMaterialAlertDialogBuilder(this)
                     .setTitle("Cadangan Learning Lab tidak terenkripsi")
                     .setMessage("File ini merupakan format lama tanpa enkripsi. Isinya dapat dibaca oleh pihak yang memperoleh file tersebut. Lanjutkan hanya jika Anda mempercayai sumbernya.")
                     .setPositiveButton("Lanjutkan pemeriksaan") { _, _ ->
@@ -2013,10 +2137,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "Data lama tidak ditimpa. Duplikat identik dilewati. " +
             "Percakapan, memori pribadi, dan pengetahuan aktif tidak diimpor."
         if (preview.importCount == 0) {
-            MaterialAlertDialogBuilder(this).setTitle("Tidak ada data baru")
+            FullScreenMaterialAlertDialogBuilder(this).setTitle("Tidak ada data baru")
                 .setMessage(message).setPositiveButton("Mengerti", null).show()
         } else {
-            MaterialAlertDialogBuilder(this).setTitle("Periksa sebelum menggabungkan")
+            FullScreenMaterialAlertDialogBuilder(this).setTitle("Periksa sebelum menggabungkan")
                 .setMessage(message)
                 .setPositiveButton("Gabungkan catatan") { _, _ ->
                     runCatching {
@@ -2077,7 +2201,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
                 }
                 val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\n\n"
-                MaterialAlertDialogBuilder(this)
+                FullScreenMaterialAlertDialogBuilder(this)
                     .setTitle("Ganti seluruh data Tata?")
                     .setMessage(
                         warning +
@@ -2131,7 +2255,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     "Data tersebut dapat menjadi jawaban pengetahuan aktif setelah pemulihan. " +
                     "Jangan pulihkan file dari sumber yang tidak Anda percaya.\n\n"
             } else ""
-            MaterialAlertDialogBuilder(this)
+            FullScreenMaterialAlertDialogBuilder(this)
                 .setTitle("Periksa cadangan sebelum memulihkan")
                 .setMessage(
                     warning + injectionWarning + "Ditemukan $count data pengetahuan. " +
@@ -2155,7 +2279,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showBackupError(message: String) {
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Cadangan tidak dapat diproses")
             .setMessage(message)
             .setPositiveButton("Tutup", null)
@@ -2431,7 +2555,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             persist = false
         )
         speakAssistant("Untuk pertanyaan itu, saya belum punya jawaban yang cukup pasti. Saya bisa bantu mencari sumber atau menyiapkan pertanyaan untuk AI lain. Silakan pilih langkah di layar.")
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Cari tahu bersama")
             .setMessage(message)
             .setItems(arrayOf(
@@ -2508,7 +2632,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextIsSelectable(true)
             setLineSpacing(dp(3).toFloat(), 1f)
         }
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Dashboard Model AI Tata")
             .setView(ScrollView(this).apply { addView(contentView) })
             .setPositiveButton("Kelola model lokal") { _, _ -> showLocalModelsManager() }
@@ -2534,7 +2658,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } else {
             "Belum ada model yang dimuat ke RAM."
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Model AI lokal")
             .setMessage(
                 "Model diproses sepenuhnya di HP dan tidak dikirim ke server. " + nativeStatus + "\n" +
@@ -2546,7 +2670,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setItems(labels) { _, which ->
                 val selected = models[which]
                 val isActive = localLlmEngine.isLoaded && localLlmEngine.activeModelPath == selected.file.absolutePath
-                MaterialAlertDialogBuilder(this)
+                FullScreenMaterialAlertDialogBuilder(this)
                     .setTitle(selected.name)
                     .setMessage(
                         "Ukuran: ${formatModelSize(selected.sizeBytes)}\n" +
@@ -2556,7 +2680,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         if (isActive) deactivateLocalModel() else activateLocalModel(selected)
                     }
                     .setNeutralButton("Hapus model") { _, _ ->
-                        MaterialAlertDialogBuilder(this)
+                        FullScreenMaterialAlertDialogBuilder(this)
                             .setTitle("Hapus file model?")
                             .setMessage("File ${selected.name} akan dihapus. Pengetahuan dan riwayat percakapan tidak ikut dihapus.")
                             .setPositiveButton("Ya, hapus") { _, _ ->
@@ -2673,7 +2797,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             })
             addView(outlinedInput(answerInput), LinearLayout.LayoutParams(-1, dp(170)).apply { topMargin = dp(10) })
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Baca hasil pencarian")
             .setView(content)
             .setPositiveButton("Baca & ringkas", null)
@@ -2716,13 +2840,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val result = "Ringkasan awal dari teks yang Anda tempel (diproses lokal, bukan verifikasi fakta):\n$safeSummary\n\nCatatan: Tata belum memeriksa kebenaran sumber atau membandingkan sumber lain. Teks dan ringkasan ini tidak disimpan ke database."
         appendLog("Anda", "Memberikan teks hasil pencarian untuk diringkas.", persist = false)
         appendLog("Tata AI", result, persist = false)
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Ringkasan sementara")
             .setMessage("Pertanyaan: $safeQuestion\n\n$safeSummary\n\nCatatan: ini ringkasan awal berdasarkan bagian teks yang ditempel, bukan verifikasi fakta. Belum disimpan ke database.")
             .setPositiveButton("Mengerti", null)
             .setNeutralButton("Tanya isi teks") { _, _ -> showTemporaryFollowUpInput() }
             .setNegativeButton("Ajari Tata") { _, _ ->
-                MaterialAlertDialogBuilder(this)
+                FullScreenMaterialAlertDialogBuilder(this)
                     .setTitle("Simpan sebagai pengetahuan?")
                     .setMessage("Tata akan membuka formulir agar Anda memeriksa dan mengedit pertanyaan serta jawaban terlebih dahulu. Tidak ada data yang disimpan sampai Anda menekan tombol Simpan.")
                     .setPositiveButton("Lanjut ke formulir") { _, _ ->
@@ -2750,7 +2874,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Tanya berdasarkan teks sementara")
             .setMessage("Tata mencari kalimat yang paling cocok dari teks yang tadi ditempel. Pemrosesan lokal dan tidak disimpan.")
             .setView(outlinedInput(questionInput))
@@ -2793,7 +2917,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val response = TataSafetyFilter.protectOutput("$safeAnswer\n\nCatatan: ini pencarian kalimat berdasarkan kecocokan kata, bukan penalaran AI generatif atau verifikasi fakta. Teks dan pertanyaan ini hanya sementara, tidak disimpan ke database.")
         appendLog("Anda", safeQuestion, persist = false)
         appendLog("Tata AI", response, persist = false)
-        MaterialAlertDialogBuilder(this).setTitle("Jawaban dari teks tempelan").setMessage(response)
+        FullScreenMaterialAlertDialogBuilder(this).setTitle("Jawaban dari teks tempelan").setMessage(response)
             .setPositiveButton("Tutup", null).show()
         speakAssistant(safeAnswer)
     }
@@ -2816,7 +2940,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun showAboutTata() {
         val description = buildIdentityDescription()
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Tentang Tata AI")
             .setMessage(description)
             .setPositiveButton("Kemampuan & profil") { _, _ -> showCapabilityProfileManager() }
@@ -2828,11 +2952,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun showCapabilityProfileManager() {
         val capabilities = knowledgeStore.getAssistantCapabilities()
         if (capabilities.isEmpty()) {
-            MaterialAlertDialogBuilder(this).setMessage("Belum ada profil kemampuan.").setPositiveButton("Tutup", null).show()
+            FullScreenMaterialAlertDialogBuilder(this).setMessage("Belum ada profil kemampuan.").setPositiveButton("Tutup", null).show()
             return
         }
         val labels = capabilities.map { it.displayName + " • v" + it.version + if (it.enabled) "" else " • Nonaktif" }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Profil kemampuan Tata")
             .setMessage("Pilih kemampuan untuk melihat atau memperbarui keterangannya. Perubahan hanya disimpan setelah Anda menekan Simpan. Mengubah keterangan profil tidak otomatis menambah kode fungsi baru.")
             .setItems(labels) { _, which -> editCapabilityDescription(capabilities[which]) }
@@ -2849,7 +2973,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Ubah " + capability.displayName)
             .setMessage("Deskripsi ini menjadi bagian dari profil yang dapat Tata ceritakan. Simpan hanya jika Anda menyetujui perubahan.")
             .setView(outlinedInput(editor))
@@ -2898,7 +3022,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val labels = sources.map { source ->
             "${source.name} • ${if (source.enabled) "Aktif" else "Nonaktif"}"
         }.toTypedArray()
-        val builder = MaterialAlertDialogBuilder(this)
+        val builder = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Sumber berita Tata")
             .setItems(labels) { _, which -> showNewsSourceOptions(sources[which]) }
             .setPositiveButton("Tambah sumber", null)
@@ -2919,7 +3043,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (source.enabled) "Nonaktifkan sumber" else "Aktifkan sumber",
             "Hapus sumber"
         )
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle(source.name)
             .setItems(actions) { _, which ->
                 if (which == 0) {
@@ -2927,7 +3051,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     Toast.makeText(this, "Status sumber berita diperbarui.", Toast.LENGTH_SHORT).show()
                     showNewsSourcesManager()
                 } else {
-                    MaterialAlertDialogBuilder(this)
+                    FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Hapus sumber berita?")
                         .setMessage("Sumber ${source.name} akan dihapus dari database Tata.")
                         .setPositiveButton("Hapus") { _, _ ->
@@ -2959,7 +3083,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         form.addView(outlinedInput(name))
         form.addView(outlinedInput(url))
-        val dialog = MaterialAlertDialogBuilder(this)
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Tambah sumber berita")
             .setView(form)
             .setPositiveButton("Simpan", null)
@@ -2989,7 +3113,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun requestChatStorageConsentIfNeeded() {
         if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != null) return
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Izin penyimpanan percakapan")
             .setMessage("Tata dapat menyimpan riwayat percakapan di database lokal HP agar percakapan dapat ditinjau. Riwayat tidak dikirim ke server. Apakah Anda mengizinkan penyimpanan ini?")
             .setPositiveButton("Izinkan simpan") { _, _ ->
@@ -3011,7 +3135,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "Hapus seluruh riwayat percakapan tersimpan",
             "Hapus seluruh pengetahuan yang dipelajari"
         )
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Privasi dan data Tata")
             .setItems(options) { _, which ->
                 when (which) {
@@ -3024,7 +3148,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             Toast.LENGTH_LONG
                         ).show()
                     }
-                    1 -> MaterialAlertDialogBuilder(this)
+                    1 -> FullScreenMaterialAlertDialogBuilder(this)
                         .setTitle("Hapus riwayat percakapan?")
                         .setMessage("Seluruh riwayat percakapan yang tersimpan di HP ini akan dihapus. Pengetahuan Tata tidak ikut dihapus.")
                         .setPositiveButton("Ya, hapus") { _, _ ->
@@ -3052,7 +3176,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "Tata akan menghapus $count data pengetahuan yang tersimpan. Riwayat percakapan, pengaturan aplikasi, dan konfigurasi sumber berita tidak ikut dihapus. Tindakan ini tidak dapat dibatalkan."
         }
         speakAssistant(message)
-        MaterialAlertDialogBuilder(this)
+        FullScreenMaterialAlertDialogBuilder(this)
             .setTitle("Konfirmasi hapus seluruh pengetahuan")
             .setMessage(message)
             .setPositiveButton(if (count == 0) "Mengerti" else "Ya, hapus pengetahuan") { dialog, _ ->

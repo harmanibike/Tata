@@ -232,9 +232,13 @@ object LearningKeywordExtractor {
     fun extract(question: String, reviewedAnswer: String, limit: Int = 20): List<String> {
         if (limit <= 0) return emptyList()
         val ranked = linkedMapOf<String, Int>()
-        phraseHints(question).forEach { ranked[it] = 7 }
+        // Prioritaskan frasa dari pertanyaan agar tetap tersimpan saat daftar dibatasi.
+        phraseHints(question).forEach { ranked[it] = 10 }
+        phraseHints(reviewedAnswer).forEach { phrase ->
+            ranked[phrase] = maxOf(ranked[phrase] ?: 0, 8)
+        }
         tokens(question).filterNot { it in genericStandaloneTerms }
-            .forEach { ranked[it] = 4 }
+            .forEach { ranked[it] = maxOf(ranked[it] ?: 0, 4) }
         tokens(reviewedAnswer).filterNot { it in genericStandaloneTerms }
             .forEach { term -> ranked[term] = (ranked[term] ?: 0) + 1 }
 

@@ -52,16 +52,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      * formulir, tinjauan, dan konfirmasi memiliki pola ukuran yang konsisten.
      */
     private inner class FullScreenMaterialAlertDialogBuilder(
-        context: android.content.Context
-    ) : MaterialAlertDialogBuilder(context) {
+        private val dialogContext: android.content.Context
+    ) : MaterialAlertDialogBuilder(dialogContext) {
         private fun applyFullScreen(dialog: androidx.appcompat.app.AlertDialog) {
+            val surfaceColor = MaterialColors.getColor(
+                dialogContext,
+                com.google.android.material.R.attr.colorSurface,
+                Color.WHITE
+            )
             dialog.window?.apply {
-                setBackgroundDrawableResource(android.R.color.transparent)
+                // Opaque surface is essential: a transparent window exposes the
+                // conversation behind the dialog and makes text appear overlapped.
+                setBackgroundDrawable(android.graphics.drawable.ColorDrawable(surfaceColor))
                 setLayout(
                     android.view.WindowManager.LayoutParams.MATCH_PARENT,
                     android.view.WindowManager.LayoutParams.MATCH_PARENT
                 )
                 setGravity(Gravity.FILL)
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                attributes = attributes.apply { dimAmount = 0.22f }
+                decorView.setBackgroundColor(surfaceColor)
+                decorView.setPadding(0, 0, 0, 0)
             }
         }
 

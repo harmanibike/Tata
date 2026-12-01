@@ -54,25 +54,85 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private inner class FullScreenMaterialAlertDialogBuilder(
         private val dialogContext: android.content.Context
     ) : MaterialAlertDialogBuilder(dialogContext) {
+        private fun applyMaterial3Header(dialog: androidx.appcompat.app.AlertDialog) {
+            val onSurface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+            val surface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+            val surfaceContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface)
+            val titleText = dialog.title?.toString().orEmpty().ifBlank { "Tata AI" }
+            val header = LinearLayout(dialogContext).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(20), dp(12), dp(12), dp(12))
+                setBackgroundColor(surface)
+            }
+            val titleView = MaterialTextView(dialogContext).apply {
+                text = titleText
+                textSize = 20f
+                setTextColor(onSurface)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            header.addView(titleView, LinearLayout.LayoutParams(0, dp(52), 1f))
+            val close = MaterialButton(dialogContext).apply {
+                text = ""
+                contentDescription = "Tutup"
+                setIconResource(android.R.drawable.ic_menu_close_clear_cancel)
+                iconTint = android.content.res.ColorStateList.valueOf(onSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceContainer)
+                cornerRadius = dp(24)
+                insetTop = 0
+                insetBottom = 0
+                minWidth = dp(48)
+                minHeight = dp(48)
+                setOnClickListener { dialog.dismiss() }
+            }
+            header.addView(close, LinearLayout.LayoutParams(dp(48), dp(48)))
+            dialog.setCustomTitle(header)
+        }
+
+        private fun applyMaterial3Actions(dialog: androidx.appcompat.app.AlertDialog) {
+            val primary = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+            val onPrimary = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
+            val secondaryContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+            val onSecondaryContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+            listOf(
+                android.content.DialogInterface.BUTTON_POSITIVE,
+                android.content.DialogInterface.BUTTON_NEGATIVE,
+                android.content.DialogInterface.BUTTON_NEUTRAL
+            ).forEach { which ->
+                dialog.getButton(which)?.apply {
+                    isAllCaps = false
+                    textSize = 14f
+                    minHeight = dp(48)
+                    setPadding(dp(16), 0, dp(16), 0)
+                    if (which == android.content.DialogInterface.BUTTON_POSITIVE) {
+                        setTextColor(onPrimary)
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
+                    } else {
+                        setTextColor(onSecondaryContainer)
+                        backgroundTintList = android.content.res.ColorStateList.valueOf(secondaryContainer)
+                    }
+                }
+            }
+        }
+
         private fun applyFullScreen(dialog: androidx.appcompat.app.AlertDialog) {
-            val surfaceColor = MaterialColors.getColor(
-                dialogContext,
-                com.google.android.material.R.attr.colorSurface,
-                Color.WHITE
-            )
+            val surfaceColor = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
             dialog.window?.apply {
-                // Opaque surface is essential: a transparent window exposes the
-                // conversation behind the dialog and makes text appear overlapped.
                 setBackgroundDrawable(android.graphics.drawable.ColorDrawable(surfaceColor))
-                setLayout(
-                    android.view.WindowManager.LayoutParams.MATCH_PARENT,
-                    android.view.WindowManager.LayoutParams.MATCH_PARENT
-                )
+                setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
                 setGravity(Gravity.FILL)
                 addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 attributes = attributes.apply { dimAmount = 0.22f }
                 decorView.setBackgroundColor(surfaceColor)
                 decorView.setPadding(0, 0, 0, 0)
+            }
+            applyMaterial3Header(dialog)
+            dialog.setOnShowListener {
+                applyMaterial3Actions(dialog)
+                dialog.window?.setLayout(android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT)
             }
         }
 
@@ -85,6 +145,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         override fun show(): androidx.appcompat.app.AlertDialog {
             val dialog = super.show()
             applyFullScreen(dialog)
+            applyMaterial3Actions(dialog)
             return dialog
         }
     }

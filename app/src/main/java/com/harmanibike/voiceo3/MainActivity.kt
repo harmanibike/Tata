@@ -312,22 +312,30 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(ink)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
+        // Status jaringan menjadi subjudul; status percakapan tetap tersedia untuk logika suara.
         conversationStatusView = MaterialTextView(this).apply {
-            text = "Asisten pribadi"
+            visibility = View.GONE
             textSize = 11f
             setTextColor(muted)
         }
+        connectionStatusView = MaterialTextView(this).apply {
+            text = "OFFLINE"
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(0, dp(2), 0, 0)
+            setTypeface(null, android.graphics.Typeface.MEDIUM)
+            background = null
+        }
         heading.addView(title)
+        heading.addView(connectionStatusView)
         heading.addView(conversationStatusView)
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        connectionStatusView = MaterialTextView(this).apply {
-            text = "● OFFLINE"
-            textSize = 11f
-            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY))
-            setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = rounded(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY), 18)
+        val voice = CircleSpectrumView(this).apply {
+            contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
+            setOnClickListener { toggleConversationMode() }
         }
-        header.addView(connectionStatusView)
+        listenButton = voice
+        header.addView(voice, LinearLayout.LayoutParams(dp(58), dp(58)))
         root.addView(header)
 
         val hairline = View(this).apply {
@@ -397,12 +405,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setOnClickListener { submitTypedMessage() }
         }
         composerShell.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(5) })
-        val voice = CircleSpectrumView(this).apply {
-            contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
-            setOnClickListener { toggleConversationMode() }
-        }
-        listenButton = voice
-        composerShell.addView(voice, LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(5) })
         composerFrame.addView(composerShell, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         root.addView(composerFrame, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
@@ -893,21 +895,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val connected = isInternetValidated()
         runOnUiThread {
             if (!::connectionStatusView.isInitialized) return@runOnUiThread
-            connectionStatusView.text = if (connected) "● ONLINE" else "● OFFLINE"
-            val statusBackground = MaterialColors.getColor(
-                this,
-                if (connected) com.google.android.material.R.attr.colorPrimaryContainer
-                else com.google.android.material.R.attr.colorSecondaryContainer,
-                Color.DKGRAY
+            connectionStatusView.text = if (connected) "ONLINE" else "OFFLINE"
+            connectionStatusView.setTextColor(
+                MaterialColors.getColor(
+                    this,
+                    if (connected) com.google.android.material.R.attr.colorPrimary
+                    else com.google.android.material.R.attr.colorOnSurfaceVariant,
+                    Color.DKGRAY
+                )
             )
-            val statusForeground = MaterialColors.getColor(
-                this,
-                if (connected) com.google.android.material.R.attr.colorOnPrimaryContainer
-                else com.google.android.material.R.attr.colorOnSecondaryContainer,
-                Color.WHITE
-            )
-            connectionStatusView.setTextColor(statusForeground)
-            connectionStatusView.background = rounded(statusBackground, 18)
+            connectionStatusView.background = null
             if (selectedVoiceNetworkMode != connected && ttsReady) {
                 applyVoiceForConnection(connected)
             }

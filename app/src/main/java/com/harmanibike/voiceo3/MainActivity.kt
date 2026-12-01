@@ -293,18 +293,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(12), dp(7), dp(14), dp(7))
             setBackgroundColor(headerSurface)
         }
-        val menuButton = MaterialButton(this).apply {
-            text = ""
-            setIconResource(R.drawable.ic_menu)
-            setIconSize(dp(23))
-            iconTint = android.content.res.ColorStateList.valueOf(ink)
+        // Tombol sidebar memakai ImageButton agar ikon benar-benar berada di tengah
+        // tanpa inset internal MaterialButton yang dapat menggeser ikon.
+        val menuButton = android.widget.ImageButton(this).apply {
+            setImageResource(R.drawable.ic_menu)
+            imageTintList = android.content.res.ColorStateList.valueOf(ink)
             contentDescription = "Buka navigasi Tata AI"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(headerSurface)
-            rippleColor = android.content.res.ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY))
-            insetTop = 0
-            insetBottom = 0
-            minWidth = dp(48)
-            minHeight = dp(48)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = androidx.core.content.ContextCompat.getDrawable(
+                this@MainActivity, com.google.android.material.R.drawable.mtrl_ic_arrow_drop_down
+            )?.let {
+                android.util.TypedValue().let { _ ->
+                    android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(
+                            MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+                        ),
+                        null,
+                        null
+                    )
+                }
+            } ?: android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             setOnClickListener { showNavigationMenu() }
         }
         header.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))

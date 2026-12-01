@@ -114,6 +114,35 @@ jobs:
         run: gradle testDebugUnitTest :onnx-poc:testDebugUnitTest --no-daemon
       - name: Build both debug APKs
         run: gradle assembleDebug :onnx-poc:assembleDebug --no-daemon
+      - name: Verify Master Database is bundled in debug APK
+        run: |
+          python - <<'PY'
+          import json
+          import zipfile
+          from pathlib import Path
+
+          apk = Path("app/build/outputs/apk/debug/app-debug.apk")
+          if not apk.is_file():
+              raise SystemExit(f"Debug APK not found: {apk}")
+          with zipfile.ZipFile(apk) as archive:
+              names = set(archive.namelist())
+              total = 0
+              for version in (1, 2):
+                  asset = f"assets/master_knowledge_id_v{version}.json"
+                  if asset not in names:
+                      raise SystemExit(f"Missing bundled asset: {asset}")
+                  entries = json.loads(archive.read(asset).decode("utf-8"))
+                  if not isinstance(entries, list) or not entries:
+                      raise SystemExit(f"Invalid or empty master pack: V{version}")
+                  for item in entries:
+                      if not item.get("question", "").strip() or not item.get("answer", "").strip():
+                          raise SystemExit(f"Invalid Q&A entry in V{version}")
+                  print(f"Master Database V{version}: {len(entries)} entries bundled")
+                  total += len(entries)
+          if total < 228:
+              raise SystemExit(f"Expected at least 228 master entries, found {total}")
+          print(f"PASS: {total} master entries are packaged inside {apk.name}")
+          PY
       - name: Upload combined CI results
         if: always()
         uses: actions/upload-artifact@v4

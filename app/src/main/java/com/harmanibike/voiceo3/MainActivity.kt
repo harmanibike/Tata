@@ -1822,12 +1822,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             personalEntries.forEach { entry ->
                 val keys = entry.keywords.take(3).joinToString(", ")
                 add("PRIBADI · " + entry.question +
-                    if (keys.isBlank()) "" else "\\nKata kunci: $keys")
+                    if (keys.isBlank()) "" else "\nKata kunci: $keys")
             }
             masterEntries.forEach { entry ->
                 val keys = entry.keywords.take(3).joinToString(", ")
                 add("MASTER · " + entry.question +
-                    if (keys.isBlank()) "" else "\\nKata kunci: $keys")
+                    if (keys.isBlank()) "" else "\nKata kunci: $keys")
             }
             add("⚙ Kelola / Reset / Hapus Master Database")
         }.toTypedArray()

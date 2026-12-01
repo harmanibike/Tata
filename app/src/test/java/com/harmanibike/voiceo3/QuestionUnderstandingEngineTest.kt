@@ -54,6 +54,17 @@ class QuestionUnderstandingEngineTest {
             engine.analyze("Menurutmu, apakah belajar offline itu berguna?").intent)
     }
 
+    @Test fun distinguishesDateDayFromDateEventAndPersonIdentity() {
+        assertEquals(QuestionUnderstandingEngine.Intent.DATE_DAY,
+            engine.analyze("17 Agustus 1945 hari apa?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.DATE_EVENT,
+            engine.analyze("Kapan Indonesia merdeka?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.PERSON_IDENTITY,
+            engine.analyze("Siapa Thomas Alva Edison?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.DEFINITION,
+            engine.analyze("Thomas Alva Edison adalah").intent)
+    }
+
     @Test fun asksForMissingComparisonTarget() {
         val result = engine.analyze("Bandingkan")
         assertEquals(QuestionUnderstandingEngine.Intent.COMPARISON, result.intent)

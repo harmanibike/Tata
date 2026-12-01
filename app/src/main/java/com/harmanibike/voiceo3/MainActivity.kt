@@ -815,11 +815,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         })
         lateinit var dialog: androidx.appcompat.app.AlertDialog
         val options = listOf(
-            Triple("Tentang Tata AI", android.R.drawable.ic_menu_info_details) { showAboutTata() },
-            Triple("Suara Tata", android.R.drawable.ic_btn_speak_now) { showVoiceSettings() },
-            Triple("Cadangan data", android.R.drawable.ic_menu_save) { showKnowledgeBackupOptions() },
-            Triple("Privasi dan data", android.R.drawable.ic_lock_lock) { showDataPrivacySettings() },
-            Triple("Sumber berita", android.R.drawable.ic_menu_search) { showNewsSourcesManager() }
+            Triple("Tentang Tata AI", R.drawable.ic_info) { showAboutTata() },
+            Triple("Suara Tata", R.drawable.ic_mic) { showVoiceSettings() },
+            Triple("Cadangan data", R.drawable.ic_backup) { showKnowledgeBackupOptions() },
+            Triple("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() },
+            Triple("Sumber berita", R.drawable.ic_news) { showNewsSourcesManager() }
         )
         options.forEach { (label, icon, action) ->
             val item = MaterialButton(this).apply {

@@ -87,10 +87,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.WHITE
-        window.navigationBarColor = Color.WHITE
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val systemSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.BLACK)
+        window.statusBarColor = systemSurface
+        window.navigationBarColor = systemSurface
+        val nightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        window.decorView.systemUiVisibility = if (nightMode == android.content.res.Configuration.UI_MODE_NIGHT_NO) {
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else {
+            0
+        }
 
         try {
             knowledgeStore = KnowledgeStore(this)
@@ -241,7 +246,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(Color.rgb(145, 148, 155))
-            background = rounded(Color.WHITE, 24)
+            background = rounded(surface, 24)
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -3013,13 +3018,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(if (isUser) dp(14) else dp(2), dp(7), if (isUser) dp(14) else dp(2), dp(7))
-            if (isUser) background = rounded(Color.rgb(235, 235, 235), 20)
+            if (isUser) background = rounded(
+                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY), 20
+            )
         }
         if (!isUser) {
             val label = MaterialTextView(this).apply {
                 text = if (isAssistant) "Tata AI" else speaker
                 textSize = 12f
-                setTextColor(if (isAssistant) Color.rgb(37, 99, 180) else Color.rgb(105, 110, 120))
+                setTextColor(if (isAssistant) {
+                    MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
+                } else {
+                    MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)
+                })
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(0, 0, 0, dp(5))
             }
@@ -3029,7 +3040,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val body = MaterialTextView(this).apply {
             text = safeMessage
             textSize = 15f
-            setTextColor(Color.rgb(32, 33, 36))
+            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
             setPadding(0, dp(2), 0, dp(2))
             setLineSpacing(dp(4).toFloat(), 1.02f)
             setTextIsSelectable(false)

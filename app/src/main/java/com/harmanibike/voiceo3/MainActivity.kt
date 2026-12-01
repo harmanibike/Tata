@@ -57,7 +57,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private fun applyMaterial3Header(dialog: androidx.appcompat.app.AlertDialog) {
             val onSurface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
             val surface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
-            val surfaceContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface)
             val titleId = dialogContext.resources.getIdentifier("alertTitle", "id", "android")
             val titleText = if (titleId != 0) dialog.findViewById<TextView>(titleId)?.text?.toString().orEmpty() else ""
             val resolvedTitle = titleText.ifBlank { "Tata AI" }

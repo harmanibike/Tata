@@ -404,12 +404,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = ""
             setIconResource(R.drawable.ic_send)
             setIconSize(dp(21))
+            setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_CENTER)
+            iconPadding = 0
             iconTint = android.content.res.ColorStateList.valueOf(onPrimary)
             contentDescription = "Kirim pesan"
             backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
             cornerRadius = dp(18)
+            insetLeft = 0
+            insetRight = 0
             insetTop = 0
             insetBottom = 0
+            setPadding(0, 0, 0, 0)
+            gravity = Gravity.CENTER
             minWidth = dp(48)
             minHeight = dp(48)
             setOnClickListener { submitTypedMessage() }
@@ -454,11 +460,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         panel.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
 
-        val suggestions = listOf(
-            "Buatkan puisi tentang alam",
-            "Jelaskan fisika kuantum secara sederhana",
-            "Buat rencana perjalanan 3 hari ke Paris"
+        // Tiga saran bergilir setiap hari dari fitur yang benar-benar tersedia offline.
+        val suggestionPool = listOf(
+            "Buatkan lelucon sederhana",
+            "Tanggal berapa hari ini?",
+            "Apa itu fotosintesis?",
+            "Berapa hasil 125 × 8?",
+            "Apa perbedaan cuaca dan iklim?",
+            "Hitung 15% dari 200"
         )
+        val firstSuggestion = (java.time.LocalDate.now().dayOfYear - 1) % suggestionPool.size
+        val suggestions = (0 until 3).map { offset ->
+            suggestionPool[(firstSuggestion + offset) % suggestionPool.size]
+        }
         suggestions.forEach { prompt ->
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -874,7 +888,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onStart()
         if (!networkCallbackRegistered) {
             runCatching {
-                connectivityManager.registerDefaultNetworkCallback(networkCallback)
+                connectivityManager.registerDefaultNetworkCallback(networkCallback, conversationHandler)
                 networkCallbackRegistered = true
             }
         }
@@ -904,9 +918,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }.getOrDefault(false)
 
     private fun refreshConnectionStatus() {
-        val connected = isInternetValidated()
-        runOnUiThread {
-            if (!::connectionStatusView.isInitialized) return@runOnUiThread
+        // Baca ulang jaringan aktif di thread UI agar callback perpindahan jaringan
+        // tidak menampilkan status lama dari network yang baru saja terputus.
+        conversationHandler.post {
+            if (!::connectionStatusView.isInitialized) return@post
+            val connected = isInternetValidated()
             connectionStatusView.text = if (connected) "ONLINE" else "OFFLINE"
             connectionStatusView.setTextColor(
                 MaterialColors.getColor(

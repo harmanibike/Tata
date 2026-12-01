@@ -17,10 +17,9 @@ object KnowledgeSelfCorrectionEngine {
         val normalizedQuestions = entries.map { normalize(it.question) }
         return entries.mapIndexedNotNull { index, entry ->
             val issues = mutableListOf<String>()
-            val cleanedAnswer = cleanSpacing(entry.answer)
+            val cleanedAnswer = ensureSentenceEnding(cleanSpacing(entry.answer))
             val suggestedAnswer = cleanedAnswer
                 .takeIf { it.isNotBlank() && it != entry.answer }
-                ?.let(::ensureSentenceEnding)
 
             if (entry.question.isBlank()) issues += "Pertanyaan kosong."
             if (entry.answer.isBlank()) issues += "Jawaban kosong."

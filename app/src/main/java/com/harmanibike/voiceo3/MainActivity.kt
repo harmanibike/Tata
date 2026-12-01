@@ -417,8 +417,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
-        addItem("Dashboard Model AI", R.drawable.ic_dashboard) { showModelDashboard() }
-        addItem("Model AI lokal", R.drawable.ic_model) { showLocalModelsManager() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
 
         addSection("Percakapan terbaru")

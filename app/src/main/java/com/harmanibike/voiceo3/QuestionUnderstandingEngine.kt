@@ -43,7 +43,8 @@ internal class QuestionUnderstandingEngine {
                 hasPhrase(text, "kpk") || hasPhrase(text, "kelipatan persekutuan terkecil") -> Intent.NUMBER_THEORY
             hasPhrase(text, "persen") || text.contains("%") -> Intent.PERCENTAGE
             hasPhrase(text, "pecahan") || Regex("\\d+\\s*/\\s*\\d+").containsMatchIn(text) -> Intent.FRACTION
-            hasPhrase(text, "persamaan") || Regex("\\b[a-z]\\s*[+*/=-]").containsMatchIn(text) -> Intent.EQUATION
+            hasPhrase(text, "persamaan") ||
+                Regex("(?:\\d\\s*x\\s*[+*/=-]|\\bx\\s*[+*/=-]|[+*/=-]\\s*x\\b|\\bx\\s*=)").containsMatchIn(text) -> Intent.EQUATION
             listOf("luas", "keliling", "volume", "luas permukaan").any { hasPhrase(text, it) } -> Intent.GEOMETRY
             listOf("konversi", "ubah", "menjadi", "ke meter", "ke kilogram").any { hasPhrase(text, it) } && units.isNotEmpty() -> Intent.UNIT_CONVERSION
             Regex("""\d\s*[+*/x×÷-]\s*\d""").containsMatchIn(text) -> Intent.CALCULATION

@@ -7,33 +7,27 @@ package com.harmanibike.voiceo3
 object KnowledgeAnswerComposer {
     fun compose(query: String, entries: List<KnowledgeEntry>): String? {
         if (query.isBlank() || entries.isEmpty()) return null
-        val unique = entries
-            .filter { it.question.isNotBlank() && it.answer.isNotBlank() }
-            .distinctBy { normalize(it.answer) }
-            .take(3)
-        if (unique.isEmpty()) return null
-        if (unique.size == 1) return unique.first().answer.trim()
+        val usable = entries.filter { it.question.isNotBlank() && it.answer.isNotBlank() }
+        if (usable.isEmpty()) return null
+
+        // A normal one-topic question receives only the top-ranked supported fact.
+        // Combine records only when the user explicitly asks about multiple topics.
+        val asksMultipleTopics = Regex("\\b(dan|serta|beserta)\\b|&", RegexOption.IGNORE_CASE)
+            .containsMatchIn(query)
+        if (!asksMultipleTopics || usable.size == 1) {
+            return usable.first().answer.trim().takeIf { it.isNotBlank() }
+        }
 
         return buildString {
-            append("Berdasarkan pengetahuan Tata yang sudah disetujui, berikut informasi yang relevan:\n")
-            unique.forEachIndexed { index, entry ->
-                append("\n")
-                append(index + 1)
-                append(". ")
+            usable.distinctBy { it.question.trim().lowercase() }.forEachIndexed { index, entry ->
+                if (index > 0) append("\n\n")
                 append(entry.question.trim())
                 append("\n")
                 append(entry.answer.trim())
-                append("\n")
             }
-            append("\nInformasi di atas berasal dari beberapa catatan pengetahuan lokal. Jika ada bagian yang belum sesuai, Anda dapat mengoreksinya melalui Learning Lab.")
-        }
+        }.takeIf { it.isNotBlank() }
     }
 
-    private fun normalize(value: String): String =
-        value.lowercase(java.util.Locale("id", "ID"))
-            .replace(Regex("[^a-z0-9 ]"), " ")
-            .replace(Regex("\\s+"), " ")
-            .trim()
 }
 
 /**

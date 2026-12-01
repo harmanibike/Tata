@@ -23,6 +23,8 @@ object KnowledgeMatcher {
         val queryNormalized = normalize(query)
         val queryTokens = tokens(query)
         if (queryNormalized.isBlank() || limit <= 0) return emptyList()
+        // A broad standalone entity/region word is not enough to identify a fact.
+        if (queryTokens.size == 1 && queryTokens.first() in genericSingleMatchTerms) return emptyList()
 
         val queryIntent = intentOf(query)
         val documentFrequency = queryTokens.associateWith { token ->
@@ -38,7 +40,9 @@ object KnowledgeMatcher {
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
             val phraseIsSpecific = queryTokens.size >= 2 ||
-                (queryTokens.size == 1 && queryTokens.first().length >= 7)
+                (queryTokens.size == 1 && queryTokens.first().length >= 7 &&
+                    queryTokens.first() !in genericSingleMatchTerms &&
+                    queryTokens.first() !in canonicalTerms.values)
             val namedEntityPhrase = queryNormalized.contains("tata ai") &&
                 questionNormalized.contains("tata ai")
             val containsPhrase = namedEntityPhrase || (phraseIsSpecific && (
@@ -84,7 +88,9 @@ object KnowledgeMatcher {
                 (queryTokens.isNotEmpty() && containsPhrase && !intentMismatch) ||
                 (!intentMismatch && overlap.size >= 2 && coverage >= 0.35) ||
                 (!intentMismatch && overlap.size == 1 && queryTokens.size <= 3 &&
-                    overlap.first().length >= 7 && overlap.first() !in canonicalTerms.values)
+                    overlap.first().length >= 7 &&
+                    overlap.first() !in canonicalTerms.values &&
+                    overlap.first() !in genericSingleMatchTerms)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null
         }.sortedByDescending { it.score }.take(limit)
     }
@@ -121,6 +127,13 @@ object KnowledgeMatcher {
      * stored keywords pass through it, so equivalent wording shares evidence.
      * Keep this conservative: it normalizes common wording, not factual meaning.
      */
+    // Broad country/region and generic context words are not distinctive
+    // enough to retrieve every record that happens to mention the same place.
+    private val genericSingleMatchTerms = setOf(
+        "indonesia", "indonesian", "negara", "nasional", "pemerintah",
+        "masyarakat", "penduduk", "wilayah", "daerah", "kota"
+    )
+
     private val canonicalTerms = mapOf(
         // Equivalent question wording.
         "fungsi" to "manfaat",
@@ -208,25 +221,42 @@ object LearningKeywordExtractor {
         "saya", "serta", "agar", "maka", "jika", "the", "and", "for", "with", "from",
         "this", "that", "are", "was", "were", "have", "has"
     )
+    // Keep these words inside meaningful phrases, but never as standalone hints.
+    private val genericStandaloneTerms = setOf(
+        "indonesia", "indonesian", "negara", "nasional", "pemerintah",
+        "masyarakat", "penduduk", "wilayah", "daerah", "kota"
+    )
 
     fun extract(question: String, reviewedAnswer: String, limit: Int = 20): List<String> {
         if (limit <= 0) return emptyList()
-        val questionTerms = tokens(question)
-        val answerTerms = tokens(reviewedAnswer)
         val ranked = linkedMapOf<String, Int>()
-        questionTerms.forEach { ranked[it] = 4 }
-        answerTerms.forEach { term -> ranked[term] = (ranked[term] ?: 0) + 1 }
+        phraseHints(question).forEach { ranked[it] = 7 }
+        tokens(question).filterNot { it in genericStandaloneTerms }
+            .forEach { ranked[it] = 4 }
+        tokens(reviewedAnswer).filterNot { it in genericStandaloneTerms }
+            .forEach { ranked[it] = (ranked[it] ?: 0) + 1 }
         return ranked.entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length })
             .take(limit)
             .map { it.key }
     }
 
+    private fun phraseHints(value: String): List<String> {
+        val words = Regex("[\\p{L}]{3,}")
+            .findAll(value.lowercase(Locale("id", "ID")))
+            .map { it.value }
+            .filterNot { it in ignored }
+            .toList()
+        return (2..3).flatMap { size ->
+            words.windowed(size).map { it.joinToString(" ") }
+        }.distinct()
+    }
+
     private fun tokens(value: String): List<String> =
         Regex("[\\p{L}]{4,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
-            .filterNot { it in ignored }
+            .filterNot { it in ignored || it in genericStandaloneTerms }
             .distinct()
             .toList()
 }

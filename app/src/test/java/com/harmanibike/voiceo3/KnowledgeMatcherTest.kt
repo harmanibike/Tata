@@ -102,6 +102,17 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun learningKeywordExtractorKeepsSpecificPhrasesButDropsGenericCountryToken() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Apa ibu kota Indonesia?",
+            "Ibu kota Indonesia adalah Nusantara."
+        )
+        assertTrue("ibu kota indonesia" in keywords)
+        assertTrue("indonesia" !in keywords)
+        assertTrue("ibu kota" in keywords)
+    }
+
+    @Test
     fun keywordExtractorSkipsCommonWordsAndHonorsLimit() {
         val keywords = LearningKeywordExtractor.extract(
             "Apa itu sepeda?",
@@ -275,6 +286,42 @@ class KnowledgeMatcherTest {
     fun answerComposerUsesOnlySuppliedKnowledgeAnswers() {
         val answer = KnowledgeAnswerComposer.compose("fotosintesis", entries.take(1))
         assertEquals(entries.first().answer, answer)
+    }
+
+    @Test
+    fun indonesiaKeywordDoesNotPullUnrelatedFactsIntoCapitalQuestion() {
+        val notes = listOf(
+            KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "nusantara", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),
+            KnowledgeEntry("Apa mata uang Indonesia?", listOf("mata uang", "rupiah", "indonesia"), "Mata uang Indonesia adalah Rupiah."),
+            KnowledgeEntry("Siapa presiden pertama Indonesia?", listOf("presiden", "soekarno", "indonesia"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
+        )
+        val ranked = KnowledgeMatcher.rank("Ibukota Indonesia", notes, 3)
+        val answer = KnowledgeAnswerComposer.compose("Ibukota Indonesia", ranked.map { it.entry })
+        assertEquals(1, ranked.size)
+        assertEquals("Apa ibu kota Indonesia?", ranked.first().entry.question)
+        assertEquals("Ibu kota Indonesia adalah Nusantara.", answer)
+        assertTrue(answer.orEmpty().none { it == '\n' })
+        assertTrue(!answer.orEmpty().contains("Rupiah"))
+        assertTrue(!answer.orEmpty().contains("Soekarno"))
+    }
+
+    @Test
+    fun broadStandaloneCountryKeywordDoesNotRetrieveEveryCountryFact() {
+        val notes = listOf(
+            KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),
+            KnowledgeEntry("Apa mata uang Indonesia?", listOf("mata uang", "rupiah", "indonesia"), "Mata uang Indonesia adalah Rupiah."),
+            KnowledgeEntry("Siapa presiden pertama Indonesia?", listOf("presiden", "soekarno", "indonesia"), "Presiden pertama Indonesia adalah Ir. Soekarno.")
+        )
+        assertTrue(KnowledgeMatcher.rank("Indonesia", notes, 3).isEmpty())
+    }
+
+    @Test
+    fun answerComposerSkipsBlankRecordsAndReturnsSingleAnswerWithoutPreamble() {
+        val answer = KnowledgeAnswerComposer.compose("tes", listOf(
+            KnowledgeEntry("", emptyList(), "   "),
+            KnowledgeEntry("Pertanyaan", emptyList(), "Jawaban tunggal.")
+        ))
+        assertEquals("Jawaban tunggal.", answer)
     }
 }
 

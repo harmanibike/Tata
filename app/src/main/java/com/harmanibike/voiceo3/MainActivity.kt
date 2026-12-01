@@ -245,7 +245,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             hint = "Kirim pesan ke Tata"
             textSize = 15f
             setTextColor(ink)
-            setHintTextColor(Color.rgb(145, 148, 155))
+            setHintTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
             background = rounded(surface, 24)
             maxLines = 5
             minLines = 1
@@ -266,7 +266,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_send)
-            iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            iconTint = android.content.res.ColorStateList.valueOf(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE))
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             backgroundTintList = android.content.res.ColorStateList.valueOf(
                 MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
@@ -709,10 +709,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         runOnUiThread {
             if (!::connectionStatusView.isInitialized) return@runOnUiThread
             connectionStatusView.text = if (connected) "● ONLINE" else "● OFFLINE"
-            connectionStatusView.background = rounded(
-                if (connected) Color.rgb(19, 184, 126) else Color.rgb(110, 110, 118),
-                18
+            val statusContainer = MaterialColors.getColor(
+                this,
+                if (connected) com.google.android.material.R.attr.colorTertiaryContainer
+                else com.google.android.material.R.attr.colorSurfaceVariant,
+                Color.GRAY
             )
+            val statusInk = MaterialColors.getColor(
+                this,
+                if (connected) com.google.android.material.R.attr.colorOnTertiaryContainer
+                else com.google.android.material.R.attr.colorOnSurfaceVariant,
+                Color.WHITE
+            )
+            connectionStatusView.setTextColor(statusInk)
+            connectionStatusView.background = rounded(statusContainer, 18)
             if (selectedVoiceNetworkMode != connected && ttsReady) {
                 applyVoiceForConnection(connected)
             }

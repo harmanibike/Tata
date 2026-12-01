@@ -141,21 +141,12 @@ class CommandRouter(
                     val healthAnswer = if (localAnswer == null && builtInAnswer == null) {
                         HealthKnowledge.answer(normalizedQuery)
                     } else null
-                    val autoResearch = if (
-                        localAnswer == null && builtInAnswer == null && healthAnswer == null &&
-                        !ResearchIntent.isNewsSearch(rawCommand) &&
-                        ResearchIntent.isFactualQuestion(normalizedQuery) &&
-                        networkHelper.hasInternetConnection()
-                    ) {
-                        networkHelper.searchWeb(normalizedQuery, maxResults = 5)
-                    } else null
                     if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
                     else if (healthAnswer != null) healthAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()
-                    } else if (autoResearch != null) composeResearchAnswer(autoResearch)
                     else {
                         val conversationalAnswer = offlineConversation.respond(normalizedCommand)
                         if (conversationalAnswer != null) conversationalAnswer

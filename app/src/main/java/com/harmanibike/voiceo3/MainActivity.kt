@@ -979,6 +979,61 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         dialog.show()
     }
 
+
+    /**
+     * Audit pengetahuan aktif. Temuan hanya menjadi usulan di Learning Lab;
+     * tidak ada fakta yang ditulis ulang atau diaktifkan otomatis.
+     */
+    private fun showKnowledgeSelfCorrectionReview() {
+        val findings = KnowledgeSelfCorrectionEngine.evaluate(knowledgeStore.getAll())
+        if (findings.isEmpty()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Evaluasi mandiri Tata")
+                .setMessage("Tidak ditemukan masalah format, jawaban sangat singkat, duplikasi pertanyaan, atau sumber yang kosong pada pemeriksaan dasar ini. Ini bukan jaminan bahwa semua fakta benar.")
+                .setPositiveButton("Kembali") { _, _ -> showLearningLab() }
+                .show()
+            return
+        }
+        val labels = findings.map { finding ->
+            val title = finding.entry.question.ifBlank { "(Pertanyaan kosong)" }
+            title.take(62) + "\n" + finding.issues.size + " temuan · " +
+                if (finding.suggestedAnswer != null) "format dapat dirapikan" else "perlu pemeriksaan"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Evaluasi mandiri · ${findings.size} temuan")
+            .setItems(labels) { _, which ->
+                val finding = findings[which]
+                val detail = buildString {
+                    append("PERTANYAAN\n").append(finding.entry.question)
+                    append("\n\nJAWABAN SAAT INI\n").append(finding.entry.answer)
+                    append("\n\nTEMUAN\n• ").append(finding.issues.joinToString("\n• "))
+                    if (finding.suggestedAnswer != null) {
+                        append("\n\nUSULAN PERAPIAN FORMAT\n").append(finding.suggestedAnswer)
+                        append("\n\nUsulan ini hanya merapikan spasi dan tanda baca; isi fakta tidak diubah.")
+                    } else {
+                        append("\n\nTata tidak membuat fakta pengganti karena belum memiliki sumber pembanding yang cukup.")
+                    }
+                    append("\n\nSUMBER\n").append(finding.entry.source.ifBlank { "Belum dicantumkan" })
+                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Hasil evaluasi")
+                    .setMessage(detail)
+                    .setPositiveButton("Kirim usulan ke Learning Lab") { _, _ ->
+                        val proposed = finding.suggestedAnswer ?: finding.entry.answer
+                        val source = "Evaluasi mandiri Tata AI — perlu verifikasi manusia. Temuan: " +
+                            finding.issues.joinToString("; ") + ". Sumber asli: " +
+                            finding.entry.source.ifBlank { "tidak dicantumkan" }
+                        knowledgeStore.addLearningRecord(finding.entry.question, proposed, source)
+                        Toast.makeText(this, "Usulan masuk ke Learning Lab untuk ditinjau. Pengetahuan aktif tidak diubah.", Toast.LENGTH_LONG).show()
+                        showLearningLab("perlu_ditinjau")
+                    }
+                    .setNegativeButton("Kembali") { _, _ -> showKnowledgeSelfCorrectionReview() }
+                    .show()
+            }
+            .setPositiveButton("Selesai") { _, _ -> showLearningLab() }
+            .show()
+    }
+
     private fun showLearningLab(filterStatus: String? = null) {
         val allRecords = knowledgeStore.getLearningRecords()
         val records = if (filterStatus == null) allRecords else allRecords.filter { it.status == filterStatus }
@@ -1000,11 +1055,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             "${record.question.take(58)}\n$status"
         }
-        val labels = (listOf("▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
+        val labels = (listOf("🔎  Evaluasi pengetahuan aktif", "▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("Learning Lab · $filterLabel (${records.size}/${allRecords.size})")
             .setItems(labels) { _, which ->
-                if (which == 0) showLearningPractice() else showLearningRecordDetail(records[which - 1])
+                if (which == 0) showKnowledgeSelfCorrectionReview()
+                else if (which == 1) showLearningPractice()
+                else showLearningRecordDetail(records[which - 2])
             }
             .setPositiveButton("Tambah koreksi", null)
             .setNegativeButton("Tutup", null)
@@ -1988,18 +2045,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val suspiciousCount = backup.learningRecords.count {
                     UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
                 }
-                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\\n\\n"
+                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\n\n"
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Ganti seluruh data Tata?")
                     .setMessage(
                         warning +
-                        "Isi file backup:\\n" +
-                        "• Pengetahuan umum: ${backup.knowledgeCount} catatan\\n" +
-                        "• Kata kunci: dibuat ulang otomatis dari pertanyaan dan jawaban\\n" +
-                        "• Learning Lab: ${backup.learningRecords.size} catatan\\n" +
-                        "• Pola instruksi mencurigakan: $suspiciousCount\\n\\n" +
+                        "Isi file backup:\n" +
+                        "• Pengetahuan umum: ${backup.knowledgeCount} catatan\n" +
+                        "• Kata kunci: dibuat ulang otomatis dari pertanyaan dan jawaban\n" +
+                        "• Learning Lab: ${backup.learningRecords.size} catatan\n" +
+                        "• Pola instruksi mencurigakan: $suspiciousCount\n\n" +
                         "Jika Anda menyetujui, seluruh data pengetahuan dan Learning Lab yang sekarang tersimpan akan DIHAPUS dan diganti dengan isi file backup ini. " +
-                        "Data yang tidak ada di file backup tidak akan dipertahankan.\\n\\n" +
+                        "Data yang tidak ada di file backup tidak akan dipertahankan.\n\n" +
                         "Riwayat percakapan, pengaturan HP, sumber berita, dan kemampuan Tata tidak ikut dihapus atau dipulihkan."
                     )
                     .setPositiveButton("Hapus data lama & pulihkan") { _, _ ->

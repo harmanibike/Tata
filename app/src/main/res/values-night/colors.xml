@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tata_primary">#A9C7FF</color>
+    <color name="tata_on_primary">#003062</color>
+    <color name="tata_primary_container">#17477F</color>
+    <color name="tata_on_primary_container">#D8E2FF</color>
+    <color name="tata_secondary">#BBC6DD</color>
+    <color name="tata_on_secondary">#253143</color>
+    <color name="tata_secondary_container">#3B475B</color>
+    <color name="tata_on_secondary_container">#DDE2F2</color>
+    <color name="tata_surface">#111318</color>
+    <color name="tata_on_surface">#E2E2E9</color>
+    <color name="tata_surface_variant">#44474F</color>
+    <color name="tata_on_surface_variant">#C4C6D0</color>
+    <color name="tata_outline">#8E9099</color>
+    <color name="tata_outline_variant">#44474F</color>
+    <color name="tata_error">#FFB4AB</color>
+    <color name="tata_on_error">#690005</color>
+    <color name="tata_error_container">#93000A</color>
+    <color name="tata_on_error_container">#FFDAD6</color>
+</resources>

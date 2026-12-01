@@ -232,11 +232,15 @@ object LearningKeywordExtractor {
     fun extract(question: String, reviewedAnswer: String, limit: Int = 20): List<String> {
         if (limit <= 0) return emptyList()
         val ranked = linkedMapOf<String, Int>()
-        phraseHints(question).forEach { ranked[it] = 7 }
+        // Prioritaskan frasa dari pertanyaan agar tetap tersimpan saat daftar dibatasi.
+        phraseHints(question).forEach { ranked[it] = 12 }
         tokens(question).filterNot { it in genericStandaloneTerms }
-            .forEach { ranked[it] = 4 }
+            .forEach { ranked[it] = maxOf(ranked[it] ?: 0, 11) }
         tokens(reviewedAnswer).filterNot { it in genericStandaloneTerms }
-            .forEach { term -> ranked[term] = (ranked[term] ?: 0) + 1 }
+            .forEach { term -> ranked[term] = maxOf(ranked[term] ?: 0, 10) }
+        phraseHints(reviewedAnswer).forEach { phrase ->
+            ranked[phrase] = maxOf(ranked[phrase] ?: 0, 8)
+        }
 
         // Simpan variasi ejaan agar "ibu kota" dan "ibukota" sama-sama dikenali.
         ranked.keys.toList().filter { it.contains("ibu kota") }.forEach { phrase ->

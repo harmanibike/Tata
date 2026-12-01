@@ -54,7 +54,7 @@ internal class QuestionUnderstandingEngine {
             Regex("\\b(kapan|tanggal berapa)\\b").containsMatchIn(text) -> Intent.DATE_EVENT
             Regex("^siapa\\b").containsMatchIn(text) -> Intent.PERSON_IDENTITY
             listOf("bandingkan", "perbedaan", "apa beda", "bedanya", "lebih baik", "vs").any { hasPhrase(text, it) } -> Intent.COMPARISON
-            listOf("rekomendasikan", "rekomendasi untuk", "apa rekomendasi", "minta rekomendasi",
+            listOf("rekomendasikan", "rekomendasi", "rekomendasi untuk", "apa rekomendasi", "minta rekomendasi",
                 "beri rekomendasi", "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
                 "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk").any { hasPhrase(text, it) } -> Intent.RECOMMENDATION
             listOf("menurutmu", "menurut kamu", "pendapatmu", "apa pendapat", "bagaimana pendapat").any { hasPhrase(text, it) } -> Intent.OPINION

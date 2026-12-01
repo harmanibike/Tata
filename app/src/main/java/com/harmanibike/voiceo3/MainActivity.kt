@@ -269,40 +269,43 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
-        val chatBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
-        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE)
-        val outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
-        val secondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
-        val onSecondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+        val page = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
+        val headerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val composerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.LTGRAY)
+        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+        val onPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(chatBackground)
+            setBackgroundColor(page)
+            fitsSystemWindows = true
         }
 
-        // Bilah atas sederhana seperti aplikasi percakapan modern.
+        // Header leve: navigasi, identitas, dan status koneksi.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setBackgroundColor(surface)
+            setPadding(dp(12), dp(7), dp(14), dp(7))
+            setBackgroundColor(headerSurface)
         }
         val menuButton = MaterialButton(this).apply {
-            setIconResource(R.drawable.ic_menu)
-            setIconSize(dp(24))
-            iconTint = android.content.res.ColorStateList.valueOf(ink)
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             text = ""
+            setIconResource(R.drawable.ic_menu)
+            setIconSize(dp(23))
+            iconTint = android.content.res.ColorStateList.valueOf(ink)
             contentDescription = "Buka navigasi Tata AI"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
-            rippleColor = android.content.res.ColorStateList.valueOf(secondaryContainer)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(headerSurface)
+            rippleColor = android.content.res.ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY))
             insetTop = 0
             insetBottom = 0
             minWidth = dp(48)
             minHeight = dp(48)
             setOnClickListener { showNavigationMenu() }
         }
-        header.addView(menuButton, LinearLayout.LayoutParams(dp(50), dp(50)))
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+        }
         val title = MaterialTextView(this).apply {
             text = "Tata AI"
             textSize = 18f
@@ -320,82 +323,88 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         connectionStatusView = MaterialTextView(this).apply {
             text = "● OFFLINE"
             textSize = 11f
-            setTextColor(onSecondaryContainer)
-            setPadding(dp(9), dp(6), dp(9), dp(6))
-            background = rounded(secondaryContainer, 18)
+            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY))
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = rounded(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY), 18)
         }
         header.addView(connectionStatusView)
         root.addView(header)
-        val separator = View(this).apply { setBackgroundColor(outlineVariant) }
-        root.addView(separator, LinearLayout.LayoutParams(-1, dp(1)))
+
+        val hairline = View(this).apply {
+            setBackgroundColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY))
+        }
+        root.addView(hairline, LinearLayout.LayoutParams(-1, dp(1)))
 
         chatScrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setBackgroundColor(chatBackground)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            setBackgroundColor(page)
+            setPadding(dp(16), dp(14), dp(16), dp(18))
         }
         logView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(4), dp(2), dp(12))
+            setPadding(dp(1), dp(4), dp(1), dp(12))
         }
         chatScrollView.addView(logView)
         root.addView(chatScrollView, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        // Kolom tulis pesan selalu berada di bagian bawah.
+        // Composer mengambang dengan satu bidang input tanpa garis outline ganda.
         val composerShell = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(10))
-            setBackgroundColor(chatBackground)
+            setPadding(dp(9), dp(7), dp(8), dp(7))
+            background = rounded(composerSurface, 28)
+            elevation = dp(2).toFloat()
+        }
+        val composerFrame = FrameLayout(this).apply {
+            setPadding(dp(12), dp(5), dp(12), dp(7))
+            setBackgroundColor(page)
         }
         messageInput = TextInputEditText(this).apply {
-            hint = "Kirim pesan ke Tata"
+            hint = "Pesan untuk Tata..."
             textSize = 15f
             setTextColor(ink)
             setHintTextColor(muted)
-            background = rounded(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface), 24)
+            background = null
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             imeOptions = EditorInfo.IME_ACTION_SEND
-            setPadding(dp(16), dp(11), dp(14), dp(11))
+            setPadding(dp(7), dp(10), dp(5), dp(10))
             setOnEditorActionListener { _, actionId, event ->
                 val enterPressed = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                    event?.action == android.view.KeyEvent.ACTION_DOWN &&
-                    event?.isShiftPressed == false
+                    event.action == android.view.KeyEvent.ACTION_DOWN && !event.isShiftPressed
                 if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
                     submitTypedMessage()
                     true
                 } else false
             }
         }
-        composerShell.addView(outlinedInput(messageInput), LinearLayout.LayoutParams(0, -2, 1f))
+        composerShell.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
         val send = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_send)
-            setIconSize(dp(22))
-            iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            backgroundTintList = android.content.res.ColorStateList.valueOf(
-                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
-            )
+            setIconSize(dp(21))
+            iconTint = android.content.res.ColorStateList.valueOf(onPrimary)
+            contentDescription = "Kirim pesan"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
             cornerRadius = dp(18)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(50)
-            minHeight = dp(50)
-            contentDescription = "Kirim pesan"
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener { submitTypedMessage() }
         }
-        composerShell.addView(send, LinearLayout.LayoutParams(dp(50), dp(50)).apply { leftMargin = dp(7) })
+        composerShell.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(5) })
         val voice = CircleSpectrumView(this).apply {
             contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
             setOnClickListener { toggleConversationMode() }
         }
         listenButton = voice
-        composerShell.addView(voice, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(3) })
-        root.addView(composerShell)
+        composerShell.addView(voice, LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(5) })
+        composerFrame.addView(composerShell, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        root.addView(composerFrame, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
     }
 
@@ -3262,17 +3271,19 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val isUser = speaker == "Anda"
         val isAssistant = speaker == "Tata AI" || speaker == "Tata"
         val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(message) else TataSafetyFilter.protectOutput(message)
+        val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val userBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
+        val userForeground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimaryContainer, Color.DKGRAY)
+        val assistantBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (isUser) Gravity.END else Gravity.START
-            setPadding(dp(2), dp(7), dp(2), dp(7))
+            setPadding(dp(1), dp(5), dp(1), dp(5))
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(if (isUser) dp(14) else dp(2), dp(7), if (isUser) dp(14) else dp(2), dp(7))
-            if (isUser) background = rounded(
-                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY), 20
-            )
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = rounded(if (isUser) userBackground else assistantBackground, 20)
         }
         if (!isUser) {
             val label = MaterialTextView(this).apply {
@@ -3292,20 +3303,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val body = MaterialTextView(this).apply {
             text = safeMessage
             textSize = 15f
-            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
+            setTextColor(if (isUser) userForeground else onSurface)
             setPadding(0, dp(2), 0, dp(2))
             setLineSpacing(dp(4).toFloat(), 1.02f)
             setTextIsSelectable(false)
             contentDescription = if (isUser) "Pesan Anda. Tekan dan tahan untuk tindakan." else
                 "Pesan $speaker. Tekan dan tahan untuk tindakan."
             setOnLongClickListener {
-                showMessageActions(
-                    this,
-                    safeMessage,
-                    isAssistant,
-                    speaker == "Tata AI",
-                    correctionQuestion
-                )
+                showMessageActions(this, safeMessage, isAssistant, speaker == "Tata AI", correctionQuestion)
                 true
             }
         }
@@ -3316,8 +3321,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             column.addView(body, LinearLayout.LayoutParams(-1, -2))
         }
         if (isUser) lastUserQuestionForCorrection = safeMessage
+        val maxWidth = if (isUser) 0.86f else 0.97f
         row.addView(column, LinearLayout.LayoutParams(
-            (resources.displayMetrics.widthPixels * if (isUser) 0.82f else 0.94f).toInt(), -2
+            (resources.displayMetrics.widthPixels * maxWidth).toInt(), -2
         ))
         logView.addView(row)
         if (persist && ::knowledgeStore.isInitialized && knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {

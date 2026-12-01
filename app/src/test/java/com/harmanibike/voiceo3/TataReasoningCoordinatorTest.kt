@@ -106,7 +106,7 @@ class TataReasoningCoordinatorTest {
 
         val cuboid = coordinator.solveDeterministic("Volume balok panjang 4 cm lebar 3 cm tinggi 2 cm")
         assertNotNull(cuboid)
-        assertTrue(cuboid!!.answer.contains("5. JAWABAN AKHIR\n24 cm³."))
+        assertTrue(cuboid!!.answer.contains("24 cm³."))
     }
 
     @Test

@@ -996,7 +996,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val labels = findings.map { finding ->
             val title = finding.entry.question.ifBlank { "(Pertanyaan kosong)" }
-            title.take(62) + "\\n" + finding.issues.size + " temuan · " +
+            title.take(62) + "\n" + finding.issues.size + " temuan · " +
                 if (finding.suggestedAnswer != null) "format dapat dirapikan" else "perlu pemeriksaan"
         }.toTypedArray()
         MaterialAlertDialogBuilder(this)
@@ -1004,16 +1004,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setItems(labels) { _, which ->
                 val finding = findings[which]
                 val detail = buildString {
-                    append("PERTANYAAN\\n").append(finding.entry.question)
-                    append("\\n\\nJAWABAN SAAT INI\\n").append(finding.entry.answer)
-                    append("\\n\\nTEMUAN\\n• ").append(finding.issues.joinToString("\\n• "))
+                    append("PERTANYAAN\n").append(finding.entry.question)
+                    append("\n\nJAWABAN SAAT INI\n").append(finding.entry.answer)
+                    append("\n\nTEMUAN\n• ").append(finding.issues.joinToString("\n• "))
                     if (finding.suggestedAnswer != null) {
-                        append("\\n\\nUSULAN PERAPIAN FORMAT\\n").append(finding.suggestedAnswer)
-                        append("\\n\\nUsulan ini hanya merapikan spasi dan tanda baca; isi fakta tidak diubah.")
+                        append("\n\nUSULAN PERAPIAN FORMAT\n").append(finding.suggestedAnswer)
+                        append("\n\nUsulan ini hanya merapikan spasi dan tanda baca; isi fakta tidak diubah.")
                     } else {
-                        append("\\n\\nTata tidak membuat fakta pengganti karena belum memiliki sumber pembanding yang cukup.")
+                        append("\n\nTata tidak membuat fakta pengganti karena belum memiliki sumber pembanding yang cukup.")
                     }
-                    append("\\n\\nSUMBER\\n").append(finding.entry.source.ifBlank { "Belum dicantumkan" })
+                    append("\n\nSUMBER\n").append(finding.entry.source.ifBlank { "Belum dicantumkan" })
                 }
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Hasil evaluasi")
@@ -2045,18 +2045,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val suspiciousCount = backup.learningRecords.count {
                     UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
                 }
-                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\\n\\n"
+                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\n\n"
                 MaterialAlertDialogBuilder(this)
                     .setTitle("Ganti seluruh data Tata?")
                     .setMessage(
                         warning +
-                        "Isi file backup:\\n" +
-                        "• Pengetahuan umum: ${backup.knowledgeCount} catatan\\n" +
-                        "• Kata kunci: dibuat ulang otomatis dari pertanyaan dan jawaban\\n" +
-                        "• Learning Lab: ${backup.learningRecords.size} catatan\\n" +
-                        "• Pola instruksi mencurigakan: $suspiciousCount\\n\\n" +
+                        "Isi file backup:\n" +
+                        "• Pengetahuan umum: ${backup.knowledgeCount} catatan\n" +
+                        "• Kata kunci: dibuat ulang otomatis dari pertanyaan dan jawaban\n" +
+                        "• Learning Lab: ${backup.learningRecords.size} catatan\n" +
+                        "• Pola instruksi mencurigakan: $suspiciousCount\n\n" +
                         "Jika Anda menyetujui, seluruh data pengetahuan dan Learning Lab yang sekarang tersimpan akan DIHAPUS dan diganti dengan isi file backup ini. " +
-                        "Data yang tidak ada di file backup tidak akan dipertahankan.\\n\\n" +
+                        "Data yang tidak ada di file backup tidak akan dipertahankan.\n\n" +
                         "Riwayat percakapan, pengaturan HP, sumber berita, dan kemampuan Tata tidak ikut dihapus atau dipulihkan."
                     )
                     .setPositiveButton("Hapus data lama & pulihkan") { _, _ ->

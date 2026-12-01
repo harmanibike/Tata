@@ -207,6 +207,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         try {
             knowledgeStore = KnowledgeStore(this)
+            MasterKnowledgeSeeder(this).seedIfNeeded(knowledgeStore)
             localModelStore = LocalModelStore(this)
             localLlmEngine = LocalLlmEngine()
             router = CommandRouter(this, knowledgeStore, NetworkHelper(this, knowledgeStore), localLlmEngine)

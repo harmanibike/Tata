@@ -18,7 +18,7 @@ class OfflineConversationEngine {
         val text = normalize(rawText)
         if (text.isBlank()) return null
 
-        if (containsAny(text, "lanjut", "terus", "ceritakan lebih lanjut", "jelaskan lebih lanjut", "lalu bagaimana", "terus bagaimana")) {
+        if (containsAny(text, "lanjut", "terus", "ceritakan lebih lanjut", "jelaskan lebih lanjut", "lalu bagaimana", "terus bagaimana", "satu lagi", "yang lain", "lelucon lainnya", "joke lainnya", "lanjutkan lelucon")) {
             return if (lastTopic == null) null else followUp()
         }
 
@@ -123,7 +123,43 @@ class OfflineConversationEngine {
         "Kenapa tukang foto jarang bingung? Karena selalu punya fokus.",
         "Apa persamaan dompet dan kalender akhir bulan? Sama-sama menipis.",
         "Kenapa Wi-Fi suka baper? Karena sedikit-sedikit kehilangan koneksi.",
-        "Apa yang dilakukan angka delapan saat lapar? Mencari angka sembilan untuk makan malam."
+        "Apa yang dilakukan angka delapan saat lapar? Mencari angka sembilan untuk makan malam.",
+        "Kenapa komputer tidak pernah lapar? Karena selalu punya banyak byte.",
+        "Kenapa buku cerita tidak pernah kesepian? Karena selalu punya banyak karakter.",
+        "Kalau sapi bisa mengetik, tombol apa yang paling sering dipakai? Moo-se.",
+        "Kenapa pensil rajin belajar? Karena ingin menjadi orang yang berujung runcing.",
+        "Apa yang selalu datang tetapi tidak pernah tiba? Besok.",
+        "Kenapa nasi goreng suka percaya diri? Karena sudah punya banyak bumbu kehidupan.",
+        "Burung apa yang paling suka rapat? Burung merpati, karena sering datang berpasangan.",
+        "Kenapa sapu selalu rendah hati? Karena kerjanya membersihkan, bukan menyombongkan diri.",
+        "Apa yang punya leher tetapi tidak punya kepala? Botol.",
+        "Kenapa tukang bangunan tidak suka berdebat? Karena ingin menjaga hubungan tetap kokoh.",
+        "Buah apa yang paling sabar? Pisang, karena selalu menunggu matang.",
+        "Kenapa penghapus jarang punya masalah? Karena selalu bisa menghapus kesalahan kecil.",
+        "Apa yang bisa pecah tanpa disentuh? Janji.",
+        "Kenapa laptop suka diajak jalan-jalan? Supaya tidak terus-terusan di pangkuan.",
+        "Kalau kalender ikut lomba, apa targetnya? Menjadi juara setiap tanggal.",
+        "Kenapa ikan tidak pernah main piano? Karena takut salah menekan sirip.",
+        "Apa yang punya tangan tetapi tidak bisa tepuk tangan? Jam.",
+        "Kenapa sendok tidak pernah sendirian? Karena selalu ada garpu yang menemani.",
+        "Apa yang semakin diisi semakin ringan? Balon.",
+        "Kenapa tukang kebun selalu optimis? Karena yakin setiap masalah bisa berakar dari solusi.",
+        "Kenapa bantal tidak pernah membantah? Karena memilih tidur daripada berdebat.",
+        "Apa yang punya mata tetapi tidak bisa melihat? Jarum.",
+        "Kenapa roti selalu ramah? Karena mudah diajak toast.",
+        "Apa yang paling cepat di dapur? Kabar, karena cepat menyebar ke seluruh meja.",
+        "Kenapa matematika suka musik? Karena punya banyak nada dan angka.",
+        "Kenapa printer suka istirahat? Karena perlu mengisi ulang tenaga dan tintanya.",
+        "Apa yang bisa keliling dunia tetapi tetap di pojok? Perangko.",
+        "Kenapa ayam menyeberang jalan? Untuk membuktikan bahwa dia bukan penakut.",
+        "Kenapa sandal selalu kompak? Karena selalu berpasangan.",
+        "Apa yang kalau disebut namanya malah hilang? Keheningan.",
+        "Kenapa jam beker tidak punya teman? Karena selalu membangunkan orang.",
+        "Kenapa tukang cukur pandai menyimpan rahasia? Karena biasa menjaga potongan cerita.",
+        "Apa yang punya banyak halaman tetapi bukan rumah? Buku.",
+        "Kenapa komputer suka minum kopi? Supaya tidak sleep mode.",
+        "Kenapa pohon tidak pernah buru-buru? Karena tahu semua ada musimnya.",
+        "Apa yang bisa naik turun tetapi tetap di tempat? Tangga."
     )
 
     fun unknownResponse(): String = reply("unknown",

@@ -60,9 +60,10 @@ class KnowledgeSelfCorrectionEngineTest {
             "Apa itu garis khatulistiwa?",
             emptyList(),
             "Garis khatulistiwa adalah garis khayal yang membagi Bumi.",
-            "Buku IPS"
+            ""
         )
         val finding = KnowledgeSelfCorrectionEngine.evaluate(listOf(entry)).single()
+        assertTrue(finding.issues.any { it.contains("Sumber") })
         assertTrue(finding.suggestedKeywords.contains("khatulistiwa"))
     }
 }

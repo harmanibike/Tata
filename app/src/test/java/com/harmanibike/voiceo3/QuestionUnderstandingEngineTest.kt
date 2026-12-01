@@ -54,6 +54,15 @@ class QuestionUnderstandingEngineTest {
             engine.analyze("Menurutmu, apakah belajar offline itu berguna?").intent)
     }
 
+    @Test fun recognizesRecommendationIntentSeparatelyFromOpinion() {
+        assertEquals(QuestionUnderstandingEngine.Intent.RECOMMENDATION,
+            engine.analyze("Rekomendasikan HP untuk kerja").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.RECOMMENDATION,
+            engine.analyze("Apa rekomendasi laptop untuk sekolah?").intent)
+        assertEquals(QuestionUnderstandingEngine.Intent.OPINION,
+            engine.analyze("Menurutmu, apakah belajar offline itu berguna?").intent)
+    }
+
     @Test fun distinguishesDateDayFromDateEventAndPersonIdentity() {
         assertEquals(QuestionUnderstandingEngine.Intent.DATE_DAY,
             engine.analyze("17 Agustus 1945 hari apa?").intent)

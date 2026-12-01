@@ -473,6 +473,50 @@ class KnowledgeStore private constructor(
             if (it.moveToFirst()) it.getInt(0) else 0
         }
 
+    /** Menghapus Master Database saja. Pengetahuan pribadi, Learning Lab, chat, dan pengaturan tetap utuh. */
+    @Synchronized
+    fun clearMasterKnowledge(): Int {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val count = getMasterKnowledgeCount()
+            db.delete("master_knowledge", null, null)
+            // Marker seed sengaja dipertahankan agar data yang dihapus tidak muncul kembali otomatis.
+            db.setTransactionSuccessful()
+            return count
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Mengganti seluruh Master Database secara atomik dengan snapshot APK yang dipilih. */
+    @Synchronized
+    fun replaceMasterKnowledge(items: List<MasterKnowledgeItem>, packVersion: Int): Int {
+        require(packVersion > 0)
+        require(items.all { it.question.isNotBlank() && it.answer.isNotBlank() })
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("master_knowledge", null, null)
+            var inserted = 0
+            items.forEach { item ->
+                val values = ContentValues().apply {
+                    put("question", item.question.trim())
+                    put("keywords", item.keywords.joinToString("|") { it.trim() }.trim('|'))
+                    put("answer", item.answer.trim())
+                    put("source", item.source.trim().take(1000))
+                    put("category", item.category.trim().ifBlank { "umum" })
+                    put("pack_version", packVersion)
+                }
+                if (db.insertOrThrow("master_knowledge", null, values) != -1L) inserted++
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     @Synchronized
     fun findKnowledgeByQuestion(question: String): List<KnowledgeEntry> {
         val target = normalize(question)

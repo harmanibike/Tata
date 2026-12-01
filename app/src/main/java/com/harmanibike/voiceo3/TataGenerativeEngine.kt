@@ -43,6 +43,17 @@ class TataGenerativeEngine {
                 ))
                 composeComparison(rawText)
             }
+            TataIntent.RECOMMENDATION -> {
+                lastIntent = "recommendation"
+                lastSubject = extractSubject(rawText, listOf(
+                    "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk",
+                    "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
+                    "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+                    "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",
+                    "produk yang bagus untuk"
+                ))
+                composeRecommendation(rawText)
+            }
             TataIntent.DECISION -> {
                 lastIntent = "decision"
                 lastSubject = extractSubject(rawText, listOf(
@@ -76,7 +87,7 @@ class TataGenerativeEngine {
         return when (lastIntent) {
             "plan" -> "Untuk $subject, kita mulai dari tindakan yang paling kecil. Pilih satu hasil yang bisa diperiksa, kerjakan dalam sesi singkat, catat kendala, lalu tentukan langkah berikutnya. Jika Anda beri tahu waktu dan sumber daya yang tersedia, saya bisa membuat jadwal yang lebih konkret."
             "comparison" -> "Mari kita isi perbandingan $subject satu per satu. Kita bisa membuat kolom untuk fungsi, kelebihan, kekurangan, biaya, risiko, dan kebutuhan Anda. Saya perlu informasi atau sumber untuk setiap pilihan agar tidak mengarang perbedaannya."
-            "decision" -> "Untuk keputusan tentang $subject, tuliskan pilihan yang tersedia dan konsekuensi terpenting dari masing-masing. Kita kemudian bisa menilai mana yang paling sesuai dengan tujuan dan batasan Anda."
+            "decision" -> "Untuk keputusan tentang $subject, tuliskan pilihan yang tersedia dan konsekuensi terpenting dari masing-masing. Kita kemudian bisa menilai mana yang paling sesuai dengan tujuan dan batasan Anda.\n\nApa pilihan yang sedang Anda pertimbangkan?"\n            "recommendation" -> "Agar rekomendasinya tidak asal pilih, tentukan dulu kebutuhan utama, anggaran atau batasan, prioritas, dan hal yang tidak boleh dikompromikan. Setelah itu saya bisa menyusun beberapa opsi, kelebihan-kekurangan, serta pilihan paling sesuai berdasarkan kriteria tersebut.\n\nApa prioritas terpenting Anda?"
             "ideas" -> "Untuk mengembangkan ide tentang $subject, pilih satu gagasan yang paling mudah diuji. Buat versi sederhana, minta masukan dari calon pengguna, lalu perbaiki berdasarkan hasil uji."
             else -> null
         }
@@ -151,6 +162,31 @@ class TataGenerativeEngine {
     private fun isBrainstormRequest(text: String): Boolean = containsAny(
         text, "beri ide untuk", "berikan ide untuk", "carikan ide untuk", "ide untuk"
     )
+
+    private fun composeRecommendation(rawText: String): String {
+        val subject = extractSubject(
+            rawText,
+            listOf(
+                "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk",
+                "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
+                "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+                "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",
+                "produk yang bagus untuk"
+            )
+        ).ifBlank { "kebutuhan Anda" }
+
+        return buildString {
+            append("Untuk $subject, saya akan memilih berdasarkan kecocokan kebutuhan, bukan sekadar popularitas.\\n\\n")
+            append("Kriteria yang sebaiknya diperiksa:\\n")
+            append("1. Kebutuhan utama dan tujuan penggunaan.\\n")
+            append("2. Anggaran serta biaya pemakaian atau perawatan.\\n")
+            append("3. Kualitas, keandalan, dan kemudahan memperoleh dukungan.\\n")
+            append("4. Kelebihan, kekurangan, risiko, dan kompromi tiap pilihan.\\n")
+            append("5. Kesesuaian dengan kondisi dan batasan Anda.\\n\\n")
+            append("Saya belum memiliki detail yang cukup untuk menyebut satu pilihan sebagai yang terbaik. ")
+            append("Jika Anda memberi pilihan atau spesifikasi yang tersedia, saya bisa membandingkannya dan menjelaskan rekomendasi beserta alasannya.")
+        }
+    }
 
     private fun composeDecision(rawText: String): String {
         val subject = extractSubject(

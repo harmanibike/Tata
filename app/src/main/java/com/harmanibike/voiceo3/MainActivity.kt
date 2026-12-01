@@ -1978,35 +1978,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         runCatching { TataDataBridge.decode(json) }
             .onSuccess { backup ->
-                val learningPreview = LearningLabTransfer.preview(
-                    backup.learningRecords, knowledgeStore.getLearningRecords()
-                )
                 val suspiciousCount = backup.learningRecords.count {
                     UntrustedContentGuard.assess(it.question + "\n" + it.correction).suspicious
                 }
-                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\n\n"
+                val warning = if (encrypted) "" else "PERINGATAN: file tidak terenkripsi.\\n\\n"
                 MaterialAlertDialogBuilder(this)
-                    .setTitle("Periksa Backup Tata")
+                    .setTitle("Ganti seluruh data Tata?")
                     .setMessage(
                         warning +
-                        "Pengetahuan umum: ${backup.knowledgeCount} catatan (akan digabungkan; data lama tetap ada).\n" +
-                        "Learning Lab: ${backup.learningRecords.size} catatan; baru ${learningPreview.newRecords.size}; " +
-                        "duplikat ${learningPreview.duplicateCount}; konflik ${learningPreview.conflictCount}.\\n" +
-                        "Pola instruksi mencurigakan: $suspiciousCount.\\n\\n" +
-                        "Jika disetujui, pengetahuan umum dan catatan Learning Lab akan digabungkan. Data lama tidak dihapus. " +
-                        "Catatan impor tetap berstatus Perlu ditinjau. Riwayat percakapan dan pengaturan HP tidak ikut dipindahkan."
+                        "Isi file backup:\\n" +
+                        "• Pengetahuan umum: ${backup.knowledgeCount} catatan\\n" +
+                        "• Learning Lab: ${backup.learningRecords.size} catatan\\n" +
+                        "• Pola instruksi mencurigakan: $suspiciousCount\\n\\n" +
+                        "Jika Anda menyetujui, seluruh data pengetahuan dan Learning Lab yang sekarang tersimpan akan DIHAPUS dan diganti dengan isi file backup ini. " +
+                        "Data yang tidak ada di file backup tidak akan dipertahankan.\\n\\n" +
+                        "Riwayat percakapan, pengaturan HP, sumber berita, dan kemampuan Tata tidak ikut dihapus atau dipulihkan."
                     )
-                    .setPositiveButton("Setujui dan pulihkan") { _, _ ->
+                    .setPositiveButton("Hapus data lama & pulihkan") { _, _ ->
                         runCatching {
-                            val importedKnowledge = knowledgeStore.mergeKnowledgeJson(backup.knowledgeJson)
-                            val importedLearning = knowledgeStore.mergeLearningRecords(
-                                learningPreview.newRecords + learningPreview.conflictRecords
-                            )
-                            importedKnowledge to importedLearning
+                            knowledgeStore.replaceBackupData(backup.knowledgeJson, backup.learningRecords)
                         }.onSuccess { (knowledgeCount, learningCount) ->
-                            Toast.makeText(this, "Pemulihan selesai: $knowledgeCount pengetahuan, $learningCount catatan Learning Lab.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, "Restore selesai: $knowledgeCount pengetahuan dan $learningCount catatan Learning Lab.", Toast.LENGTH_LONG).show()
                         }.onFailure {
-                            showBackupError(it.localizedMessage ?: "Pemulihan gagal.")
+                            showBackupError(it.localizedMessage ?: "Pemulihan gagal. Data lama dipertahankan jika transaksi gagal.")
                         }
                     }
                     .setNegativeButton("Batal", null)

@@ -1048,6 +1048,78 @@ class KnowledgeStore private constructor(
         return validated.size
     }
 
+    /**
+     * Replaces all transferable Tata data from one validated full backup in a single DB transaction.
+     * Conversations, device settings, capabilities and news sources are intentionally preserved.
+     */
+    @Synchronized
+    fun replaceBackupData(knowledgeJson: String, learningRecords: List<TransferLearningRecord>): Pair<Int, Int> {
+        val source = JSONArray(knowledgeJson)
+        require(source.length() <= 10_000) { "Jumlah pengetahuan dalam cadangan terlalu banyak." }
+        val validatedKnowledge = mutableListOf<KnowledgeEntry>()
+        for (i in 0 until source.length()) {
+            val item = source.optJSONObject(i)
+                ?: throw IllegalArgumentException("Format pengetahuan ke-${i + 1} tidak valid.")
+            val question = item.optString("question").trim()
+            val answer = item.optString("answer").trim()
+            require(question.isNotBlank() && answer.isNotBlank()) {
+                "Pertanyaan atau jawaban pengetahuan ke-${i + 1} wajib diisi."
+            }
+            val raw = item.optJSONArray("keywords") ?: JSONArray()
+            val keywords = (0 until raw.length()).map { raw.optString(it).trim() }
+                .filter { it.isNotBlank() }
+            validatedKnowledge += KnowledgeEntry(
+                question, keywords, answer, item.optString("source").trim().take(1000)
+            )
+        }
+        require(learningRecords.size <= LearningLabTransfer.MAX_RECORDS) {
+            "Jumlah catatan Learning Lab dalam cadangan terlalu banyak."
+        }
+        learningRecords.forEachIndexed { index, record ->
+            require(record.question.isNotBlank() && record.correction.isNotBlank()) {
+                "Catatan Learning Lab ke-${index + 1} tidak valid."
+            }
+        }
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("knowledge", null, null)
+            db.delete("learning_records", null, null)
+            db.delete("knowledge_revisions", null, null)
+
+            validatedKnowledge.forEach { entry ->
+                val values = ContentValues().apply {
+                    put("question", entry.question)
+                    put("keywords", entry.keywords.joinToString("|"))
+                    put("answer", entry.answer)
+                    put("source", entry.source)
+                    put("created_at", System.currentTimeMillis())
+                }
+                db.insertOrThrow("knowledge", null, values)
+            }
+
+            learningRecords.forEach { record ->
+                val now = System.currentTimeMillis()
+                val values = ContentValues().apply {
+                    put("question", record.question.trim().take(2000))
+                    put("correction", record.correction.trim().take(6000))
+                    put("source", record.source.trim().take(1000))
+                    put("status", "perlu_ditinjau")
+                    put("created_at", record.createdAt.takeIf { it > 0L } ?: now)
+                    put("updated_at", now)
+                    put("training_consent", 0)
+                    put("training_consent_at", 0L)
+                }
+                db.insertOrThrow("learning_records", null, values)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return validatedKnowledge.size to learningRecords.size
+    }
+
     private fun getIdAt(index: Int): Long? {
         if (index < 0) return null
         readableDatabase.rawQuery(

@@ -555,12 +555,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setIconSize(dp(20))
                 iconPadding = dp(16)
                 setTextColor(drawerOnSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerRaised)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
                 cornerRadius = dp(14)
                 insetTop = 0
                 insetBottom = 0
                 minHeight = dp(52)
                 elevation = 0f
+                setPadding(dp(14), 0, dp(12), 0)
                 rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
                 contentDescription = label
                 setOnClickListener {

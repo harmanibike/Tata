@@ -43,7 +43,7 @@ Rancang sistem dengan komponen dan tanggung jawab terpisah:
 2. **Learning Lab** — sarana pengguna memasukkan, mengoreksi, menguji, meninjau, dan menyetujui pengetahuan baru.
 3. **Personal Knowledge Database** — pengetahuan lokal milik pengguna, terpisah dari kode aplikasi dan paket resmi.
 4. **Personal Memory & Personality** — preferensi, gaya komunikasi, dan konteks pribadi yang dikendalikan pengguna; terpisah dari pengetahuan umum.
-5. **Master Database** — paket pengetahuan resmi opsional dari pengembang.
+5. **Master Database** — paket pengetahuan resmi dari pengembang.
 6. **Community Knowledge Packs** — paket pengetahuan yang dibagikan pengguna/komunitas dengan label kepercayaan yang jelas.
 
 ## 4. Ketentuan database instalasi baru
@@ -78,6 +78,20 @@ Ketentuan:
 - Memiliki versi, kategori, ukuran, sumber, tanggal pembaruan, dan identitas penerbit.
 - Dapat diperbarui, dinonaktifkan, atau dihapus tanpa merusak database pribadi.
 - Pengguna dapat memilih kategori/paket yang dibutuhkan, bukan wajib mengunduh semuanya.
+
+### 5.1 Backup dan riwayat versi di GitHub
+
+GitHub menjadi repositori backup resmi untuk Master Database yang dikelola pengembang.
+
+- File sumber Master Database yang dipakai APK harus selalu disimpan di repositori, saat ini: `app/src/main/assets/master_knowledge_id_v1.json`.
+- Setiap penambahan, koreksi, atau penghapusan pengetahuan harus disertai commit GitHub tersendiri dengan pesan commit yang menjelaskan perubahan.
+- Jangan menimpa atau menghapus riwayat versi lama. Riwayat commit Git menjadi jejak perubahan dan jalur pemulihan ke versi sebelumnya.
+- Naikkan nomor versi paket ketika isi/struktur paket berubah secara bermakna; sesuaikan metadata versi dan pengujian.
+- Sebelum perubahan diterima, validasi JSON, jumlah entri, pertanyaan duplikat, kolom wajib, dan uji pencarian/retrieval.
+- APK Debug hanya boleh dibangun dari commit yang menyertakan file Master Database yang sudah divalidasi.
+- Simpan catatan ringkas perubahan: versi, tanggal, jumlah entri, kategori yang berubah, dan ringkasan koreksi.
+- Jika perubahan gagal diuji atau kualitasnya buruk, pulihkan file dari commit GitHub terakhir yang diketahui baik; jangan menghapus data pribadi pengguna di perangkat.
+- Backup GitHub tidak menggantikan backup database pribadi di perangkat. Jangan pernah mengunggah database pribadi, memori, atau riwayat chat pengguna ke repositori.
 
 ## 6. Berbagi pengetahuan antarpengguna
 
@@ -166,7 +180,7 @@ Tata tidak boleh mengarang fakta untuk menutupi kekosongan pengetahuan. Ketidakp
 3. **Learning Lab:** bangun alur input, pratinjau, persetujuan, koreksi, dan penghapusan.
 4. **Format paket:** tetapkan format paket pengetahuan berversi, skema, validasi, metadata, dan batas ukuran.
 5. **Impor/ekspor lokal:** implementasikan berbagi berkas yang aman dan dapat diuji.
-6. **Master Database:** perluas paket bawaan Indonesia (sekolah dan sehari-hari), uji retrieval, ukuran APK, waktu seed, dan migrasi; kemudian sediakan paket resmi tambahan serta mekanisme pembaruannya.
+6. **Master Database:** perluas paket bawaan Indonesia (sekolah dan sehari-hari), uji retrieval, ukuran APK, waktu seed, dan migrasi; setiap perubahan Master Database harus di-backup melalui commit GitHub dan divalidasi sebelum APK Debug dibuat.
 7. **Berbagi ant perangkat:** tambahkan pairing dan transfer lokal melalui metode yang didukung perangkat.
 8. **Keamanan dan rilis:** uji privasi, integritas, migrasi, performa perangkat rendah, dan pemulihan data.
 
@@ -175,6 +189,7 @@ Urutan dapat disesuaikan berdasarkan hasil audit, tetapi keamanan, pemisahan dat
 ## 13. Kriteria keberhasilan
 
 - Instalasi baru berisi Master Database resmi/bawaan yang telah dikurasi, bukan data uji developer; database pribadi dan Learning Lab tetap kosong.
+- Setiap versi Master Database yang digunakan APK memiliki sumber di GitHub dan riwayat commit yang dapat dipulihkan.
 - Pengguna dapat menggunakan Learning Lab untuk menambahkan dan mengelola pengetahuan.
 - Pengetahuan pribadi tetap lokal kecuali pengguna secara eksplisit mengekspornya.
 - Paket resmi dapat dipasang dan digunakan offline.

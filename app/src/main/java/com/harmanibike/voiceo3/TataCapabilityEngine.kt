@@ -35,11 +35,11 @@ class TataCapabilityEngine {
         return when {
             containsAny(text, "ringkas", "buat ringkasan", "simpulkan", "kesimpulannya") ->
                 Capability.SUMMARIZE
-            containsAny(text, "contohnya", "beri contoh", "berikan contoh", "kasih contoh", "contoh penerapan") ->
+            containsAny(text, "contohnya", "contoh", "beri contoh", "berikan contoh", "kasih contoh", "contoh penerapan") ->
                 Capability.GIVE_EXAMPLE
-            containsAny(text, "penyebab dan akibat", "sebab akibat", "apa dampaknya", "apa akibatnya") ->
+            containsAny(text, "penyebab dan akibat", "sebab akibat", "apa dampaknya", "apa akibatnya", "kenapa", "mengapa", "apa alasannya", "apa penyebabnya") ->
                 Capability.CAUSE_EFFECT
-            containsAny(text, "jelaskan lebih", "lebih rinci", "lebih detail", "uraikan", "perjelas") ->
+            containsAny(text, "jelaskan lebih", "jelaskan", "lebih rinci", "lebih detail", "lebih lengkap", "detailnya", "uraikan", "perjelas") ->
                 Capability.EXPLAIN_MORE
             containsAny(text, "buatkan rencana", "susun rencana", "buat rencana", "langkah apa saja") ->
                 Capability.PLAN

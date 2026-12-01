@@ -16,6 +16,14 @@ class TataCapabilityEngineTest {
     }
 
     @Test
+    fun directQuestionsAskingForExamplesAreNotMisroutedAsIllustrations() {
+        assertEquals(TataCapabilityEngine.Capability.UNKNOWN, engine.detect("Apa saja contoh energi terbarukan?"))
+        assertEquals(TataCapabilityEngine.Capability.UNKNOWN, engine.detect("Sebutkan contoh sumber energi terbarukan"))
+        assertEquals(TataCapabilityEngine.Capability.GIVE_EXAMPLE, engine.detect("Berikan contohnya!"))
+        assertEquals(TataCapabilityEngine.Capability.GIVE_EXAMPLE, engine.detect("Contohnya?"))
+    }
+
+    @Test
     fun detectsShortNaturalFollowUps() {
         assertEquals(TataCapabilityEngine.Capability.GIVE_EXAMPLE, engine.detect("Contohnya?"))
         assertEquals(TataCapabilityEngine.Capability.CAUSE_EFFECT, engine.detect("Kenapa?"))

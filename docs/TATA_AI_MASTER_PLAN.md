@@ -189,7 +189,7 @@ Urutan dapat disesuaikan berdasarkan hasil audit, tetapi keamanan, pemisahan dat
 ## 13. Kriteria keberhasilan
 
 - Instalasi baru berisi Master Database resmi/bawaan yang telah dikurasi, bukan data uji developer; database pribadi dan Learning Lab tetap kosong.
-- Setiap versi Master Database yang digunakan APK memiliki sumber di GitHub dan riwayat commit yang dapat dipulihkan. V1 tetap tersedia sebagai baseline, sedangkan V2 menambah 124 materi.
+- Setiap versi Master Database yang digunakan APK memiliki sumber di GitHub dan riwayat commit yang dapat dipulihkan. V1 tetap tersedia sebagai baseline, sedangkan V2 menambah 215 materi.
 - Pengguna dapat menggunakan Learning Lab untuk menambahkan dan mengelola pengetahuan.
 - Pengetahuan pribadi tetap lokal kecuali pengguna secara eksplisit mengekspornya.
 - Paket resmi dapat dipasang dan digunakan offline.

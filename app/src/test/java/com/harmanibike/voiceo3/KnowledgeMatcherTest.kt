@@ -364,6 +364,40 @@ class KnowledgeMatcherTest {
         ))
         assertEquals("Jawaban tunggal.", answer)
     }
+
+    @Test
+    fun dateAnswerDoesNotMatchQuestionAskingForDayOfWeek() {
+        val dateNote = KnowledgeEntry(
+            question = "Kapan Indonesia merdeka?",
+            keywords = listOf("indonesia", "merdeka", "17 agustus 1945"),
+            answer = "Indonesia merdeka pada tanggal 17 Agustus 1945."
+        )
+        assertTrue(KnowledgeMatcher.rank("17 Agustus 1945 hari apa", listOf(dateNote)).isEmpty())
+    }
+
+    @Test
+    fun inventorAnswerDoesNotMatchDefinitionQuestionAboutTheInventor() {
+        val inventorNote = KnowledgeEntry(
+            question = "Siapa penemu bola lampu?",
+            keywords = listOf("thomas", "alva", "edison", "lampu"),
+            answer = "Penemunya adalah Thomas Alva Edison."
+        )
+        assertTrue(KnowledgeMatcher.rank("Thomas Alva Edison adalah", listOf(inventorNote)).isEmpty())
+    }
+
+    @Test
+    fun matchingPersonIdentityQuestionStillFindsInventorNote() {
+        val inventorNote = KnowledgeEntry(
+            question = "Siapa penemu bola lampu?",
+            keywords = listOf("thomas", "alva", "edison", "lampu"),
+            answer = "Penemunya adalah Thomas Alva Edison."
+        )
+        assertEquals(
+            inventorNote.answer,
+            KnowledgeMatcher.rank("Siapa penemu bola lampu?", listOf(inventorNote)).firstOrNull()?.entry?.answer
+        )
+    }
+
 }
 
 class HealthKnowledgeTest {

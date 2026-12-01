@@ -46,7 +46,7 @@ class TataGenerativeEngine {
             TataIntent.RECOMMENDATION -> {
                 lastIntent = "recommendation"
                 lastSubject = extractSubject(rawText, listOf(
-                    "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk",
+                    "tolong rekomendasikan", "rekomendasikan", "rekomendasi", "rekomendasi untuk",
                     "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
                     "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
                     "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",

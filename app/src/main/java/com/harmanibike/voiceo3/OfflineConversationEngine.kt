@@ -73,11 +73,7 @@ class OfflineConversationEngine {
                 "Kalau begitu, kita ubah suasana. Mau dengar fakta unik atau bermain teka-teki?",
                 "Aku bisa menemanimu. Kita bisa ngobrol santai atau membahas sesuatu yang baru."
             )
-            containsAny(text, "cerita lucu", "lelucon", "buat lelucon", "joke") -> reply("joke",
-                "Kenapa komputer suka kedinginan? Karena terlalu banyak membuka Windows. Hehe.",
-                "Ada dua Wi-Fi sedang ngobrol. Satu bilang, 'Kamu kok lemah?' Yang lain menjawab, 'Aku sedang mencari koneksi.'",
-                "Kenapa kalender selalu tenang? Karena hari-harinya sudah terjadwal. Hehe."
-            )
+            containsAny(text, "cerita lucu", "cerita humor", "lelucon", "buat lelucon", "joke", "jokes", "tebak tebakan", "tebak-tebakan", "pantun lucu", "humor") -> joke()
             containsAny(text, "motivasi", "semangati aku", "beri semangat", "butuh semangat") -> reply("motivation",
                 "Pelan-pelan tidak apa-apa. Satu langkah kecil tetap membawa kamu lebih dekat ke tujuan.",
                 "Tidak harus langsung sempurna. Terus belajar, evaluasi, lalu coba lagi. Prosesmu tetap berarti.",
@@ -101,6 +97,34 @@ class OfflineConversationEngine {
             else -> null
         }
     }
+
+
+    private fun joke(): String = reply("joke",
+        "Kenapa komputer suka kedinginan? Karena terlalu banyak membuka Windows. Hehe.",
+        "Kenapa kalender selalu tenang? Karena hari-harinya sudah terjadwal.",
+        "Apa bedanya komputer dan manusia? Komputer kalau hang perlu di-restart, manusia perlu istirahat.",
+        "Kenapa buku matematika sering murung? Karena banyak masalah.",
+        "Ikan apa yang suka berhenti? Ikan pause.",
+        "Sayur apa yang pintar menyanyi? Kol-play.",
+        "Apa yang punya banyak gigi tapi tidak bisa menggigit? Sisir.",
+        "Kenapa sepeda tidak bisa berdiri sendiri? Karena dia selalu beroda dua.",
+        "Hewan apa yang paling kaya? Beruang, karena punya banyak uang. (Katanya.)",
+        "Apa yang naik tapi tidak pernah turun? Umur.",
+        "Buah apa yang durhaka? Melon Kundang.",
+        "Kenapa lampu selalu jadi pusat perhatian? Karena dia paling terang.",
+        "Apa yang kalau dipotong malah jadi lebih panjang? Antrean, kalau yang dipotong waktunya.",
+        "Kopi apa yang bikin sedih? Kopi tinggal kenangan.",
+        "Kenapa pintu tidak pernah ikut lomba lari? Karena selalu dibuka, bukan dilepas.",
+        "Apa bahasa Inggrisnya nasi kucing? Meow-rice.",
+        "Kenapa jam dinding tidak pernah terlambat? Karena dia selalu punya waktu.",
+        "Benda apa yang paling sabar? Kursi, diduduki terus tidak pernah protes.",
+        "Kenapa awan tidak pernah ikut ujian? Karena takut mendung nilai.",
+        "Apa yang kecil, berwarna merah, dan suka menyapa? Cabai: 'Hai, pedas kenalan!'",
+        "Kenapa tukang foto jarang bingung? Karena selalu punya fokus.",
+        "Apa persamaan dompet dan kalender akhir bulan? Sama-sama menipis.",
+        "Kenapa Wi-Fi suka baper? Karena sedikit-sedikit kehilangan koneksi.",
+        "Apa yang dilakukan angka  s delapan saat lapar? Mencari angka sembilan untuk makan malam."
+    )
 
     fun unknownResponse(): String = reply("unknown",
         "Aku belum menangkap maksudmu. Bisa ceritakan dengan cara lain?",
@@ -127,7 +151,7 @@ class OfflineConversationEngine {
             "lonely" -> "Apakah ada seseorang yang membuatmu merasa aman untuk dihubungi hari ini?"
             "bored" -> "Kita pilih satu kegiatan dulu. Aku bisa mulai dengan teka-teki sederhana."
             "motivation" -> "Coba tentukan satu hal kecil yang realistis untuk kamu selesaikan hari ini."
-            "joke" -> "Mau satu lagi? Aku punya beberapa tebak-tebakan ringan."
+            "joke" -> joke()
             "chat" -> "Ceritakan saja dari bagian yang paling ingin kamu mulai. Aku akan mengikuti alur ceritamu."
             "greeting" -> "Aku ingin tahu juga, bagaimana harimu sejauh ini?"
             "thanks" -> "Sama-sama. Kita bisa lanjut membahas hal lain kapan saja."

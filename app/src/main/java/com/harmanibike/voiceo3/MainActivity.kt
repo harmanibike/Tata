@@ -79,6 +79,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
     private var activeChatSessionId: Long = -1L
+    // Satu soal latihan aktif di memori sesi; tidak disimpan otomatis.
+    private var activeMathPractice: MathPracticeSession? = null
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { refreshConnectionStatus() }
         override fun onLost(network: Network) { refreshConnectionStatus() }
@@ -2245,6 +2247,24 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
+        val currentPractice = activeMathPractice
+        if (currentPractice != null) {
+            if (normalized in setOf("batal latihan", "akhiri latihan", "berhenti latihan")) {
+                activeMathPractice = null
+                appendLog("Anda", safeSpoken)
+                appendLog("Tata AI", "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan.")
+                speakAssistant("Baik, latihan kita hentikan.")
+                return
+            }
+            val feedback = currentPractice.answer(safeSpoken)
+            if (feedback != null) {
+                appendLog("Anda", safeSpoken)
+                appendLog("Tata AI", feedback)
+                if (currentPractice.isComplete) activeMathPractice = null
+                speakAssistant(feedback)
+                return
+            }
+        }
         // Beri prioritas pada pelajaran lokal yang sudah diaktifkan, termasuk
         // koreksi identitas Tata. Jangan biarkan jawaban identitas bawaan
         // memotong pencarian untuk pertanyaan tentang "Tata AI".
@@ -2294,6 +2314,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             } else {
                 appendLog("Anda", safeSpoken)
                 appendLog("Tata AI", answer)
+                activeMathPractice = MathPracticeSession.fromTutorAnswer(answer)
                 conversationContext.remember(safeSpoken, answer)
                 speakAssistant(answer)
                 if (answer.contains("Rujukan yang diperiksa:", ignoreCase = true) ||

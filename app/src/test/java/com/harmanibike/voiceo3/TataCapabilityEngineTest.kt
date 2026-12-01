@@ -16,6 +16,22 @@ class TataCapabilityEngineTest {
     }
 
     @Test
+    fun detectsShortNaturalFollowUps() {
+        assertEquals(TataCapabilityEngine.Capability.GIVE_EXAMPLE, engine.detect("Contohnya?"))
+        assertEquals(TataCapabilityEngine.Capability.CAUSE_EFFECT, engine.detect("Kenapa?"))
+        assertEquals(TataCapabilityEngine.Capability.CAUSE_EFFECT, engine.detect("Mengapa demikian?"))
+        assertEquals(TataCapabilityEngine.Capability.EXPLAIN_MORE, engine.detect("Jelaskan"))
+        assertEquals(TataCapabilityEngine.Capability.EXPLAIN_MORE, engine.detect("Bisa lebih lengkap?"))
+    }
+
+    @Test
+    fun asksForEvidenceBeforeExplainingCausality() {
+        val result = engine.develop("Kenapa?", topic = "fotosintesis", verifiedSource = "Tumbuhan membutuhkan cahaya.")
+        assertNotNull(result)
+        assertTrue(result!!.answer.contains("belum menjelaskan hubungan sebab-akibat"))
+    }
+
+    @Test
     fun doesNotInventAnExplanationWhenSourceIsMissing() {
         val result = engine.develop("Jelaskan lebih rinci", topic = "fotosintesis")
         assertNotNull(result)

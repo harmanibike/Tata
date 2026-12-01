@@ -1,0 +1,1431 @@
+[
+  {
+    "category": "matematika",
+    "question": "Bagaimana cara menghitung keliling persegi panjang?",
+    "keywords": [
+      "keliling",
+      "persegi panjang",
+      "panjang",
+      "lebar"
+    ],
+    "answer": "Keliling persegi panjang = 2 × (panjang + lebar). Contoh: panjang 8 cm dan lebar 3 cm menghasilkan keliling 22 cm.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana cara menghitung volume kubus?",
+    "keywords": [
+      "volume",
+      "kubus",
+      "rusuk"
+    ],
+    "answer": "Volume kubus = sisi × sisi × sisi atau s³. Jika panjang rusuk 4 cm, volumenya 64 cm³.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana cara menghitung volume balok?",
+    "keywords": [
+      "volume",
+      "balok",
+      "panjang",
+      "lebar",
+      "tinggi"
+    ],
+    "answer": "Volume balok = panjang × lebar × tinggi. Gunakan satuan panjang yang sama untuk ketiga ukuran.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa rumus luas lingkaran?",
+    "keywords": [
+      "luas",
+      "lingkaran",
+      "phi",
+      "jari-jari"
+    ],
+    "answer": "Luas lingkaran = π × r². Gunakan π sekitar 3,14 atau 22/7 dan r adalah jari-jari.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa rumus keliling lingkaran?",
+    "keywords": [
+      "keliling",
+      "lingkaran",
+      "diameter",
+      "jari-jari"
+    ],
+    "answer": "Keliling lingkaran = 2 × π × r atau π × d, dengan r jari-jari dan d diameter.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa perbedaan jari-jari dan diameter?",
+    "keywords": [
+      "jari-jari",
+      "diameter",
+      "lingkaran"
+    ],
+    "answer": "Jari-jari adalah jarak dari titik pusat ke tepi lingkaran. Diameter melewati pusat dan panjangnya dua kali jari-jari.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana menghitung rata-rata?",
+    "keywords": [
+      "rata-rata",
+      "mean",
+      "statistika"
+    ],
+    "answer": "Rata-rata = jumlah seluruh nilai ÷ banyak data. Contoh 4, 6, dan 8 memiliki rata-rata 6.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa yang dimaksud median?",
+    "keywords": [
+      "median",
+      "statistika",
+      "nilai tengah"
+    ],
+    "answer": "Median adalah nilai tengah setelah data diurutkan. Jika jumlah data genap, median adalah rata-rata dua nilai tengah.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa yang dimaksud modus?",
+    "keywords": [
+      "modus",
+      "statistika",
+      "frekuensi"
+    ],
+    "answer": "Modus adalah nilai yang paling sering muncul dalam suatu kumpulan data. Data dapat memiliki satu, lebih dari satu, atau tidak memiliki modus.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana menghitung diskon harga?",
+    "keywords": [
+      "diskon",
+      "persentase",
+      "harga"
+    ],
+    "answer": "Nilai diskon = persentase diskon × harga awal. Harga setelah diskon = harga awal − nilai diskon.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana menghitung kecepatan rata-rata?",
+    "keywords": [
+      "kecepatan",
+      "jarak",
+      "waktu"
+    ],
+    "answer": "Kecepatan rata-rata = jarak total ÷ waktu tempuh total. Pastikan satuan jarak dan waktu sesuai, misalnya km dan jam.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa itu perbandingan senilai?",
+    "keywords": [
+      "perbandingan",
+      "senilai",
+      "rasio"
+    ],
+    "answer": "Perbandingan senilai terjadi ketika dua besaran berubah dengan faktor yang sama. Jika jumlah barang menjadi dua kali lipat, biaya juga menjadi dua kali lipat bila harga satuan tetap.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa itu perbandingan berbalik nilai?",
+    "keywords": [
+      "perbandingan",
+      "berbalik nilai",
+      "pekerja",
+      "waktu"
+    ],
+    "answer": "Perbandingan berbalik nilai terjadi ketika satu besaran bertambah sementara besaran lain berkurang secara sebanding, misalnya jumlah pekerja dan waktu untuk pekerjaan yang sama dengan kemampuan setara.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Bagaimana menyelesaikan persamaan sederhana 2x + 3 = 11?",
+    "keywords": [
+      "persamaan",
+      "aljabar",
+      "variabel",
+      "x"
+    ],
+    "answer": "Kurangi kedua ruas dengan 3 sehingga 2x = 8. Bagi kedua ruas dengan 2, maka x = 4.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "matematika",
+    "question": "Apa itu koordinat Kartesius?",
+    "keywords": [
+      "koordinat",
+      "kartesius",
+      "sumbu x",
+      "sumbu y"
+    ],
+    "answer": "Koordinat Kartesius menunjukkan letak titik pada bidang menggunakan pasangan (x, y). Sumbu mendatar disebut sumbu X dan sumbu tegak disebut sumbu Y.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan massa dan berat?",
+    "keywords": [
+      "massa",
+      "berat",
+      "fisika",
+      "gravitasi"
+    ],
+    "answer": "Massa menyatakan banyaknya materi dan satuannya kilogram. Berat adalah gaya gravitasi pada benda, satuannya newton, dan dapat berubah menurut kuat gravitasi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa bunyi Hukum Newton pertama?",
+    "keywords": [
+      "hukum newton",
+      "inersia",
+      "gerak"
+    ],
+    "answer": "Benda akan tetap diam atau bergerak lurus beraturan jika resultan gaya yang bekerja padanya nol. Hukum ini disebut hukum kelembaman atau inersia.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa rumus Hukum Newton kedua?",
+    "keywords": [
+      "hukum newton",
+      "gaya",
+      "massa",
+      "percepatan"
+    ],
+    "answer": "Resultan gaya sama dengan massa dikalikan percepatan: ΣF = m × a. Dalam SI, gaya diukur dalam newton.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa yang dimaksud energi kinetik?",
+    "keywords": [
+      "energi",
+      "kinetik",
+      "gerak",
+      "fisika"
+    ],
+    "answer": "Energi kinetik adalah energi yang dimiliki benda karena geraknya. Rumusnya Ek = ½ × m × v².",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa yang dimaksud energi potensial gravitasi?",
+    "keywords": [
+      "energi",
+      "potensial",
+      "gravitasi",
+      "ketinggian"
+    ],
+    "answer": "Energi potensial gravitasi adalah energi karena posisi atau ketinggian benda. Dekat permukaan Bumi, rumus sederhananya Ep = m × g × h.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan suhu dan kalor?",
+    "keywords": [
+      "suhu",
+      "kalor",
+      "panas",
+      "termometer"
+    ],
+    "answer": "Suhu menyatakan tingkat panas atau dingin suatu benda. Kalor adalah energi yang berpindah karena perbedaan suhu.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa tiga cara perpindahan kalor?",
+    "keywords": [
+      "kalor",
+      "konduksi",
+      "konveksi",
+      "radiasi"
+    ],
+    "answer": "Kalor berpindah melalui konduksi (kontak langsung), konveksi (aliran zat), dan radiasi (gelombang elektromagnetik tanpa perlu medium).",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Mengapa logam terasa lebih dingin daripada kayu pada suhu ruangan yang sama?",
+    "keywords": [
+      "konduktor",
+      "isolator",
+      "logam",
+      "kayu"
+    ],
+    "answer": "Logam menghantarkan kalor dari tangan lebih cepat daripada kayu. Karena kalor lebih cepat berpindah dari tangan ke logam, logam terasa lebih dingin.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa yang dimaksud perubahan fisika?",
+    "keywords": [
+      "perubahan fisika",
+      "wujud",
+      "zat"
+    ],
+    "answer": "Perubahan fisika mengubah bentuk atau wujud zat tanpa menghasilkan zat baru, misalnya es mencair menjadi air.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa yang dimaksud perubahan kimia?",
+    "keywords": [
+      "perubahan kimia",
+      "reaksi",
+      "zat baru"
+    ],
+    "answer": "Perubahan kimia menghasilkan zat baru dengan sifat berbeda, misalnya besi berkarat atau kayu terbakar.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan unsur, senyawa, dan campuran?",
+    "keywords": [
+      "unsur",
+      "senyawa",
+      "campuran",
+      "kimia"
+    ],
+    "answer": "Unsur tersusun dari satu jenis atom; senyawa terbentuk dari dua atau lebih unsur yang berikatan kimia dengan perbandingan tertentu; campuran menggabungkan zat tanpa reaksi kimia yang membentuk senyawa baru.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa itu atom?",
+    "keywords": [
+      "atom",
+      "proton",
+      "neutron",
+      "elektron"
+    ],
+    "answer": "Atom adalah unit dasar suatu unsur. Secara sederhana, atom memiliki inti berisi proton dan neutron serta elektron di sekitarnya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa fungsi akar pada tumbuhan?",
+    "keywords": [
+      "akar",
+      "tumbuhan",
+      "air",
+      "mineral"
+    ],
+    "answer": "Akar umumnya menyerap air dan mineral dari tanah, menambatkan tumbuhan, dan pada beberapa tumbuhan menyimpan cadangan makanan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa fungsi stomata pada daun?",
+    "keywords": [
+      "stomata",
+      "daun",
+      "pertukaran gas",
+      "transpirasi"
+    ],
+    "answer": "Stomata adalah pori-pori kecil pada permukaan daun yang mengatur pertukaran gas dan keluarnya uap air melalui transpirasi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan penyerbukan dan pembuahan pada tumbuhan?",
+    "keywords": [
+      "penyerbukan",
+      "pembuahan",
+      "bunga"
+    ],
+    "answer": "Penyerbukan adalah sampainya serbuk sari ke kepala putik. Pembuahan adalah peleburan sel kelamin jantan dan betina setelah proses terkait berlangsung.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa fungsi sel darah merah?",
+    "keywords": [
+      "darah",
+      "eritrosit",
+      "oksigen",
+      "hemoglobin"
+    ],
+    "answer": "Sel darah merah mengangkut sebagian besar oksigen dari paru-paru ke jaringan tubuh dengan bantuan hemoglobin.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa fungsi sel darah putih?",
+    "keywords": [
+      "darah",
+      "leukosit",
+      "imunitas"
+    ],
+    "answer": "Sel darah putih membantu pertahanan tubuh dengan mengenali dan melawan kuman serta zat asing.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa fungsi trombosit?",
+    "keywords": [
+      "trombosit",
+      "keping darah",
+      "pembekuan"
+    ],
+    "answer": "Trombosit membantu proses pembekuan darah sehingga perdarahan dapat dihentikan saat pembuluh darah terluka.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Bagaimana proses pernapasan manusia secara sederhana?",
+    "keywords": [
+      "pernapasan",
+      "paru-paru",
+      "oksigen",
+      "karbon dioksida"
+    ],
+    "answer": "Udara masuk melalui saluran pernapasan menuju paru-paru. Oksigen berdifusi ke darah, sedangkan karbon dioksida berpindah dari darah ke alveolus untuk dikeluarkan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa yang dimaksud rantai makanan?",
+    "keywords": [
+      "rantai makanan",
+      "produsen",
+      "konsumen",
+      "pengurai"
+    ],
+    "answer": "Rantai makanan menggambarkan perpindahan energi melalui hubungan makan dan dimakan, biasanya dimulai dari produsen lalu konsumen dan diuraikan pengurai.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan cuaca dan iklim?",
+    "keywords": [
+      "cuaca",
+      "iklim",
+      "atmosfer"
+    ],
+    "answer": "Cuaca adalah keadaan atmosfer dalam waktu singkat dan wilayah relatif kecil. Iklim adalah pola rata-rata kondisi cuaca dalam jangka panjang di suatu wilayah.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Mengapa terjadi siang dan malam?",
+    "keywords": [
+      "rotasi bumi",
+      "siang",
+      "malam"
+    ],
+    "answer": "Siang dan malam terjadi karena Bumi berotasi pada porosnya. Bagian yang menghadap Matahari mengalami siang, sedangkan bagian yang membelakanginya mengalami malam.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa perbedaan rotasi dan revolusi Bumi?",
+    "keywords": [
+      "rotasi",
+      "revolusi",
+      "bumi"
+    ],
+    "answer": "Rotasi adalah perputaran Bumi pada porosnya, sedangkan revolusi adalah gerak Bumi mengelilingi Matahari.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Mengapa fase Bulan berubah?",
+    "keywords": [
+      "fase bulan",
+      "bulan",
+      "matahari"
+    ],
+    "answer": "Fase Bulan berubah karena posisi relatif Matahari, Bumi, dan Bulan berubah saat Bulan mengorbit Bumi sehingga bagian Bulan yang terlihat terang dari Bumi berbeda.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ipa",
+    "question": "Apa itu ekosistem?",
+    "keywords": [
+      "ekosistem",
+      "biotik",
+      "abiotik",
+      "lingkungan"
+    ],
+    "answer": "Ekosistem adalah kesatuan interaksi antara makhluk hidup (komponen biotik) dan lingkungan tak hidup (komponen abiotik) di suatu tempat.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa perbedaan kebutuhan dan keinginan?",
+    "keywords": [
+      "kebutuhan",
+      "keinginan",
+      "ekonomi"
+    ],
+    "answer": "Kebutuhan adalah sesuatu yang diperlukan untuk hidup atau menjalankan kegiatan penting. Keinginan adalah sesuatu yang diharapkan tetapi tidak selalu harus dipenuhi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud kelangkaan dalam ekonomi?",
+    "keywords": [
+      "kelangkaan",
+      "ekonomi",
+      "sumber daya"
+    ],
+    "answer": "Kelangkaan terjadi ketika sumber daya terbatas sementara kebutuhan dan keinginan manusia beragam. Karena itu orang perlu menentukan prioritas.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa itu biaya peluang?",
+    "keywords": [
+      "biaya peluang",
+      "opportunity cost",
+      "pilihan"
+    ],
+    "answer": "Biaya peluang adalah nilai dari alternatif terbaik yang dikorbankan ketika seseorang memilih satu pilihan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa perbedaan produsen, distributor, dan konsumen?",
+    "keywords": [
+      "produsen",
+      "distributor",
+      "konsumen",
+      "kegiatan ekonomi"
+    ],
+    "answer": "Produsen menghasilkan barang atau jasa, distributor menyalurkan barang, dan konsumen menggunakan barang atau jasa untuk memenuhi kebutuhan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud permintaan dalam ekonomi?",
+    "keywords": [
+      "permintaan",
+      "harga",
+      "ekonomi"
+    ],
+    "answer": "Permintaan adalah jumlah barang atau jasa yang ingin dan mampu dibeli konsumen pada berbagai tingkat harga dalam periode tertentu, dengan faktor lain dianggap tetap.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud penawaran dalam ekonomi?",
+    "keywords": [
+      "penawaran",
+      "harga",
+      "produsen"
+    ],
+    "answer": "Penawaran adalah jumlah barang atau jasa yang ingin dan mampu dijual produsen pada berbagai tingkat harga dalam periode tertentu, dengan faktor lain dianggap tetap.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa fungsi uang dalam kegiatan ekonomi?",
+    "keywords": [
+      "uang",
+      "alat tukar",
+      "satuan hitung"
+    ],
+    "answer": "Uang berfungsi sebagai alat tukar, satuan hitung, dan penyimpan nilai. Uang mempermudah transaksi dibandingkan barter langsung.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud inflasi?",
+    "keywords": [
+      "inflasi",
+      "harga",
+      "daya beli"
+    ],
+    "answer": "Inflasi adalah kenaikan tingkat harga barang dan jasa secara umum dan berkelanjutan. Inflasi dapat mengurangi daya beli uang.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa itu peta skala?",
+    "keywords": [
+      "peta",
+      "skala",
+      "jarak"
+    ],
+    "answer": "Skala peta adalah perbandingan jarak pada peta dengan jarak sebenarnya. Skala 1:100.000 berarti 1 cm pada peta mewakili 100.000 cm atau 1 km di lapangan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa perbedaan garis lintang dan garis bujur?",
+    "keywords": [
+      "garis lintang",
+      "garis bujur",
+      "koordinat"
+    ],
+    "answer": "Garis lintang mengukur posisi utara atau selatan dari khatulistiwa. Garis bujur mengukur posisi timur atau barat dari meridian utama.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud urbanisasi?",
+    "keywords": [
+      "urbanisasi",
+      "kota",
+      "desa",
+      "migrasi"
+    ],
+    "answer": "Urbanisasi adalah perpindahan penduduk dari wilayah perdesaan ke perkotaan. Dampaknya bergantung pada kesempatan kerja, perumahan, layanan, dan perencanaan kota.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa itu interaksi sosial?",
+    "keywords": [
+      "interaksi sosial",
+      "komunikasi",
+      "masyarakat"
+    ],
+    "answer": "Interaksi sosial adalah hubungan timbal balik antara individu atau kelompok yang saling memengaruhi melalui tindakan dan komunikasi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa perbedaan kebutuhan primer, sekunder, dan tersier?",
+    "keywords": [
+      "kebutuhan primer",
+      "sekunder",
+      "tersier"
+    ],
+    "answer": "Kebutuhan primer berkaitan dengan kebutuhan pokok seperti pangan, sandang, dan tempat tinggal. Sekunder menunjang kenyamanan, sedangkan tersier biasanya berupa kebutuhan mewah sesuai kondisi seseorang.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa makna keberagaman dalam masyarakat Indonesia?",
+    "keywords": [
+      "keberagaman",
+      "budaya",
+      "suku",
+      "bahasa"
+    ],
+    "answer": "Keberagaman adalah adanya perbedaan suku, bahasa, agama, adat, dan kebiasaan. Sikap saling menghormati membantu menjaga persatuan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud gotong royong?",
+    "keywords": [
+      "gotong royong",
+      "kerja sama",
+      "masyarakat"
+    ],
+    "answer": "Gotong royong adalah bekerja bersama secara sukarela untuk mencapai tujuan atau menyelesaikan pekerjaan demi kepentingan bersama.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa fungsi konstitusi dalam negara?",
+    "keywords": [
+      "konstitusi",
+      "undang-undang dasar",
+      "negara"
+    ],
+    "answer": "Konstitusi menjadi dasar penyelenggaraan negara, mengatur lembaga dan kewenangannya, serta menetapkan prinsip dan perlindungan hak warga negara.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa perbedaan hak dan kewajiban?",
+    "keywords": [
+      "hak",
+      "kewajiban",
+      "tanggung jawab"
+    ],
+    "answer": "Hak adalah sesuatu yang patut diterima atau dinikmati. Kewajiban adalah sesuatu yang harus dilaksanakan. Keduanya perlu dijalankan secara seimbang dan bertanggung jawab.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa tujuan musyawarah?",
+    "keywords": [
+      "musyawarah",
+      "mufakat",
+      "keputusan"
+    ],
+    "answer": "Musyawarah bertujuan membahas persoalan bersama, mendengarkan pendapat, dan mencari keputusan yang dapat diterima bersama dengan menghormati perbedaan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Apa yang dimaksud sumber sejarah primer?",
+    "keywords": [
+      "sejarah",
+      "sumber primer",
+      "arsip"
+    ],
+    "answer": "Sumber primer berasal dari masa atau pelaku peristiwa yang diteliti, misalnya dokumen asli, artefak, foto sezaman, atau kesaksian langsung.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "ips",
+    "question": "Mengapa kita perlu memeriksa sumber informasi sejarah?",
+    "keywords": [
+      "sejarah",
+      "sumber",
+      "verifikasi",
+      "fakta"
+    ],
+    "answer": "Pemeriksaan sumber membantu menilai asal, waktu, penulis, tujuan, dan kecocokan bukti. Sejarawan membandingkan beberapa sumber agar kesimpulan lebih dapat dipertanggungjawabkan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa perbedaan kalimat fakta dan opini?",
+    "keywords": [
+      "fakta",
+      "opini",
+      "teks",
+      "literasi"
+    ],
+    "answer": "Fakta adalah pernyataan yang dapat diperiksa kebenarannya dengan bukti. Opini adalah pendapat atau penilaian seseorang yang dapat berbeda antarorang.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa ciri utama teks prosedur?",
+    "keywords": [
+      "teks prosedur",
+      "langkah",
+      "tujuan",
+      "bahasa"
+    ],
+    "answer": "Teks prosedur menjelaskan cara melakukan sesuatu melalui tujuan, alat atau bahan bila diperlukan, dan urutan langkah yang jelas.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa yang dimaksud gagasan pokok?",
+    "keywords": [
+      "gagasan pokok",
+      "ide utama",
+      "paragraf"
+    ],
+    "answer": "Gagasan pokok adalah ide utama yang menjadi inti pembahasan paragraf. Kalimat lain biasanya menjelaskan atau mendukung gagasan tersebut.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa perbedaan sinonim dan antonim?",
+    "keywords": [
+      "sinonim",
+      "antonim",
+      "kosakata"
+    ],
+    "answer": "Sinonim adalah kata yang memiliki makna sama atau hampir sama, sedangkan antonim adalah kata yang maknanya berlawanan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa itu majas personifikasi?",
+    "keywords": [
+      "majas",
+      "personifikasi",
+      "gaya bahasa"
+    ],
+    "answer": "Personifikasi adalah gaya bahasa yang memberikan sifat atau tindakan manusia kepada benda mati atau hal abstrak, misalnya angin berbisik.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa struktur umum teks eksplanasi?",
+    "keywords": [
+      "teks eksplanasi",
+      "fenomena",
+      "sebab akibat"
+    ],
+    "answer": "Teks eksplanasi umumnya berisi pernyataan umum tentang fenomena, rangkaian penjelasan proses atau sebab-akibat, dan interpretasi atau penutup bila diperlukan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa perbedaan ringkasan dan simpulan?",
+    "keywords": [
+      "ringkasan",
+      "simpulan",
+      "teks"
+    ],
+    "answer": "Ringkasan menyajikan pokok isi teks secara lebih singkat. Simpulan merangkum hasil pemahaman atau penalaran berdasarkan informasi yang dibahas.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Bagaimana cara mengenali berita yang perlu diverifikasi?",
+    "keywords": [
+      "berita",
+      "cek fakta",
+      "verifikasi",
+      "hoaks"
+    ],
+    "answer": "Periksa sumber asli, tanggal, penulis, bukti, dan konteks. Bandingkan dengan sumber tepercaya lain dan jangan menyebarkan informasi yang belum terverifikasi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa arti kata denotatif?",
+    "keywords": [
+      "denotatif",
+      "makna",
+      "lugas"
+    ],
+    "answer": "Makna denotatif adalah makna sebenarnya atau lugas dari sebuah kata, bukan makna kiasan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa",
+    "question": "Apa arti kata konotatif?",
+    "keywords": [
+      "konotatif",
+      "makna",
+      "kiasan"
+    ],
+    "answer": "Makna konotatif adalah makna tambahan atau asosiasi rasa yang melekat pada kata, di luar arti lugasnya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa perbedaan penggunaan do dan does?",
+    "keywords": [
+      "bahasa inggris",
+      "do",
+      "does",
+      "simple present"
+    ],
+    "answer": "Dalam simple present, do digunakan dengan I, you, we, they; does digunakan dengan he, she, it. Keduanya membantu membentuk pertanyaan dan kalimat negatif.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Kapan menggunakan was dan were?",
+    "keywords": [
+      "bahasa inggris",
+      "was",
+      "were",
+      "past tense"
+    ],
+    "answer": "Was digunakan dengan I, he, she, it; were digunakan dengan you, we, they dalam bentuk lampau dari to be.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa perbedaan much dan many?",
+    "keywords": [
+      "bahasa inggris",
+      "much",
+      "many",
+      "countable"
+    ],
+    "answer": "Many digunakan untuk kata benda yang dapat dihitung dalam bentuk jamak. Much digunakan untuk kata benda yang tidak dapat dihitung.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa itu simple past tense?",
+    "keywords": [
+      "bahasa inggris",
+      "simple past",
+      "verb 2"
+    ],
+    "answer": "Simple past tense digunakan untuk menyatakan kejadian yang telah selesai di masa lalu. Kata kerja dapat berbentuk regular (-ed) atau irregular.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa perbedaan there is dan there are?",
+    "keywords": [
+      "bahasa inggris",
+      "there is",
+      "there are"
+    ],
+    "answer": "There is digunakan untuk menyatakan keberadaan satu benda atau benda tunggal. There are digunakan untuk benda jamak.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Bagaimana membentuk kalimat perintah dalam bahasa Inggris?",
+    "keywords": [
+      "bahasa inggris",
+      "imperative",
+      "command"
+    ],
+    "answer": "Kalimat perintah biasanya dimulai dengan kata kerja bentuk dasar, misalnya Open the door. Gunakan please untuk membuat permintaan lebih sopan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa arti comparative adjective?",
+    "keywords": [
+      "bahasa inggris",
+      "comparative",
+      "adjective"
+    ],
+    "answer": "Comparative adjective membandingkan dua hal, misalnya taller atau more interesting. Bentuknya bergantung pada panjang dan pola kata sifat.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "bahasa_inggris",
+    "question": "Apa perbedaan can dan must?",
+    "keywords": [
+      "bahasa inggris",
+      "modal",
+      "can",
+      "must"
+    ],
+    "answer": "Can dapat menyatakan kemampuan atau kemungkinan. Must menyatakan kewajiban kuat atau kesimpulan yang sangat diyakini sesuai konteks.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu algoritma?",
+    "keywords": [
+      "algoritma",
+      "langkah",
+      "logika",
+      "pemrograman"
+    ],
+    "answer": "Algoritma adalah urutan langkah logis dan terbatas untuk menyelesaikan masalah atau mencapai tujuan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa perbedaan data dan informasi?",
+    "keywords": [
+      "data",
+      "informasi",
+      "pengolahan"
+    ],
+    "answer": "Data adalah fakta mentah seperti angka atau catatan. Informasi adalah data yang telah diolah sehingga memiliki makna dan berguna untuk mengambil keputusan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu variabel dalam pemrograman?",
+    "keywords": [
+      "variabel",
+      "pemrograman",
+      "penyimpanan"
+    ],
+    "answer": "Variabel adalah nama yang merujuk pada tempat penyimpanan nilai yang dapat digunakan atau diubah selama program berjalan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa fungsi percabangan if dalam pemrograman?",
+    "keywords": [
+      "if",
+      "percabangan",
+      "kondisi",
+      "pemrograman"
+    ],
+    "answer": "Percabangan if menjalankan blok instruksi jika kondisi bernilai benar. Bagian else dapat digunakan untuk kondisi selain itu.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa fungsi perulangan dalam pemrograman?",
+    "keywords": [
+      "perulangan",
+      "loop",
+      "for",
+      "while"
+    ],
+    "answer": "Perulangan menjalankan instruksi berulang kali selama jumlah atau kondisi tertentu terpenuhi. Contohnya for dan while.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu sistem operasi?",
+    "keywords": [
+      "sistem operasi",
+      "operating system",
+      "perangkat lunak"
+    ],
+    "answer": "Sistem operasi mengelola perangkat keras dan sumber daya komputer serta menyediakan layanan bagi aplikasi, misalnya Android, Linux, Windows, dan macOS.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa perbedaan RAM dan penyimpanan internal?",
+    "keywords": [
+      "ram",
+      "memori",
+      "penyimpanan",
+      "storage"
+    ],
+    "answer": "RAM menyimpan data sementara yang sedang digunakan aplikasi dan umumnya hilang saat perangkat dimatikan. Penyimpanan internal menyimpan file dan aplikasi secara lebih permanen.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu jaringan komputer?",
+    "keywords": [
+      "jaringan komputer",
+      "lan",
+      "internet"
+    ],
+    "answer": "Jaringan komputer menghubungkan dua atau lebih perangkat agar dapat bertukar data dan berbagi sumber daya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa perbedaan internet dan web?",
+    "keywords": [
+      "internet",
+      "world wide web",
+      "web"
+    ],
+    "answer": "Internet adalah jaringan global yang menghubungkan perangkat. Web adalah salah satu layanan di internet yang mengakses halaman dan sumber daya melalui browser.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu alamat IP?",
+    "keywords": [
+      "alamat ip",
+      "network",
+      "jaringan"
+    ],
+    "answer": "Alamat IP adalah identitas numerik perangkat atau antarmuka jaringan yang digunakan untuk komunikasi dalam jaringan IP.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa fungsi DNS?",
+    "keywords": [
+      "dns",
+      "domain",
+      "ip",
+      "jaringan"
+    ],
+    "answer": "DNS menerjemahkan nama domain yang mudah dibaca manusia menjadi alamat IP yang digunakan perangkat untuk menemukan layanan jaringan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu autentikasi dua faktor?",
+    "keywords": [
+      "autentikasi",
+      "2fa",
+      "keamanan akun"
+    ],
+    "answer": "Autentikasi dua faktor menambahkan bukti kedua selain kata sandi, misalnya aplikasi autentikator atau kunci keamanan, untuk mengurangi risiko pembajakan akun.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Bagaimana membuat kata sandi yang kuat?",
+    "keywords": [
+      "kata sandi",
+      "password",
+      "keamanan"
+    ],
+    "answer": "Gunakan kata sandi panjang dan unik untuk setiap akun, hindari informasi pribadi atau pola mudah ditebak, dan gunakan pengelola kata sandi bila memungkinkan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu phishing?",
+    "keywords": [
+      "phishing",
+      "penipuan",
+      "digital",
+      "tautan"
+    ],
+    "answer": "Phishing adalah upaya menipu korban agar memberikan kata sandi, kode OTP, atau data sensitif melalui pesan, situs, atau identitas palsu. Periksa alamat pengirim dan domain sebelum bertindak.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Mengapa kode OTP tidak boleh dibagikan?",
+    "keywords": [
+      "otp",
+      "kode rahasia",
+      "keamanan akun"
+    ],
+    "answer": "OTP adalah kode verifikasi sementara yang dapat digunakan untuk menyetujui akses atau transaksi. Jangan membagikannya kepada siapa pun, termasuk orang yang mengaku petugas.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "informatika",
+    "question": "Apa itu pencadangan data?",
+    "keywords": [
+      "backup",
+      "cadangan",
+      "data",
+      "pemulihan"
+    ],
+    "answer": "Pencadangan adalah membuat salinan data di lokasi terpisah agar data dapat dipulihkan jika perangkat rusak, hilang, atau file terhapus.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara menyusun anggaran bulanan sederhana?",
+    "keywords": [
+      "anggaran",
+      "keuangan",
+      "pengeluaran",
+      "pemasukan"
+    ],
+    "answer": "Catat pemasukan, kelompokkan kebutuhan wajib dan pengeluaran lain, tentukan batas tiap kategori, sisihkan tabungan sesuai kemampuan, lalu tinjau realisasi secara berkala.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa perbedaan kebutuhan tetap dan variabel dalam anggaran?",
+    "keywords": [
+      "anggaran",
+      "biaya tetap",
+      "biaya variabel"
+    ],
+    "answer": "Biaya tetap cenderung bernilai sama setiap periode, seperti sewa. Biaya variabel berubah mengikuti pemakaian atau kebutuhan, seperti belanja bahan makanan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana menghitung uang kembalian?",
+    "keywords": [
+      "uang",
+      "kembalian",
+      "transaksi",
+      "matematika"
+    ],
+    "answer": "Uang kembalian = uang yang dibayarkan − total harga. Periksa kembali jumlah barang dan total sebelum menyerahkan atau menerima uang.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana menyimpan makanan matang dengan aman?",
+    "keywords": [
+      "makanan",
+      "penyimpanan",
+      "keamanan pangan",
+      "kulkas"
+    ],
+    "answer": "Jangan membiarkan makanan matang terlalu lama pada suhu ruang. Simpan dalam wadah bersih dan tertutup, dinginkan segera, dan panaskan kembali secara merata sebelum dikonsumsi.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Mengapa tangan perlu dicuci dengan sabun?",
+    "keywords": [
+      "cuci tangan",
+      "sabun",
+      "kebersihan",
+      "kuman"
+    ],
+    "answer": "Mencuci tangan dengan sabun dan air mengalir membantu mengangkat kotoran serta mikroorganisme. Lakukan sebelum makan atau menyiapkan makanan dan setelah dari toilet.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa langkah dasar saat terjadi kebakaran kecil di rumah?",
+    "keywords": [
+      "kebakaran",
+      "keselamatan",
+      "api",
+      "evakuasi"
+    ],
+    "answer": "Utamakan keselamatan: beri tahu orang sekitar, jauhi asap, dan evakuasi bila api membesar atau tidak aman. Gunakan alat pemadam hanya jika api masih kecil, jalur keluar aman, dan Anda terlatih. Hubungi layanan darurat setempat.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang harus dilakukan saat terjadi gempa di dalam bangunan?",
+    "keywords": [
+      "gempa",
+      "keselamatan",
+      "berlindung"
+    ],
+    "answer": "Merunduk, berlindung di bawah meja kokoh, dan berpegangan. Jauhi kaca serta benda yang dapat jatuh. Setelah guncangan berhenti, evakuasi melalui jalur aman tanpa menggunakan lift.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang perlu disiapkan dalam tas siaga bencana?",
+    "keywords": [
+      "tas siaga",
+      "bencana",
+      "air",
+      "obat",
+      "dokumen"
+    ],
+    "answer": "Siapkan air minum, makanan tahan lama, obat pribadi, kotak P3K, senter, baterai atau pengisi daya, peluit, masker, pakaian, uang tunai, dan salinan dokumen penting.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara menghemat listrik di rumah?",
+    "keywords": [
+      "hemat listrik",
+      "energi",
+      "lampu",
+      "peralatan"
+    ],
+    "answer": "Matikan lampu dan alat saat tidak digunakan, pilih perangkat efisien, manfaatkan cahaya alami, atur pendingin ruangan secara wajar, dan cabut pengisi daya yang tidak dipakai.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara memilah sampah rumah tangga?",
+    "keywords": [
+      "sampah",
+      "organik",
+      "anorganik",
+      "daur ulang"
+    ],
+    "answer": "Pisahkan sampah organik yang dapat diolah menjadi kompos, sampah yang dapat didaur ulang, dan residu. Pisahkan limbah berbahaya seperti baterai dan lampu untuk penanganan khusus.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa itu kompos dan bagaimana membuatnya secara sederhana?",
+    "keywords": [
+      "kompos",
+      "sampah organik",
+      "pupuk"
+    ],
+    "answer": "Kompos adalah bahan pembenah tanah dari penguraian bahan organik. Campurkan sisa sayur atau daun dengan bahan kering, jaga kelembapan dan aerasi, lalu biarkan terurai sambil dipantau.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana membaca label kedaluwarsa makanan?",
+    "keywords": [
+      "label makanan",
+      "kedaluwarsa",
+      "keamanan pangan"
+    ],
+    "answer": "Perhatikan tanggal dan keterangan pada kemasan, kondisi segel, serta petunjuk penyimpanan. Jangan mengonsumsi produk yang kemasannya rusak, berbau tidak normal, atau menunjukkan tanda pembusukan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang harus dilakukan jika menerima pesan penipuan?",
+    "keywords": [
+      "penipuan",
+      "pesan",
+      "scam",
+      "keamanan digital"
+    ],
+    "answer": "Jangan klik tautan, mengunduh lampiran, mengirim uang, atau memberikan OTP. Verifikasi melalui kanal resmi, simpan bukti, blokir dan laporkan akun bila perlu.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara merawat baterai ponsel?",
+    "keywords": [
+      "baterai",
+      "ponsel",
+      "pengisian daya"
+    ],
+    "answer": "Gunakan pengisi daya yang sesuai dan berkualitas, hindari panas berlebihan, jangan menutup ventilasi saat mengisi daya, dan ikuti fitur perlindungan baterai dari produsen.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang perlu diperiksa sebelum bepergian dengan sepeda motor?",
+    "keywords": [
+      "sepeda motor",
+      "keselamatan",
+      "ban",
+      "rem",
+      "lampu"
+    ],
+    "answer": "Periksa tekanan dan kondisi ban, rem, lampu, sein, klakson, spion, bahan bakar, serta kelengkapan surat dan helm berstandar. Jangan berkendara jika kendaraan tidak laik.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa arti lampu lalu lintas merah, kuning, dan hijau?",
+    "keywords": [
+      "lalu lintas",
+      "lampu merah",
+      "kuning",
+      "hijau"
+    ],
+    "answer": "Merah berarti berhenti sebelum garis henti. Kuning berarti bersiap berhenti jika aman, bukan mempercepat. Hijau berarti boleh berjalan setelah memastikan persimpangan aman.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana menangani luka gores ringan?",
+    "keywords": [
+      "luka gores",
+      "p3k",
+      "pertolongan pertama"
+    ],
+    "answer": "Cuci tangan, bilas luka dengan air bersih mengalir, bersihkan kotoran secara hati-hati, lalu tutup dengan balutan bersih. Cari pertolongan medis jika luka dalam, kotor berat, infeksi, atau perdarahan tidak berhenti.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Mengapa obat harus digunakan sesuai petunjuk tenaga kesehatan?",
+    "keywords": [
+      "obat",
+      "dosis",
+      "tenaga kesehatan",
+      "keselamatan"
+    ],
+    "answer": "Dosis dan cara penggunaan bergantung pada jenis obat serta kondisi orang yang memakainya. Jangan menggandakan dosis, berbagi obat resep, atau menghentikan terapi tanpa berkonsultasi dengan tenaga kesehatan.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara berkomunikasi saat berbeda pendapat?",
+    "keywords": [
+      "komunikasi",
+      "perbedaan pendapat",
+      "empati"
+    ],
+    "answer": "Dengarkan tanpa memotong, sampaikan alasan dengan sopan, bedakan fakta dari pendapat, ajukan pertanyaan untuk memahami, dan cari titik temu tanpa merendahkan orang lain.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana membuat daftar prioritas pekerjaan?",
+    "keywords": [
+      "prioritas",
+      "waktu",
+      "produktivitas",
+      "tugas"
+    ],
+    "answer": "Tuliskan semua tugas, tentukan tenggat dan dampaknya, dahulukan yang penting serta mendesak, pecah pekerjaan besar menjadi langkah kecil, dan sisakan waktu untuk jeda.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang perlu dilakukan sebelum membeli barang secara online?",
+    "keywords": [
+      "belanja online",
+      "penjual",
+      "ulasan",
+      "keamanan"
+    ],
+    "answer": "Periksa reputasi penjual, ulasan yang masuk akal, detail produk, kebijakan retur, biaya total, dan metode pembayaran. Hindari transfer di luar platform tanpa perlindungan pembeli.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana menggunakan air bersih secara hemat?",
+    "keywords": [
+      "hemat air",
+      "keran",
+      "kebocoran",
+      "air"
+    ],
+    "answer": "Tutup keran saat tidak digunakan, segera perbaiki kebocoran, gunakan air secukupnya, tampung air hujan untuk kebutuhan yang sesuai, dan gunakan ulang air yang aman untuk menyiram tanaman.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang harus dilakukan jika tersesat saat bepergian?",
+    "keywords": [
+      "tersesat",
+      "lokasi",
+      "keselamatan",
+      "perjalanan"
+    ],
+    "answer": "Berhenti di tempat aman, periksa lokasi melalui peta, hubungi orang tepercaya, dan minta bantuan petugas resmi di tempat umum. Jangan ikut orang asing ke lokasi terpencil.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Mengapa tidur cukup penting?",
+    "keywords": [
+      "tidur",
+      "istirahat",
+      "kesehatan",
+      "konsentrasi"
+    ],
+    "answer": "Tidur membantu pemulihan tubuh, konsolidasi ingatan, pengaturan emosi, dan konsentrasi. Kebutuhan tidur berbeda menurut usia dan kondisi masing-masing.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana membuat kebiasaan belajar yang konsisten?",
+    "keywords": [
+      "belajar",
+      "kebiasaan",
+      "jadwal",
+      "ulangan"
+    ],
+    "answer": "Tentukan waktu belajar realistis, pecah materi menjadi bagian kecil, gunakan latihan mengingat tanpa melihat catatan, ulangi secara berkala, dan evaluasi bagian yang belum dipahami.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana membedakan informasi tepercaya dan kabar palsu?",
+    "keywords": [
+      "literasi digital",
+      "hoaks",
+      "cek fakta",
+      "sumber"
+    ],
+    "answer": "Periksa siapa penerbitnya, tanggal, bukti, konteks, dan apakah media tepercaya lain melaporkan hal yang sama. Waspadai judul provokatif dan permintaan menyebarkan pesan secepatnya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa langkah aman saat mencium bau gas di rumah?",
+    "keywords": [
+      "gas bocor",
+      "lpg",
+      "keselamatan",
+      "darurat"
+    ],
+    "answer": "Jangan menyalakan api atau sakelar listrik. Jika aman, buka pintu dan jendela, tutup katup gas bila dapat dilakukan tanpa risiko, tinggalkan area, lalu hubungi petugas dari tempat aman.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Bagaimana cara merawat tanaman dalam pot?",
+    "keywords": [
+      "tanaman",
+      "pot",
+      "penyiraman",
+      "cahaya"
+    ],
+    "answer": "Sesuaikan penyiraman dengan jenis tanaman dan kondisi media, pastikan pot memiliki drainase, berikan cahaya sesuai kebutuhan tanaman, dan buang bagian yang mati atau terserang hama.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa manfaat membuat catatan pengeluaran harian?",
+    "keywords": [
+      "catatan",
+      "pengeluaran",
+      "keuangan",
+      "anggaran"
+    ],
+    "answer": "Catatan pengeluaran membantu mengetahui ke mana uang digunakan, menemukan pengeluaran yang bisa dikurangi, membandingkan rencana dengan kenyataan, dan menyusun anggaran berikutnya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  },
+  {
+    "category": "sehari_hari",
+    "question": "Apa yang perlu dilakukan ketika menemukan barang milik orang lain?",
+    "keywords": [
+      "barang temuan",
+      "kejujuran",
+      "keamanan"
+    ],
+    "answer": "Jangan mengambil atau menggunakan barang tersebut. Serahkan kepada petugas resmi atau pengelola tempat dan berikan informasi lokasi penemuan agar pemilik dapat mencarinya.",
+    "source": "Tata AI Master Database ID v2 — ringkasan orisinal; topik diselaraskan dengan referensi pembelajaran Kemendikdasmen."
+  }
+]

@@ -10,6 +10,7 @@ object TataSmallTalk {
     fun respond(rawText: String): String? {
         val text = normalize(rawText)
         if (text.isBlank()) return null
+        TataHumorEngine.respond(rawText)?.let { return it }
 
         return when {
             isOneOfOrStartsWith(text, helpPhrases) ->
@@ -41,7 +42,10 @@ object TataSmallTalk {
             isThanks(text) ->
                 "Sama-sama! Senang kalau aku bisa membantu. Kalau masih ada yang ingin kamu tanyakan, bilang saja, ya."
             isCompliment(text) ->
-                "Hehe, terima kasih! Aku masih terus dikembangkan, tapi aku senang kalau jawabanku terasa membantu."
+                TataHumorEngine.addNaturalTouch(
+                    "Hehe, terima kasih! Aku masih terus dikembangkan, tapi aku senang kalau jawabanku terasa membantu.",
+                    rawText
+                )
             else -> null
         }
     }

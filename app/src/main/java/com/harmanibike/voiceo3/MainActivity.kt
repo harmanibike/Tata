@@ -82,8 +82,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 contentDescription = "Tutup"
                 setIconResource(android.R.drawable.ic_menu_close_clear_cancel)
                 iconTint = android.content.res.ColorStateList.valueOf(onSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceContainer)
-                cornerRadius = dp(24)
+                // Ikon tutup polos: tanpa lingkaran, fill, elevation, atau bayangan.
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                rippleColor = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                cornerRadius = 0
+                strokeWidth = 0
+                elevation = 0f
+                stateListAnimator = null
                 insetTop = 0
                 insetBottom = 0
                 minWidth = dp(48)

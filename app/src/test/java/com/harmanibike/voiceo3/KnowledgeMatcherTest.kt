@@ -295,6 +295,18 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun restoreKeywordRebuildCreatesPhraseAndSpellingVariants() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Apa ibu kota negara Indonesia?",
+            "Ibu kota Indonesia adalah Nusantara, Kalimantan Timur."
+        )
+        assertTrue("ibu kota indonesia" in keywords)
+        assertTrue("ibukota indonesia" in keywords)
+        assertTrue("ibu kota negara" in keywords)
+        assertTrue("indonesia" !in keywords)
+    }
+
+    @Test
     fun broadStandaloneCountryKeywordDoesNotRetrieveEveryCountryFact() {
         val notes = listOf(
             KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),

@@ -74,7 +74,7 @@ Ketentuan:
 - Penyimpanan Master Database dipisahkan dari tabel pengetahuan pribadi dan Learning Lab; perintah hapus seluruh pengetahuan pribadi tidak boleh menghapus Master Database.
 - Seed harus idempoten dan berversi agar pembukaan aplikasi berikutnya tidak menggandakan entri.
 - Paket tambahan yang lebih besar dapat tetap terpisah dari APK dan diunduh sesuai pilihan pengguna.
-- Setelah terpasang, seluruh paket dapat digunakan offline.
+- Setelah terpasang, seluruh paket dapat digunakan offline. Saat ini V1 (104 entri) dan V2 (124 entri tambahan) dikemas sebagai aset APK; V2 memperluas matematika, IPA, IPS/kewargaan, bahasa, bahasa Inggris, informatika/literasi digital, dan kehidupan sehari-hari.
 - Memiliki versi, kategori, ukuran, sumber, tanggal pembaruan, dan identitas penerbit.
 - Dapat diperbarui, dinonaktifkan, atau dihapus tanpa merusak database pribadi.
 - Pengguna dapat memilih kategori/paket yang dibutuhkan, bukan wajib mengunduh semuanya.
@@ -83,10 +83,10 @@ Ketentuan:
 
 GitHub menjadi repositori backup resmi untuk Master Database yang dikelola pengembang.
 
-- File sumber Master Database yang dipakai APK harus selalu disimpan di repositori, saat ini: `app/src/main/assets/master_knowledge_id_v1.json`.
+- File sumber Master Database yang dipakai APK harus selalu disimpan di repositori: `app/src/main/assets/master_knowledge_id_v1.json` (V1) dan `app/src/main/assets/master_knowledge_id_v2.json` (V2). V1 dipertahankan sebagai baseline/rollback; V2 menambahkan 124 entri baru.
 - Setiap penambahan, koreksi, atau penghapusan pengetahuan harus disertai commit GitHub tersendiri dengan pesan commit yang menjelaskan perubahan.
 - Jangan menimpa atau menghapus riwayat versi lama. Riwayat commit Git menjadi jejak perubahan dan jalur pemulihan ke versi sebelumnya.
-- Naikkan nomor versi paket ketika isi/struktur paket berubah secara bermakna; sesuaikan metadata versi dan pengujian.
+- Naikkan nomor versi paket ketika isi/struktur paket berubah secara bermakna; sesuaikan metadata versi dan pengujian. Seeder APK harus memuat setiap versi yang didukung dengan marker impor terpisah agar instalasi lama dapat menerima paket baru tanpa mengimpor ulang paket lama.
 - Sebelum perubahan diterima, validasi JSON, jumlah entri, pertanyaan duplikat, kolom wajib, dan uji pencarian/retrieval.
 - APK Debug hanya boleh dibangun dari commit yang menyertakan file Master Database yang sudah divalidasi.
 - Simpan catatan ringkas perubahan: versi, tanggal, jumlah entri, kategori yang berubah, dan ringkasan koreksi.
@@ -189,7 +189,7 @@ Urutan dapat disesuaikan berdasarkan hasil audit, tetapi keamanan, pemisahan dat
 ## 13. Kriteria keberhasilan
 
 - Instalasi baru berisi Master Database resmi/bawaan yang telah dikurasi, bukan data uji developer; database pribadi dan Learning Lab tetap kosong.
-- Setiap versi Master Database yang digunakan APK memiliki sumber di GitHub dan riwayat commit yang dapat dipulihkan.
+- Setiap versi Master Database yang digunakan APK memiliki sumber di GitHub dan riwayat commit yang dapat dipulihkan. V1 tetap tersedia sebagai baseline, sedangkan V2 menambah 124 materi.
 - Pengguna dapat menggunakan Learning Lab untuk menambahkan dan mengelola pengetahuan.
 - Pengetahuan pribadi tetap lokal kecuali pengguna secara eksplisit mengekspornya.
 - Paket resmi dapat dipasang dan digunakan offline.
@@ -211,3 +211,13 @@ Urutan dapat disesuaikan berdasarkan hasil audit, tetapi keamanan, pemisahan dat
 ---
 
 **Catatan status:** Dokumen ini mencatat kesepakatan arah produk dan rancangan. Dokumen ini bukan klaim bahwa seluruh fitur telah diimplementasikan. Status tiap fitur harus ditentukan melalui audit kode dan pengujian.
+
+
+### Referensi kurasi topik Master Database V2
+Topik pembelajaran V2 diselaraskan secara umum dengan cakupan mata pelajaran dan jenjang pada sumber resmi Kemendikdasmen. Isi jawaban disusun ulang secara ringkas oleh Tata AI, bukan salinan materi sumber.
+
+- [Sumber Belajar jenjang SD](https://pusatinformasi.rumahpendidikan.kemendikdasmen.go.id/hc/id/articles/52341557298201-Materi-Sumber-Belajar-Jenjang-Sekolah-Dasar-SD)
+- [Sumber Belajar jenjang SMP](https://pusatinformasi.rumahpendidikan.kemendikdasmen.go.id/hc/id/articles/52341574551193-Materi-Sumber-Belajar-Jenjang-Sekolah-Menengah-Pertama-SMP)
+- [Sumber Belajar jenjang SMA/SMK](https://pusatinformasi.rumahpendidikan.kemendikdasmen.go.id/hc/id/articles/52341578607385-Materi-Sumber-Belajar-Jenjang-SMA-dan-SMK-Materi-Umum)
+- [Panduan mata pelajaran Kurikulum Nasional](https://kurikulum.kemendikdasmen.go.id/panduan-mapel)
+

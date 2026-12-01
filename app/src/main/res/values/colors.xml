@@ -1,19 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tata_primary">#315C9B</color>
+    <color name="tata_primary">#315B91</color>
     <color name="tata_on_primary">#FFFFFF</color>
-    <color name="tata_primary_container">#D8E2FF</color>
-    <color name="tata_on_primary_container">#001A41</color>
-    <color name="tata_secondary">#565F71</color>
+    <color name="tata_primary_container">#D5E3FF</color>
+    <color name="tata_on_primary_container">#001B3D</color>
+    <color name="tata_secondary">#526176</color>
     <color name="tata_on_secondary">#FFFFFF</color>
-    <color name="tata_surface">#F8F9FF</color>
-    <color name="tata_on_surface">#191C20</color>
-    <color name="tata_outline">#747780</color>
-    <color name="tata_secondary_container">#DDE2F2</color>
-    <color name="tata_on_secondary_container">#131B2C</color>
-    <color name="tata_surface_variant">#E1E3EC</color>
-    <color name="tata_on_surface_variant">#44474F</color>
-    <color name="tata_outline_variant">#C4C6D0</color>
+    <color name="tata_secondary_container">#D6E3F8</color>
+    <color name="tata_on_secondary_container">#101D2E</color>
+    <color name="tata_surface">#F8F9FC</color>
+    <color name="tata_surface_container_lowest">#FFFFFF</color>
+    <color name="tata_surface_container_low">#F2F4F8</color>
+    <color name="tata_surface_container">#ECEFF4</color>
+    <color name="tata_surface_container_high">#E6EAF1</color>
+    <color name="tata_surface_container_highest">#E0E5EC</color>
+    <color name="tata_on_surface">#191C22</color>
+    <color name="tata_surface_variant">#E0E5EF</color>
+    <color name="tata_on_surface_variant">#424852</color>
+    <color name="tata_outline">#727985</color>
+    <color name="tata_outline_variant">#C2C8D3</color>
     <color name="tata_error">#BA1A1A</color>
     <color name="tata_on_error">#FFFFFF</color>
     <color name="tata_error_container">#FFDAD6</color>

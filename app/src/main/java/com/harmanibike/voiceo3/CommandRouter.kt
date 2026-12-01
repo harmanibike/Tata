@@ -44,6 +44,10 @@ class CommandRouter(
             val learned = KnowledgeAnswerComposer.compose(query, relevant)
             val builtIn = if (learned == null) BuiltInKnowledge.answer(query) else null
             val health = if (learned == null && builtIn == null) HealthKnowledge.answer(query) else null
+            val verifiedSource = learned ?: builtIn ?: health
+            val developed = if (verifiedSource != null) {
+                reasoningCoordinator.developCapability(question, query, verifiedSource)?.answer
+            } else null
             val offline = if (learned == null && builtIn == null && health == null) offlineConversation.respond(question) else null
             val model = if (learned == null && builtIn == null && health == null && offline == null) {
                 withContext(Dispatchers.IO) { localLlmEngine.generate(prompt) }?.takeIf { it.isNotBlank() }
@@ -51,7 +55,7 @@ class CommandRouter(
             val composed = if (learned == null && builtIn == null && health == null && offline == null && model == null) {
                 reasoningCoordinator.compose(question)?.answer
             } else null
-            learned ?: builtIn ?: health ?: offline ?: model ?: composed
+            developed ?: learned ?: builtIn ?: health ?: offline ?: model ?: composed
                 ?: "Saya belum menemukan jawaban yang cukup kuat. Saya tidak akan menebak. Anda dapat memperbaiki pertanyaan atau menambahkan jawaban yang sudah diperiksa ke Learning Lab."
         }
     }
@@ -141,7 +145,12 @@ class CommandRouter(
                     val healthAnswer = if (localAnswer == null && builtInAnswer == null) {
                         HealthKnowledge.answer(normalizedQuery)
                     } else null
-                    if (localAnswer != null) localAnswer
+                    val verifiedSource = localAnswer ?: builtInAnswer ?: healthAnswer
+                    val developedAnswer = if (verifiedSource != null) {
+                        reasoningCoordinator.developCapability(normalizedCommand, normalizedQuery, verifiedSource)?.answer
+                    } else null
+                    if (developedAnswer != null) developedAnswer
+                    else if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
                     else if (healthAnswer != null) healthAnswer
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||

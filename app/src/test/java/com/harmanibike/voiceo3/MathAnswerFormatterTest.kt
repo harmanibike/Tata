@@ -30,6 +30,23 @@ class MathAnswerFormatterTest {
         assertFalse(answer.contains("5. JAWABAN AKHIR"))
     }
 
+    @Test fun teachesAdditionSubtractionAndDivisionWithAReasonAndPractice() {
+        val addition = formatter.format("8 + 3", "Hasil perhitungannya adalah 11.")
+        assertTrue(addition.contains("menggabungkan dua kelompok"))
+        assertTrue(addition.contains("8 + 3 = 11"))
+        assertTrue(addition.contains("Coba latihan"))
+
+        val subtraction = formatter.format("8 - 3", "Hasil perhitungannya adalah 5.")
+        assertTrue(subtraction.contains("mengambil sebagian"))
+        assertTrue(subtraction.contains("8 − 3 = 5"))
+        assertTrue(subtraction.contains("Pemeriksaan"))
+
+        val division = formatter.format("20 / 5", "Hasil perhitungannya adalah 4.")
+        assertTrue(division.contains("membagi benda sama banyak"))
+        assertTrue(division.contains("5 × 4 = 20"))
+        assertTrue(division.contains("Coba latihan"))
+    }
+
     @Test fun keepsOtherDirectCalculatorAnswersConcise() {
         val answer = formatter.format("125 + 25=", "Hasil perhitungannya adalah 150.")
         assertTrue(answer.contains("150"))

@@ -68,7 +68,7 @@ class TataIntentClassifier {
         "perbandingan antara", "mana lebih baik", "lebih bagus mana", "apa kelebihan dan kekurangan"
     )
     private val recommendationPhrases = setOf(
-        "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk",
+        "tolong rekomendasikan", "rekomendasikan", "rekomendasi", "rekomendasi untuk",
         "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
         "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
         "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",

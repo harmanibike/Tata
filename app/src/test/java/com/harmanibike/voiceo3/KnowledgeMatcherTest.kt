@@ -102,6 +102,17 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun learningKeywordExtractorKeepsSpecificPhrasesButDropsGenericCountryToken() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Apa ibu kota Indonesia?",
+            "Ibu kota Indonesia adalah Nusantara."
+        )
+        assertTrue("ibu kota indonesia" in keywords)
+        assertTrue("indonesia" !in keywords)
+        assertTrue("ibu kota" in keywords)
+    }
+
+    @Test
     fun keywordExtractorSkipsCommonWordsAndHonorsLimit() {
         val keywords = LearningKeywordExtractor.extract(
             "Apa itu sepeda?",

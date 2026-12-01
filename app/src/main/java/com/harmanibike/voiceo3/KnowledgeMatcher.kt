@@ -221,25 +221,42 @@ object LearningKeywordExtractor {
         "saya", "serta", "agar", "maka", "jika", "the", "and", "for", "with", "from",
         "this", "that", "are", "was", "were", "have", "has"
     )
+    // Keep these words inside meaningful phrases, but never as standalone hints.
+    private val genericStandaloneTerms = setOf(
+        "indonesia", "indonesian", "negara", "nasional", "pemerintah",
+        "masyarakat", "penduduk", "wilayah", "daerah", "kota"
+    )
 
     fun extract(question: String, reviewedAnswer: String, limit: Int = 20): List<String> {
         if (limit <= 0) return emptyList()
-        val questionTerms = tokens(question)
-        val answerTerms = tokens(reviewedAnswer)
         val ranked = linkedMapOf<String, Int>()
-        questionTerms.forEach { ranked[it] = 4 }
-        answerTerms.forEach { term -> ranked[term] = (ranked[term] ?: 0) + 1 }
+        phraseHints(question).forEach { ranked[it] = 7 }
+        tokens(question).filterNot { it in genericStandaloneTerms }
+            .forEach { ranked[it] = 4 }
+        tokens(reviewedAnswer).filterNot { it in genericStandaloneTerms }
+            .forEach { ranked[it] = (ranked[it] ?: 0) + 1 }
         return ranked.entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenByDescending { it.key.length })
             .take(limit)
             .map { it.key }
     }
 
-    private fun tokens(value: String): List<String> =
-        Regex("[\\p{L}]{4,}")
+    private fun phraseHints(value: String): List<String> {
+        val words = Regex("[\\\\p{L}]{3,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored }
+            .toList()
+        return (2..3).flatMap { size ->
+            words.windowed(size).map { it.joinToString(" ") }
+        }.distinct()
+    }
+
+    private fun tokens(value: String): List<String> =
+        Regex("[\\\\p{L}]{4,}")
+            .findAll(value.lowercase(Locale("id", "ID")))
+            .map { it.value }
+            .filterNot { it in ignored || it in genericStandaloneTerms }
             .distinct()
             .toList()
 }

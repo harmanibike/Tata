@@ -51,7 +51,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      * Semua dialog aplikasi menggunakan kanvas layar penuh agar navigasi,
      * formulir, tinjauan, dan konfirmasi memiliki pola ukuran yang konsisten.
      */
-    private inner class FullScreenFullScreenMaterialAlertDialogBuilder(
+    private inner class FullScreenMaterialAlertDialogBuilder(
         context: android.content.Context
     ) : MaterialAlertDialogBuilder(context) {
         override fun create(): androidx.appcompat.app.AlertDialog {

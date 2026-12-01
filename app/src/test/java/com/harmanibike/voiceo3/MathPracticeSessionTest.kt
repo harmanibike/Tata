@@ -45,6 +45,9 @@ class MathPracticeSessionTest {
         val hundreds = MathPracticeSession.fromTutorAnswer("Coba latihan: 50 × 2.")!!
         assertTrue(hundreds.answer("seratus")!!.contains("Betul"))
 
+        val hundredsWithTens = MathPracticeSession.fromTutorAnswer("Coba latihan: 100 + 25.")!!
+        assertTrue(hundredsWithTens.answer("seratus dua puluh lima")!!.contains("Betul"))
+
         val thousands = MathPracticeSession.fromTutorAnswer("Coba latihan: 500 + 500.")!!
         assertTrue(thousands.answer("seribu")!!.contains("Betul"))
     }

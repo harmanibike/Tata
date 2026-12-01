@@ -1793,20 +1793,48 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showKnowledgeManager() {
-        val entries = knowledgeStore.getAll()
-        val labels = entries.map { entry ->
-            val keys = entry.keywords.take(3).joinToString(", ")
-            if (keys.isBlank()) entry.question else "${entry.question}\nKata kunci: $keys"
+        // Master Database bawaan APK dan pengetahuan pribadi disimpan terpisah.
+        // Tampilkan keduanya di sini, tetapi hanya izinkan data pribadi diedit.
+        val personalEntries = knowledgeStore.getAll()
+        val masterEntries = knowledgeStore.getMasterKnowledge()
+        val labels = buildList {
+            personalEntries.forEach { entry ->
+                val keys = entry.keywords.take(3).joinToString(", ")
+                add("PRIBADI · " + entry.question +
+                    if (keys.isBlank()) "" else "\\nKata kunci: $keys")
+            }
+            masterEntries.forEach { entry ->
+                val keys = entry.keywords.take(3).joinToString(", ")
+                add("MASTER · " + entry.question +
+                    if (keys.isBlank()) "" else "\\nKata kunci: $keys")
+            }
         }.toTypedArray()
 
+        val title = "Pengetahuan Tata · ${masterEntries.size} Master + ${personalEntries.size} Pribadi"
         val builder = FullScreenMaterialAlertDialogBuilder(this)
-            .setTitle("Pengetahuan Tata")
-            .setItems(labels) { _, which -> showKnowledgeEditor(which) }
+            .setTitle(title)
+            .setItems(labels) { _, which ->
+                if (which < personalEntries.size) {
+                    showKnowledgeEditor(which)
+                } else {
+                    val entry = masterEntries[which - personalEntries.size]
+                    FullScreenMaterialAlertDialogBuilder(this)
+                        .setTitle("Pengetahuan Master · hanya baca")
+                        .setMessage(
+                            "PERTANYAAN\\n${entry.question}\\n\\nJAWABAN\\n${entry.answer}" +
+                                if (entry.source.isBlank()) "" else "\\n\\nSUMBER\\n${entry.source}"
+                        )
+                        .setPositiveButton("Mengerti", null)
+                        .show()
+                }
+            }
             .setPositiveButton("Tambah data", null)
             .setNeutralButton("Riwayat", null)
             .setNegativeButton("Tutup", null)
 
-        if (entries.isEmpty()) builder.setMessage("Belum ada data pengetahuan.")
+        if (personalEntries.isEmpty() && masterEntries.isEmpty()) {
+            builder.setMessage("Belum ada data pengetahuan. Master Database bawaan APK juga belum ditemukan.")
+        }
         val dialog = builder.create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {

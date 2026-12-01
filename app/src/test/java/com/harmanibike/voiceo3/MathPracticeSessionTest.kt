@@ -1,6 +1,5 @@
 package com.harmanibike.voiceo3
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -34,6 +33,20 @@ class MathPracticeSessionTest {
 
         val division = MathPracticeSession.fromTutorAnswer("Coba latihan: 20 / 5. Berapa hasilnya?")!!
         assertTrue(division.answer("4")!!.contains("Betul"))
+    }
+
+    @Test fun spokenIndonesianNumberAnswersAreAccepted() {
+        val multiplication = MathPracticeSession.fromTutorAnswer("Coba latihan: 5 × 5.")!!
+        assertTrue(multiplication.answer("dua puluh lima")!!.contains("Betul"))
+
+        val teens = MathPracticeSession.fromTutorAnswer("Coba latihan: 7 + 5.")!!
+        assertTrue(teens.answer("dua belas")!!.contains("Betul"))
+
+        val hundreds = MathPracticeSession.fromTutorAnswer("Coba latihan: 50 × 2.")!!
+        assertTrue(hundreds.answer("seratus")!!.contains("Betul"))
+
+        val thousands = MathPracticeSession.fromTutorAnswer("Coba latihan: 500 + 500.")!!
+        assertTrue(thousands.answer("seribu")!!.contains("Betul"))
     }
 
     @Test fun invalidOrUnsupportedPracticePromptsAreIgnored() {

@@ -16,7 +16,7 @@ class KnowledgeSelfCorrectionEngineTest {
         val finding = KnowledgeSelfCorrectionEngine.evaluate(listOf(entry)).single()
         assertTrue(finding.issues.any { it.contains("sangat singkat") })
         assertTrue(finding.issues.any { it.contains("Sumber") })
-        assertEquals(null, finding.suggestedAnswer)
+        assertEquals("Garis khayal.", finding.suggestedAnswer)
     }
 
     @Test

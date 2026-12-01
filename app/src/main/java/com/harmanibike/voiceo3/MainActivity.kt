@@ -534,11 +534,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         fun addSection(title: String) {
             val heading = MaterialTextView(this).apply {
-                text = title.uppercase()
-                textSize = 11f
+                text = title
+                textSize = 12f
                 setTextColor(drawerMuted)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(10), dp(14), dp(8), dp(6))
+                setTypeface(null, android.graphics.Typeface.MEDIUM)
+                setPadding(dp(16), dp(18), dp(12), dp(8))
             }
             menuContent.addView(heading)
         }
@@ -546,22 +546,22 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         fun addItem(label: String, iconRes: Int, action: () -> Unit) {
             val item = MaterialButton(this).apply {
                 text = label
-                textSize = 15f
+                textSize = 14f
                 isAllCaps = false
                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 setIconResource(iconRes)
                 iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                setIconSize(dp(20))
-                iconPadding = dp(12)
+                setIconSize(dp(24))
+                iconPadding = dp(16)
                 setTextColor(drawerOnSurface)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
-                cornerRadius = dp(14)
+                cornerRadius = dp(28)
                 insetTop = 0
                 insetBottom = 0
-                minHeight = dp(46)
+                minHeight = dp(56)
                 elevation = 0f
-                setPadding(dp(10), 0, dp(10), 0)
+                setPadding(dp(16), 0, dp(16), 0)
                 rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
                 contentDescription = label
                 setOnClickListener {
@@ -569,16 +569,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     action()
                 }
             }
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(48)).apply {
-                bottomMargin = dp(1)
-            })
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(56)))
         }
 
+        addSection("Menu")
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
 
-        addSection("Percakapan terbaru")
+        addSection("Percakapan")
         val recentSessions = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
             runCatching { knowledgeStore.getRecentChatSessions(30) }.getOrDefault(emptyList())
         } else emptyList()
@@ -605,7 +604,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     text = session.title.ifBlank { "Percakapan baru" }
                     textSize = 14f
                     isAllCaps = false
-                    maxLines = 2
+                    maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER_VERTICAL or Gravity.START
                     setTextColor(drawerOnSurface)
@@ -613,8 +612,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     cornerRadius = dp(12)
                     insetTop = 0
                     insetBottom = 0
-                    minHeight = dp(52)
+                    minHeight = dp(48)
                     elevation = 0f
+                    setPadding(dp(16), 0, dp(8), 0)
                     setOnClickListener {
                         drawer.dismiss()
                         loadChatSession(session.id)
@@ -658,9 +658,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }
                 }
                 row.addView(remove, LinearLayout.LayoutParams(dp(40), dp(48)))
-                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
-                    bottomMargin = dp(2)
-                })
+                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(48)))
             }
         }
 
@@ -680,15 +678,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = "Pengaturan"
             textSize = 14f
             isAllCaps = false
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_VERTICAL or Gravity.START
             setIconResource(R.drawable.ic_settings)
             setIconSize(dp(20))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(8)
+            iconPadding = dp(16)
             setTextColor(drawerOnSecondary)
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(16)
+            cornerRadius = dp(28)
+            setPadding(dp(16), 0, dp(16), 0)
             insetTop = 0
             insetBottom = 0
             minHeight = dp(48)
@@ -697,7 +696,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 showSettingsMenu()
             }
         }
-        footer.addView(settings, LinearLayout.LayoutParams(-1, dp(50)))
+        footer.addView(settings, LinearLayout.LayoutParams(-1, dp(56)))
         panel.addView(footer)
 
         drawer.setContentView(panel)

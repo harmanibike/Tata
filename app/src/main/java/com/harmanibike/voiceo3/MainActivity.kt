@@ -1808,24 +1808,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 add("MASTER · " + entry.question +
                     if (keys.isBlank()) "" else "\\nKata kunci: $keys")
             }
+            add("⚙ Kelola / Reset / Hapus Master Database")
         }.toTypedArray()
 
         val title = "Pengetahuan Tata · ${masterEntries.size} Master + ${personalEntries.size} Pribadi"
         val builder = FullScreenMaterialAlertDialogBuilder(this)
             .setTitle(title)
             .setItems(labels) { _, which ->
-                if (which < personalEntries.size) {
-                    showKnowledgeEditor(which)
-                } else {
-                    val entry = masterEntries[which - personalEntries.size]
-                    FullScreenMaterialAlertDialogBuilder(this)
-                        .setTitle("Pengetahuan Master · hanya baca")
-                        .setMessage(
-                            "PERTANYAAN\\n${entry.question}\\n\\nJAWABAN\\n${entry.answer}" +
-                                if (entry.source.isBlank()) "" else "\\n\\nSUMBER\\n${entry.source}"
-                        )
-                        .setPositiveButton("Mengerti", null)
-                        .show()
+                when {
+                    which < personalEntries.size -> showKnowledgeEditor(which)
+                    which < personalEntries.size + masterEntries.size -> {
+                        val entry = masterEntries[which - personalEntries.size]
+                        FullScreenMaterialAlertDialogBuilder(this)
+                            .setTitle("Pengetahuan Master · hanya baca")
+                            .setMessage(
+                                "PERTANYAAN\\n${entry.question}\\n\\nJAWABAN\\n${entry.answer}" +
+                                    if (entry.source.isBlank()) "" else "\\n\\nSUMBER\\n${entry.source}"
+                            )
+                            .setPositiveButton("Mengerti", null)
+                            .show()
+                    }
+                    else -> showMasterDatabaseActions()
                 }
             }
             .setPositiveButton("Tambah data", null)
@@ -1844,6 +1847,91 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 dialog.dismiss()
                 showKnowledgeRevisionHistory()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showMasterDatabaseActions() {
+        val count = knowledgeStore.getMasterKnowledgeCount()
+        FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Kelola Master Database")
+            .setMessage(
+                "Jumlah data Master saat ini: $count\n\n" +
+                    "Pulihkan: mengganti Master dengan database bawaan APK terbaru.\n" +
+                    "Hapus: menghapus seluruh Master dan tidak memasangnya kembali otomatis. " +
+                    "Data Pribadi, Learning Lab, dan riwayat chat tetap aman."
+            )
+            .setPositiveButton("Pulihkan Master bawaan") { _, _ ->
+                FullScreenMaterialAlertDialogBuilder(this)
+                    .setTitle("Pulihkan Master Database?")
+                    .setMessage("Master saat ini akan diganti dengan snapshot bawaan APK. Data pribadi tidak akan berubah.")
+                    .setPositiveButton("Pulihkan") { _, _ ->
+                        runCatching { MasterKnowledgeSeeder(this).resetToBundledPack(knowledgeStore) }
+                            .onSuccess { restored ->
+                                Toast.makeText(this, "Master Database dipulihkan: $restored data.", Toast.LENGTH_LONG).show()
+                                showKnowledgeManager()
+                            }
+                            .onFailure { failure ->
+                                Toast.makeText(this, "Pemulihan gagal: " + failure.message, Toast.LENGTH_LONG).show()
+                            }
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+            }
+            .setNegativeButton("Hapus Master") { _, _ -> showSecureMasterDeleteConfirmation() }
+            .setNeutralButton("Batal", null)
+            .show()
+    }
+
+    private fun showSecureMasterDeleteConfirmation() {
+        val phrase = "hapus master data"
+        val input = TextInputEditText(this).apply {
+            hint = "Ketik: $phrase"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(4))
+            addView(MaterialTextView(this@MainActivity).apply {
+                text = "Tindakan ini menghapus seluruh Master Database (" +
+                    knowledgeStore.getMasterKnowledgeCount() +
+                    " data). Penghapusan tidak akan memasang ulang data secara otomatis. " +
+                    "Data Pribadi, Learning Lab, dan chat tidak ikut dihapus."
+                textSize = 14f
+            })
+            addView(outlinedInput(input), LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(16)
+            })
+        }
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Konfirmasi keamanan")
+            .setView(container)
+            .setPositiveButton("Hapus permanen", null)
+            .setNegativeButton("Batal", null)
+            .create()
+        dialog.setOnShowListener {
+            val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            confirm.isEnabled = false
+            input.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    confirm.isEnabled = s?.toString() == phrase
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+            confirm.setOnClickListener {
+                if (input.text?.toString() != phrase) return@setOnClickListener
+                runCatching { knowledgeStore.clearMasterKnowledge() }
+                    .onSuccess { deleted ->
+                        dialog.dismiss()
+                        Toast.makeText(this, "Master Database dihapus: $deleted data.", Toast.LENGTH_LONG).show()
+                        showKnowledgeManager()
+                    }
+                    .onFailure { failure ->
+                        Toast.makeText(this, "Penghapusan gagal: " + failure.message, Toast.LENGTH_LONG).show()
+                    }
             }
         }
         dialog.show()

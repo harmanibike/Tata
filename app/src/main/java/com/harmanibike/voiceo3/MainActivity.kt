@@ -882,6 +882,26 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         dialog.show()
     }
 
+    private fun learningActionButton(
+        label: String,
+        backgroundColor: Int,
+        textColor: Int = Color.WHITE,
+        action: () -> Unit
+    ): MaterialButton = MaterialButton(this).apply {
+        text = label
+        isAllCaps = false
+        textSize = 14f
+        setTextColor(textColor)
+        backgroundTintList = android.content.res.ColorStateList.valueOf(backgroundColor)
+        cornerRadius = dp(12)
+        insetTop = 0
+        insetBottom = 0
+        minHeight = dp(48)
+        elevation = dp(1).toFloat()
+        setPadding(dp(16), dp(6), dp(16), dp(6))
+        setOnClickListener { action() }
+    }
+
     /**
      * Ruang latihan terpisah dari percakapan utama. Pertanyaan dan jawaban
      * tidak masuk riwayat chat; hanya disimpan ke Learning Lab setelah konfirmasi.
@@ -920,15 +940,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             .setNegativeButton("Tutup", null)
             .create()
 
-        fun addAction(label: String, action: () -> Unit) {
-            actions.addView(MaterialButton(this).apply {
-                text = label
-                isAllCaps = false
-                setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(-1, dp(48)).apply { bottomMargin = dp(6) })
+        fun addAction(label: String, color: Int, action: () -> Unit) {
+            actions.addView(learningActionButton(label, color, action = action),
+                LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(8) })
         }
 
         dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 105, 170))
+                setTextColor(Color.WHITE)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.rgb(95, 99, 105))
             val askButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             askButton.setOnClickListener {
                 val prompt = question.text?.toString()?.trim().orEmpty()
@@ -949,7 +971,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     }.getOrElse { "Maaf, latihan belum dapat diproses: ${it.localizedMessage ?: "terjadi kesalahan"}" }
                     answer.text = result
                     askButton.isEnabled = true
-                    addAction("Simpan jawaban untuk ditinjau") {
+                    addAction("Simpan untuk ditinjau", Color.rgb(35, 105, 170)) {
                         MaterialAlertDialogBuilder(this@MainActivity)
                             .setTitle("Simpan ke Learning Lab?")
                             .setMessage("Pertanyaan dan jawaban ini akan disimpan lokal dengan status Perlu ditinjau. Belum menjadi pengetahuan aktif dan tidak melatih model.")
@@ -962,11 +984,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             .setNegativeButton("Batal", null)
                             .show()
                     }
-                    addAction("Koreksi jawaban Tata") {
+                    addAction("Koreksi jawaban", Color.rgb(190, 120, 25)) {
                         dialog.dismiss()
                         showLearningRecordEditor(prompt, result)
                     }
-                    addAction("Coba pertanyaan lain") {
+                    addAction("Coba pertanyaan lain", Color.rgb(90, 99, 110)) {
                         question.setText("")
                         answer.text = "Tulis pertanyaan berikutnya."
                         actions.removeAllViews()
@@ -1072,6 +1094,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             else "Tidak ada catatan pada filter ini."
         )
         dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 105, 170))
+                setTextColor(Color.WHITE)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(95, 75, 145))
+                setTextColor(Color.WHITE)
+            }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.rgb(95, 99, 105))
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 dialog.dismiss()
                 showLearningRecordEditor()

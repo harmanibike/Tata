@@ -288,6 +288,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuButton = MaterialButton(this).apply {
             setIconResource(R.drawable.ic_menu)
+            setIconSize(dp(24))
             iconTint = android.content.res.ColorStateList.valueOf(ink)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             text = ""
@@ -373,6 +374,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val send = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_send)
+            setIconSize(dp(22))
             iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             backgroundTintList = android.content.res.ColorStateList.valueOf(
@@ -541,7 +543,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setIconResource(iconRes)
                 iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                iconPadding = dp(18)
+                setIconSize(dp(20))
+                iconPadding = dp(16)
                 setTextColor(drawerOnSurface)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(drawerRaised)
                 cornerRadius = dp(14)
@@ -612,6 +615,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val remove = MaterialButton(this).apply {
                     text = ""
                     setIconResource(R.drawable.ic_close)
+                    setIconSize(dp(20))
                     iconTint = android.content.res.ColorStateList.valueOf(drawerMuted)
                     contentDescription = "Hapus percakapan: ${session.title}"
                     backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
@@ -668,7 +672,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(android.R.drawable.ic_menu_preferences)
+            setIconResource(R.drawable.ic_settings)
             setIconSize(dp(20))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START

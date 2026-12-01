@@ -242,7 +242,7 @@ object LearningKeywordExtractor {
     }
 
     private fun phraseHints(value: String): List<String> {
-        val words = Regex("[\\\\p{L}]{3,}")
+        val words = Regex("[\\p{L}]{3,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored }
@@ -253,7 +253,7 @@ object LearningKeywordExtractor {
     }
 
     private fun tokens(value: String): List<String> =
-        Regex("[\\\\p{L}]{4,}")
+        Regex("[\\p{L}]{4,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored || it in genericStandaloneTerms }

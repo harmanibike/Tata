@@ -8,10 +8,26 @@ import org.json.JSONArray
  * Database dikemas di APK dan tersedia offline sejak aplikasi pertama dijalankan.
  */
 class MasterKnowledgeSeeder(private val context: Context) {
-    fun seedIfNeeded(store: KnowledgeStore): Int {
-        val marker = "master_knowledge_seed_latest_v2"
-        if (store.getSetting(marker) == "complete") return 0
+    private val marker = "master_knowledge_seed_latest_v2"
+    private val packVersion = 2
 
+    fun seedIfNeeded(store: KnowledgeStore): Int {
+        if (store.getSetting(marker) == "complete") return 0
+        val items = readBundledItems()
+        val inserted = store.seedMasterKnowledge(items, packVersion)
+        store.setSetting(marker, "complete")
+        return inserted
+    }
+
+    /** Pulihkan Master Database ke snapshot bawaan APK tanpa menyentuh data pribadi. */
+    fun resetToBundledPack(store: KnowledgeStore): Int {
+        val items = readBundledItems()
+        val inserted = store.replaceMasterKnowledge(items, packVersion)
+        store.setSetting(marker, "complete")
+        return inserted
+    }
+
+    private fun readBundledItems(): List<MasterKnowledgeItem> {
         val raw = context.assets.open("master_knowledge_id_v2.json")
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
         val array = JSONArray(raw)
@@ -46,9 +62,6 @@ class MasterKnowledgeSeeder(private val context: Context) {
         require(items.map { it.question.trim().lowercase() }.toSet().size == items.size) {
             "Master Database terbaru memiliki pertanyaan duplikat."
         }
-
-        val inserted = store.seedMasterKnowledge(items, 2)
-        store.setSetting(marker, "complete")
-        return inserted
+        return items
     }
 }

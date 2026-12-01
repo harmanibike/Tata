@@ -2,7 +2,6 @@
 <resources>
     <style name="Theme.TataAI" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="materialButtonStyle">@style/Widget.TataAI.Button</item>
-        <item name="materialButtonTonalStyle">@style/Widget.TataAI.Button.Tonal</item>
         <item name="materialButtonOutlinedStyle">@style/Widget.TataAI.Button.Outlined</item>
         <item name="colorSurfaceContainerLowest">@color/tata_surface_container_lowest</item>
         <item name="colorSurfaceContainerLow">@color/tata_surface_container_low</item>

@@ -28,7 +28,8 @@ internal class TataReasoningCoordinator(
     private val composer: TataGenerativeEngine = TataGenerativeEngine(),
     private val mathAnswerFormatter: MathAnswerFormatter = MathAnswerFormatter(),
     private val questionUnderstanding: QuestionUnderstandingEngine = QuestionUnderstandingEngine(),
-    private val causalReasoning: CausalReasoningEngine = CausalReasoningEngine()
+    private val causalReasoning: CausalReasoningEngine = CausalReasoningEngine(),
+    private val capabilityEngine: TataCapabilityEngine = TataCapabilityEngine()
 ) {
     enum class Kind {
         LOGIC,
@@ -105,6 +106,11 @@ internal class TataReasoningCoordinator(
 
     private fun checkedResult(kind: Kind, answer: String): Result? =
         if (questionUnderstanding.isAnswerSane(answer)) Result(kind, answer) else null
+
+    /** Develops a follow-up response from an already verified local answer. */
+    fun developCapability(request: String, topic: String = "", verifiedSource: String = ""): Result? =
+        capabilityEngine.develop(request, topic, verifiedSource)
+            ?.let { checkedResult(Kind.COMPOSITION, it.answer) }
 
     fun compose(rawText: String): Result? =
         composer.respond(rawText)

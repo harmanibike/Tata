@@ -46,6 +46,26 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 class MainActivity : Activity(), TextToSpeech.OnInitListener {
+
+    /**
+     * Semua dialog aplikasi menggunakan kanvas layar penuh agar navigasi,
+     * formulir, tinjauan, dan konfirmasi memiliki pola ukuran yang konsisten.
+     */
+    private inner class FullScreenFullScreenMaterialAlertDialogBuilder(
+        context: android.content.Context
+    ) : MaterialAlertDialogBuilder(context) {
+        override fun create(): androidx.appcompat.app.AlertDialog {
+            val dialog = super.create()
+            dialog.window?.apply {
+                setLayout(
+                    android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                    android.view.WindowManager.LayoutParams.MATCH_PARENT
+                )
+                setGravity(Gravity.FILL)
+            }
+            return dialog
+        }
+    }
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer

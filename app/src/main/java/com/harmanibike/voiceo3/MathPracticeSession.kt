@@ -19,9 +19,8 @@ internal class MathPracticeSession private constructor(
         if (isComplete) return null
         val cleanAnswer = rawAnswer.trim()
             .replace(Regex("(?i)^(jawabannya|hasilnya|jawaban saya)\\s*[:=]?\\s*"), "")
-            .trim().trimEnd('.', '!', '?')
-        if (!cleanAnswer.matches(Regex("-?\\d+"))) return null
-        val value = cleanAnswer.toLongOrNull() ?: return null
+            .trim().trimEnd('.', '!', '?', ',')
+        val value = cleanAnswer.toLongOrNull() ?: parseIndonesianNumber(cleanAnswer) ?: return null
 
         if (value == expected) {
             isComplete = true
@@ -67,6 +66,52 @@ internal class MathPracticeSession private constructor(
     }
 
     companion object {
+        private val numberWords = mapOf(
+            "nol" to 0L, "kosong" to 0L, "satu" to 1L, "dua" to 2L,
+            "tiga" to 3L, "empat" to 4L, "lima" to 5L, "enam" to 6L,
+            "tujuh" to 7L, "delapan" to 8L, "sembilan" to 9L
+        )
+
+        /** Accepts common Indonesian speech-recognition forms such as "dua puluh lima". */
+        private fun parseIndonesianNumber(raw: String): Long? {
+            var text = raw.lowercase(java.util.Locale.ROOT)
+                .replace(Regex("[^a-z\\s]"), " ")
+                .trim()
+            if (text.isBlank()) return null
+            val negative = text.startsWith("minus ")
+            if (negative) text = text.removePrefix("minus ").trim()
+            text = text.replace(Regex("\\bsepuluh\\b"), "sepuluh")
+                .replace(Regex("\\bsebelas\\b"), "sebelas")
+                .replace(Regex("\\bseratus\\b"), "satu ratus")
+                .replace(Regex("\\bseribu\\b"), "satu ribu")
+                .replace(Regex("\\bsejuta\\b"), "satu juta")
+            val tokens = text.split(Regex("\\s+"))
+            var total = 0L
+            var current = 0L
+            for (token in tokens) {
+                val unit = numberWords[token]
+                when {
+                    unit != null -> current += unit
+                    token == "sepuluh" -> current += 10
+                    token == "sebelas" -> current += 11
+                    token == "belas" -> current = (if (current == 0L) 1L else current) + 10L
+                    token == "puluh" -> current = (if (current == 0L) 1L else current) * 10L
+                    token == "ratus" -> current = (if (current == 0L) 1L else current) * 100L
+                    token == "ribu" -> {
+                        total += (if (current == 0L) 1L else current) * 1_000L
+                        current = 0L
+                    }
+                    token == "juta" -> {
+                        total += (if (current == 0L) 1L else current) * 1_000_000L
+                        current = 0L
+                    }
+                    else -> return null
+                }
+            }
+            val result = total + current
+            return if (negative) -result else result
+        }
+
         fun fromTutorAnswer(answer: String): MathPracticeSession? {
             val prompt = Regex("(?i)Coba latihan\\s*:\\s*(-?\\d{1,9})\\s*([+−×x*/÷-])\\s*(-?\\d{1,9})")
                 .find(answer) ?: return null

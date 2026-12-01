@@ -323,7 +323,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 11f
             setTextColor(muted)
             setPadding(0, dp(2), 0, 0)
-            setTypeface(null, android.graphics.Typeface.MEDIUM)
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
             background = null
         }
         heading.addView(title)

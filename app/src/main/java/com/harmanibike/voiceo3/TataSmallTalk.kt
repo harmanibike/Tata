@@ -40,6 +40,12 @@ object TataSmallTalk {
                 "Nggak merepotkan kok. Kamu tidak perlu minta maaf. Aku di sini untuk membantu."
             isThanks(text) ->
                 "Sama-sama! Senang kalau aku bisa membantu. Kalau masih ada yang ingin kamu tanyakan, bilang saja, ya."
+            isJokeRequest(text) ->
+                listOf(
+                    "Kenapa komputer suka masuk angin? Karena kebanyakan buka Windows!",
+                    "Apa bedanya kalender dan kamu? Kalender punya tanggal, kalau kamu punya banyak cerita.",
+                    "Kenapa buku matematika terlihat sedih? Karena terlalu banyak masalah."
+                ).random()
             isCompliment(text) ->
                 "Hehe, terima kasih! Aku masih terus dikembangkan, tapi aku senang kalau jawabanku terasa membantu."
             else -> null
@@ -118,6 +124,12 @@ object TataSmallTalk {
     private fun isThanks(text: String): Boolean =
         text in setOf("terima kasih", "terima kasih banyak", "makasih", "makasih banyak", "thanks", "thank you") ||
             text.startsWith("terima kasih ") || text.startsWith("makasih ")
+
+    private fun isJokeRequest(text: String): Boolean =
+        text.startsWith("buatkan lelucon") || text.startsWith("buat lelucon") ||
+            text.startsWith("buatkan jokes") || text.startsWith("buat jokes") ||
+            text.startsWith("ceritakan lelucon") || text.startsWith("cerita jokes") ||
+            text == "jokes dong" || text == "lelucon dong" || text == "kasih jokes"
 
     private fun isCompliment(text: String): Boolean =
         text.startsWith("kamu pintar") || text.startsWith("kamu cerdas") ||

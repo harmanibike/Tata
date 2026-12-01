@@ -114,7 +114,7 @@ jobs:
         run: gradle testDebugUnitTest :onnx-poc:testDebugUnitTest --no-daemon
       - name: Build both debug APKs
         run: gradle assembleDebug :onnx-poc:assembleDebug --no-daemon
-      - name: Verify Master Database is bundled in debug APK
+      - name: Verify latest Master Database is bundled in debug APK
         run: |
           python - <<'PY'
           import json
@@ -126,22 +126,24 @@ jobs:
               raise SystemExit(f"Debug APK not found: {apk}")
           with zipfile.ZipFile(apk) as archive:
               names = set(archive.namelist())
-              total = 0
-              for version in (1, 2):
-                  asset = f"assets/master_knowledge_id_v{version}.json"
-                  if asset not in names:
-                      raise SystemExit(f"Missing bundled asset: {asset}")
-                  entries = json.loads(archive.read(asset).decode("utf-8"))
-                  if not isinstance(entries, list) or not entries:
-                      raise SystemExit(f"Invalid or empty master pack: V{version}")
-                  for item in entries:
-                      if not item.get("question", "").strip() or not item.get("answer", "").strip():
-                          raise SystemExit(f"Invalid Q&A entry in V{version}")
-                  print(f"Master Database V{version}: {len(entries)} entries bundled")
-                  total += len(entries)
-          if total < 228:
-              raise SystemExit(f"Expected at least 228 master entries, found {total}")
-          print(f"PASS: {total} master entries are packaged inside {apk.name}")
+              asset = "assets/master_knowledge_id_v2.json"
+              if asset not in names:
+                  raise SystemExit(f"Missing latest Master Database: {asset}")
+              if "assets/master_knowledge_id_v1.json" in names:
+                  raise SystemExit("Obsolete V1 database must not be bundled separately")
+              entries = json.loads(archive.read(asset).decode("utf-8"))
+              if not isinstance(entries, list) or len(entries) < 215:
+                  raise SystemExit(f"Expected at least 215 latest entries, found {len(entries) if isinstance(entries, list) else 'invalid data'}")
+              questions = set()
+              for item in entries:
+                  question = item.get("question", "").strip().lower()
+                  answer = item.get("answer", "").strip()
+                  if not question or not answer:
+                      raise SystemExit("Invalid Q&A entry in latest Master Database")
+                  if question in questions:
+                      raise SystemExit(f"Duplicate question in latest Master Database: {question}")
+                  questions.add(question)
+              print(f"PASS: {len(entries)} unique Master Database entries are packaged inside {apk.name}")
           PY
       - name: Upload combined CI results
         if: always()

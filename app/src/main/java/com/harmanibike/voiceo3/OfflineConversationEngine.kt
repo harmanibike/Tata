@@ -123,7 +123,7 @@ class OfflineConversationEngine {
         "Kenapa tukang foto jarang bingung? Karena selalu punya fokus.",
         "Apa persamaan dompet dan kalender akhir bulan? Sama-sama menipis.",
         "Kenapa Wi-Fi suka baper? Karena sedikit-sedikit kehilangan koneksi.",
-        "Apa yang dilakukan angka  s delapan saat lapar? Mencari angka sembilan untuk makan malam."
+        "Apa yang dilakukan angka delapan saat lapar? Mencari angka sembilan untuk makan malam."
     )
 
     fun unknownResponse(): String = reply("unknown",

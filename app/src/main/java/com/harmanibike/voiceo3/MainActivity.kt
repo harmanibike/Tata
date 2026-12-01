@@ -269,8 +269,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
-        val chatBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
-        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val chatBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE)
         val outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
         val secondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
         val onSecondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
@@ -415,11 +415,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun showNavigationMenu() {
         val drawer = android.app.Dialog(this)
-        val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
         val drawerOnSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val drawerMuted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         val drawerOutline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
         val drawerSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
+        val drawerRaised = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, drawerSurface)
         val drawerOnSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
 
         val panel = LinearLayout(this).apply {
@@ -442,7 +443,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setIconResource(icon)
                 iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                iconPadding = dp(7)
+                setIconSize(dp(20))
+                iconPadding = dp(8)
                 setTextColor(drawerOnSurface)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
                 cornerRadius = dp(14)
@@ -466,6 +468,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val search = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_search)
+            setIconSize(dp(22))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Cari percakapan"
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
@@ -485,6 +488,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val close = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_close)
+            setIconSize(dp(22))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Tutup navigasi"
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
@@ -539,7 +543,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
                 iconPadding = dp(18)
                 setTextColor(drawerOnSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerRaised)
                 cornerRadius = dp(14)
                 insetTop = 0
                 insetBottom = 0
@@ -665,6 +669,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             gravity = Gravity.CENTER
             setIconResource(android.R.drawable.ic_menu_preferences)
+            setIconSize(dp(20))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
             iconPadding = dp(8)

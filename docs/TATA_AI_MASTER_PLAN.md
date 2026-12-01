@@ -50,16 +50,17 @@ Rancang sistem dengan komponen dan tanggung jawab terpisah:
 
 - Database uji dan contoh pengetahuan selama pengembangan hanya untuk developer/testing.
 - Data uji tidak boleh ikut tertanam sebagai pengetahuan pengguna pada APK rilis.
-- Instalasi baru dimulai dengan database pengetahuan pribadi yang kosong.
-- Tata Core Engine dan kemampuan dasar Learning Lab tetap tersedia.
-- Pengguna dapat mulai mengajari Tata sendiri atau memilih mengunduh paket pengetahuan resmi.
+- Instalasi baru memiliki **Master Database dasar bawaan APK** yang sama pada setiap build debug yang diuji.
+- Database pribadi pengguna dan Learning Lab tetap kosong pada instalasi baru; Master Database disimpan terpisah dan tidak dianggap sebagai data pribadi pengguna.
+- Master Database bawaan tersedia offline sejak aplikasi pertama dibuka.
+- Pengguna dapat menambahkan pengetahuan pribadi sendiri tanpa mengubah paket Master Database.
 - Jangan menganggap database kosong berarti mesin generatif lengkap sudah tersedia; kemampuan inti harus benar-benar diimplementasikan dan diuji.
 
 ## 5. Tata AI Master Database
 
-Pengembang dapat menyediakan paket pengetahuan resmi yang dapat diunduh secara opsional.
+Master Database dasar versi Indonesia ikut dikemas di dalam APK agar setiap instalasi debug memiliki pengetahuan awal tanpa internet. Paket tambahan yang lebih besar/khusus dapat disediakan terpisah untuk diunduh secara opsional.
 
-Kategori awal yang dapat dikembangkan:
+Kategori yang dikembangkan:
 - Pengetahuan umum.
 - Materi SD, SMP, dan SMA.
 - Matematika dan sains.
@@ -69,8 +70,11 @@ Kategori awal yang dapat dikembangkan:
 - Pengetahuan kehidupan sehari-hari.
 
 Ketentuan:
-- Paket terpisah dari APK dan dapat diunduh sesuai pilihan pengguna.
-- Setelah diunduh, paket dapat digunakan offline.
+- Paket dasar bawaan dikemas sebagai aset JSON di APK, lalu diimpor satu kali ke tabel Master Database terenkripsi saat aplikasi pertama kali dijalankan.
+- Penyimpanan Master Database dipisahkan dari tabel pengetahuan pribadi dan Learning Lab; perintah hapus seluruh pengetahuan pribadi tidak boleh menghapus Master Database.
+- Seed harus idempoten dan berversi agar pembukaan aplikasi berikutnya tidak menggandakan entri.
+- Paket tambahan yang lebih besar dapat tetap terpisah dari APK dan diunduh sesuai pilihan pengguna.
+- Setelah terpasang, seluruh paket dapat digunakan offline.
 - Memiliki versi, kategori, ukuran, sumber, tanggal pembaruan, dan identitas penerbit.
 - Dapat diperbarui, dinonaktifkan, atau dihapus tanpa merusak database pribadi.
 - Pengguna dapat memilih kategori/paket yang dibutuhkan, bukan wajib mengunduh semuanya.
@@ -162,7 +166,7 @@ Tata tidak boleh mengarang fakta untuk menutupi kekosongan pengetahuan. Ketidakp
 3. **Learning Lab:** bangun alur input, pratinjau, persetujuan, koreksi, dan penghapusan.
 4. **Format paket:** tetapkan format paket pengetahuan berversi, skema, validasi, metadata, dan batas ukuran.
 5. **Impor/ekspor lokal:** implementasikan berbagi berkas yang aman dan dapat diuji.
-6. **Master Database:** sediakan paket resmi opsional dan mekanisme pembaruannya.
+6. **Master Database:** perluas paket bawaan Indonesia (sekolah dan sehari-hari), uji retrieval, ukuran APK, waktu seed, dan migrasi; kemudian sediakan paket resmi tambahan serta mekanisme pembaruannya.
 7. **Berbagi ant perangkat:** tambahkan pairing dan transfer lokal melalui metode yang didukung perangkat.
 8. **Keamanan dan rilis:** uji privasi, integritas, migrasi, performa perangkat rendah, dan pemulihan data.
 
@@ -170,7 +174,7 @@ Urutan dapat disesuaikan berdasarkan hasil audit, tetapi keamanan, pemisahan dat
 
 ## 13. Kriteria keberhasilan
 
-- Instalasi baru tidak berisi pengetahuan uji developer.
+- Instalasi baru berisi Master Database resmi/bawaan yang telah dikurasi, bukan data uji developer; database pribadi dan Learning Lab tetap kosong.
 - Pengguna dapat menggunakan Learning Lab untuk menambahkan dan mengelola pengetahuan.
 - Pengetahuan pribadi tetap lokal kecuali pengguna secara eksplisit mengekspornya.
 - Paket resmi dapat dipasang dan digunakan offline.

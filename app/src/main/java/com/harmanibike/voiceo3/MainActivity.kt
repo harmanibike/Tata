@@ -310,61 +310,97 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun showNavigationMenu() {
         val drawer = android.app.Dialog(this)
-        val screenWidth = resources.displayMetrics.widthPixels
-        val drawerWidth = (screenWidth * 0.80f).toInt()
         val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
         val drawerOnSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val drawerMuted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         val drawerOutline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
         val drawerSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
         val drawerOnSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(drawerSurface)
-            setPadding(dp(18), dp(12), dp(18), dp(14))
+            setPadding(dp(18), dp(10), dp(18), dp(14))
         }
 
+        // Bilah aksi atas: tombol utama sejajar di kiri, tutup selalu di kanan.
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = MaterialTextView(this).apply {
-            text = "Tata AI"
-            textSize = 23f
-            setTextColor(drawerOnSurface)
-            setTypeface(null, android.graphics.Typeface.BOLD)
+        fun topAction(icon: Int, label: String, action: () -> Unit): MaterialButton {
+            return MaterialButton(this).apply {
+                text = label
+                textSize = 13f
+                isAllCaps = false
+                gravity = Gravity.CENTER
+                setIconResource(icon)
+                iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                iconPadding = dp(7)
+                setTextColor(drawerOnSurface)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
+                cornerRadius = dp(14)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(46)
+                minWidth = dp(48)
+                setPadding(dp(12), 0, dp(12), 0)
+                rippleColor = android.content.res.ColorStateList.valueOf(drawerOutline)
+                contentDescription = label
+                setOnClickListener {
+                    drawer.dismiss()
+                    action()
+                }
+            }
         }
-        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(62), 1f))
+        val newChat = topAction(R.drawable.ic_edit, "Obrolan baru") { startNewChat() }
+        topBar.addView(newChat, LinearLayout.LayoutParams(-2, dp(46)).apply {
+            rightMargin = dp(8)
+        })
         val search = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_search)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Cari percakapan"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
+            cornerRadius = dp(14)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(48)
-            minHeight = dp(48)
+            minWidth = dp(46)
+            minHeight = dp(46)
             setOnClickListener {
                 drawer.dismiss()
                 showChatSearchDialog()
             }
         }
-        topBar.addView(search, LinearLayout.LayoutParams(dp(48), dp(52)))
+        topBar.addView(search, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val topSpacer = View(this)
+        topBar.addView(topSpacer, LinearLayout.LayoutParams(0, 1, 1f))
         val close = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_close)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Tutup navigasi"
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
+            cornerRadius = dp(14)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(44)
-            minHeight = dp(48)
+            minWidth = dp(46)
+            minHeight = dp(46)
             setOnClickListener { drawer.dismiss() }
         }
-        topBar.addView(close, LinearLayout.LayoutParams(dp(42), dp(52)))
+        topBar.addView(close, LinearLayout.LayoutParams(dp(46), dp(46)))
         panel.addView(topBar)
+
+        val brand = MaterialTextView(this).apply {
+            text = "Tata AI"
+            textSize = 22f
+            setTextColor(drawerOnSurface)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(dp(4), dp(18), dp(4), dp(8))
+        }
+        panel.addView(brand)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -373,7 +409,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(14), 0, dp(16))
+            setPadding(0, dp(6), 0, dp(16))
         }
 
         fun addSection(title: String) {
@@ -512,63 +548,46 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val divider = View(this).apply { setBackgroundColor(drawerOutline) }
         panel.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
             topMargin = dp(8)
-            bottomMargin = dp(12)
+            bottomMargin = dp(10)
         })
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val newChat = MaterialButton(this).apply {
-            text = "Obrolan baru"
-            textSize = 15f
+        val settings = MaterialButton(this).apply {
+            text = "Pengaturan"
+            textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(R.drawable.ic_edit)
+            setIconResource(R.drawable.ic_settings)
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(10)
+            iconPadding = dp(8)
             setTextColor(drawerOnSecondary)
             backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(18)
+            cornerRadius = dp(16)
             insetTop = 0
             insetBottom = 0
-            minHeight = dp(54)
-            setOnClickListener {
-                drawer.dismiss()
-                startNewChat()
-            }
-        }
-        footer.addView(newChat, LinearLayout.LayoutParams(0, dp(58), 1f).apply {
-            rightMargin = dp(12)
-        })
-        val profile = MaterialTextView(this).apply {
-            text = "T"
-            textSize = 19f
-            gravity = Gravity.CENTER
-            setTextColor(drawerOnSecondary)
-            background = rounded(drawerSecondary, 32)
-            isClickable = true
-            isFocusable = true
-            contentDescription = "Pengaturan Tata"
+            minHeight = dp(48)
             setOnClickListener {
                 drawer.dismiss()
                 showSettingsMenu()
             }
         }
-        footer.addView(profile, LinearLayout.LayoutParams(dp(50), dp(50)))
+        footer.addView(settings, LinearLayout.LayoutParams(-1, dp(50)))
         panel.addView(footer)
 
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
-            setLayout(drawerWidth, -1)
-            setGravity(Gravity.START)
+            setLayout(-1, -1)
+            setGravity(Gravity.TOP or Gravity.START)
             setWindowAnimations(R.style.NavigationDrawerAnimation)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            attributes = attributes.apply { dimAmount = 0.42f }
+            attributes = attributes.apply { dimAmount = 0.32f }
         }
         drawer.show()
-        drawer.window?.setLayout(drawerWidth, -1)
+        drawer.window?.setLayout(-1, -1)
     }
 
     private fun ensureActiveChatSession(): Long {

@@ -79,7 +79,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
     private var activeChatSessionId: Long = -1L
-    // Satu soal latihan aktif di memori sesi; tidak disimpan otomatis.\n    private var activeMathPractice: MathPracticeSession? = null\n    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+    // Satu soal latihan aktif di memori sesi; tidak disimpan otomatis.
+    private var activeMathPractice: MathPracticeSession? = null
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { refreshConnectionStatus() }
         override fun onLost(network: Network) { refreshConnectionStatus() }
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) { refreshConnectionStatus() }

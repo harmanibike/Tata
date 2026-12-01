@@ -353,8 +353,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             hint = "Kirim pesan ke Tata"
             textSize = 15f
             setTextColor(ink)
-            setHintTextColor(Color.rgb(145, 148, 155))
-            background = rounded(surface, 24)
+            setHintTextColor(muted)
+            background = rounded(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface), 24)
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -842,10 +842,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         runOnUiThread {
             if (!::connectionStatusView.isInitialized) return@runOnUiThread
             connectionStatusView.text = if (connected) "● ONLINE" else "● OFFLINE"
-            connectionStatusView.background = rounded(
-                if (connected) Color.rgb(19, 184, 126) else Color.rgb(110, 110, 118),
-                18
+            val statusBackground = MaterialColors.getColor(
+                this,
+                if (connected) com.google.android.material.R.attr.colorPrimaryContainer
+                else com.google.android.material.R.attr.colorSecondaryContainer,
+                Color.DKGRAY
             )
+            val statusForeground = MaterialColors.getColor(
+                this,
+                if (connected) com.google.android.material.R.attr.colorOnPrimaryContainer
+                else com.google.android.material.R.attr.colorOnSecondaryContainer,
+                Color.WHITE
+            )
+            connectionStatusView.setTextColor(statusForeground)
+            connectionStatusView.background = rounded(statusBackground, 18)
             if (selectedVoiceNetworkMode != connected && ttsReady) {
                 applyVoiceForConnection(connected)
             }
@@ -3403,7 +3413,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val introView = MaterialTextView(this).apply {
                 text = intro
                 textSize = 14f
-                setTextColor(Color.rgb(75, 80, 90))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
                 setPadding(0, dp(2), 0, dp(10))
                 setLineSpacing(dp(3).toFloat(), 1.0f)
             }
@@ -3415,15 +3425,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(11), dp(12), dp(11))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.rgb(230, 232, 236))
+                    setColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE))
+                    cornerRadius = dp(16).toFloat()
+                    setStroke(dp(1), MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY))
                 }
             }
             val sourceView = MaterialTextView(this).apply {
                 text = article.source
                 textSize = 11f
-                setTextColor(Color.rgb(37, 99, 180))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.BLUE))
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
             card.addView(sourceView)
@@ -3431,7 +3441,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val titleView = MaterialTextView(this).apply {
                 text = article.title
                 textSize = 15f
-                setTextColor(Color.rgb(32, 33, 36))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(0, dp(5), 0, dp(5))
                 setLineSpacing(dp(2).toFloat(), 1.0f)
@@ -3442,7 +3452,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val descriptionView = MaterialTextView(this).apply {
                     text = article.description.take(280)
                     textSize = 13f
-                    setTextColor(Color.rgb(85, 90, 100))
+                    setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
                     setLineSpacing(dp(2).toFloat(), 1.0f)
                 }
                 card.addView(descriptionView)
@@ -3452,7 +3462,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val dateView = MaterialTextView(this).apply {
                     text = article.published
                     textSize = 11f
-                    setTextColor(Color.rgb(125, 130, 138))
+                    setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
                     setPadding(0, dp(7), 0, dp(3))
                 }
                 card.addView(dateView)

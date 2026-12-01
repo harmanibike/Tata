@@ -316,6 +316,46 @@ class KnowledgeMatcherTest {
         assertTrue(KnowledgeMatcher.rank("Indonesia", notes, 3).isEmpty())
     }
 
+
+    @Test
+    fun equatorSpellingVariantsFindTheSameApprovedDefinition() {
+        val lesson = KnowledgeEntry(
+            question = "Apa itu garis khatulistiwa?",
+            keywords = emptyList(),
+            answer = "Garis khatulistiwa adalah garis khayal yang mengelilingi Bumi dan membagi Bumi menjadi belahan utara dan selatan."
+        )
+        listOf(
+            "Apa itu katulistiwa?",
+            "Apa itu khatulistiwa?",
+            "Apa itu garis ekuator?",
+            "Garis khatulistiwa adalah"
+        ).forEach { query ->
+            val result = KnowledgeMatcher.rank(query, listOf(lesson))
+            assertEquals("Query: $query", lesson.answer, result.firstOrNull()?.entry?.answer)
+        }
+    }
+
+    @Test
+    fun answerTermsCanRetrieveKnowledgeWhenQuestionUsesDifferentWording() {
+        val lesson = KnowledgeEntry(
+            question = "Apa itu garis khatulistiwa?",
+            keywords = emptyList(),
+            answer = "Garis khatulistiwa adalah garis khayal yang mengelilingi Bumi."
+        )
+        val result = KnowledgeMatcher.rank("Garis khayal", listOf(lesson))
+        assertEquals(lesson.answer, result.firstOrNull()?.entry?.answer)
+    }
+
+    @Test
+    fun equatorAliasDoesNotCauseUnrelatedTopicToMatch() {
+        val lesson = KnowledgeEntry(
+            question = "Apa itu garis khatulistiwa?",
+            keywords = emptyList(),
+            answer = "Garis khatulistiwa adalah garis khayal yang mengelilingi Bumi."
+        )
+        assertTrue(KnowledgeMatcher.rank("cara memperbaiki sepeda", listOf(lesson)).isEmpty())
+    }
+
     @Test
     fun answerComposerSkipsBlankRecordsAndReturnsSingleAnswerWithoutPreamble() {
         val answer = KnowledgeAnswerComposer.compose("tes", listOf(

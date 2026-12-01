@@ -147,7 +147,7 @@ class CommandRouter(
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()
-                    else {
+                    } else {
                         val conversationalAnswer = offlineConversation.respond(normalizedCommand)
                         if (conversationalAnswer != null) conversationalAnswer
                         else {
@@ -186,15 +186,8 @@ class CommandRouter(
             val health = if (deterministic == null && learned == null && builtIn == null) {
                 HealthKnowledge.answer(question)
             } else null
-            val online = if (
-                deterministic == null && learned == null && builtIn == null && health == null &&
-                networkHelper.hasInternetConnection()
-            ) {
-                runCatching { networkHelper.searchWeb(question, maxResults = 3) }
-                    .getOrNull()?.takeIf { it.isNotBlank() }?.let { composeResearchAnswer(it) }
-            } else null
             val model = if (
-                deterministic == null && learned == null && builtIn == null && health == null && online == null
+                deterministic == null && learned == null && builtIn == null && health == null
             ) {
                 withContext(Dispatchers.IO) {
                     localLlmEngine.generate(
@@ -206,10 +199,10 @@ class CommandRouter(
             } else null
             val composed = if (
                 deterministic == null && learned == null && builtIn == null &&
-                health == null && online == null && model == null
+                health == null && model == null
             ) reasoningCoordinator.compose(question)?.answer else null
 
-            val answer = deterministic ?: learned ?: builtIn ?: health ?: online ?: model ?: composed
+            val answer = deterministic ?: learned ?: builtIn ?: health ?: model ?: composed
                 ?: "Belum ada jawaban yang cukup kuat di pengetahuan lokal Tata. Saya tidak akan menebak."
             "${index + 1}. $question\n$answer"
         }

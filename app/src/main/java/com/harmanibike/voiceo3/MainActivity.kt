@@ -160,6 +160,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var localModelStore: LocalModelStore
     private lateinit var localLlmEngine: LocalLlmEngine
     private lateinit var logView: LinearLayout
+    private lateinit var welcomePanel: View
     private lateinit var chatScrollView: ScrollView
     private lateinit var messageInput: EditText
     private lateinit var listenButton: CircleSpectrumView
@@ -219,7 +220,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (restoredMessages.isNotEmpty()) {
                 restoredMessages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
             } else {
-                appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.", persist = false)
+                showWelcomePanel()
             }
             requestAudioPermission()
             setupSpeechRecognizer()
@@ -350,11 +351,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setBackgroundColor(page)
             setPadding(dp(16), dp(14), dp(16), dp(18))
         }
+        val chatCanvas = FrameLayout(this)
         logView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(1), dp(4), dp(1), dp(12))
         }
-        chatScrollView.addView(logView)
+        chatCanvas.addView(logView, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        welcomePanel = createWelcomePanel(ink, muted, page)
+        chatCanvas.addView(welcomePanel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        chatScrollView.addView(chatCanvas, ScrollView.LayoutParams(-1, -1))
         root.addView(chatScrollView, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // Composer mengambang dengan satu bidang input tanpa garis outline ganda.
@@ -408,6 +413,95 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         composerFrame.addView(composerShell, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
         root.addView(composerFrame, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+    }
+
+    private fun createWelcomePanel(ink: Int, muted: Int, page: Int): View {
+        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
+        val outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(18), dp(22), dp(18))
+        }
+        val sparkle = MaterialTextView(this).apply {
+            text = "✦  ✧"
+            textSize = 54f
+            gravity = Gravity.CENTER
+            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondary, 0xFFAAA5D8.toInt()))
+            setPadding(0, 0, 0, dp(20))
+        }
+        panel.addView(sparkle, LinearLayout.LayoutParams(-1, -2))
+        val heading = MaterialTextView(this).apply {
+            text = "Bagaimana saya bisa membantu?"
+            textSize = 23f
+            setTextColor(ink)
+            setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD))
+            gravity = Gravity.CENTER
+        }
+        panel.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        val subtitle = MaterialTextView(this).apply {
+            text = "Pilih saran atau ketik pesan Anda"
+            textSize = 15f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(30))
+        }
+        panel.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
+
+        val suggestions = listOf(
+            "Buatkan puisi tentang alam",
+            "Jelaskan fisika kuantum secara sederhana",
+            "Buat rencana perjalanan 3 hari ke Paris"
+        )
+        suggestions.forEach { prompt ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(13), dp(16), dp(13))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(surface)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), outline)
+                }
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Kirim saran: $prompt"
+                setOnClickListener {
+                    messageInput.setText(prompt)
+                    submitTypedMessage()
+                }
+            }
+            val hintIcon = MaterialTextView(this).apply {
+                text = "✧"
+                textSize = 23f
+                setTextColor(primary)
+                gravity = Gravity.CENTER
+            }
+            item.addView(hintIcon, LinearLayout.LayoutParams(dp(34), dp(34)))
+            val label = MaterialTextView(this).apply {
+                text = prompt
+                textSize = 14f
+                setTextColor(ink)
+                setPadding(dp(10), 0, dp(8), 0)
+            }
+            item.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+            val arrow = MaterialTextView(this).apply {
+                text = "›"
+                textSize = 27f
+                setTextColor(muted)
+                gravity = Gravity.CENTER
+            }
+            item.addView(arrow, LinearLayout.LayoutParams(dp(22), dp(34)))
+            panel.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(12)
+            })
+        }
+        return panel
+    }
+
+    private fun showWelcomePanel() {
+        if (::welcomePanel.isInitialized) welcomePanel.visibility = View.VISIBLE
     }
 
     /** Close the keyboard after submission so the conversation and Tata's answer take focus. */
@@ -730,10 +824,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             -1L
         }
         logView.removeAllViews()
+        showWelcomePanel()
         lastUserQuestionForCorrection = ""
         messageInput.setText("")
         messageInput.requestFocus()
-        appendLog("Tata", "Obrolan baru dimulai. Ada yang bisa saya bantu?", persist = false)
     }
 
     private fun loadChatSession(sessionId: Long) {
@@ -750,7 +844,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         logView.removeAllViews()
         lastUserQuestionForCorrection = ""
         if (messages.isEmpty()) {
-            appendLog("Tata", "Percakapan ini masih kosong.", persist = false)
+            showWelcomePanel()
         } else {
             messages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
         }
@@ -3382,6 +3476,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun appendLog(speaker: String, message: String, persist: Boolean = true) {
         if (!::logView.isInitialized) return
+        if (::welcomePanel.isInitialized) welcomePanel.visibility = View.GONE
         val isUser = speaker == "Anda"
         val isAssistant = speaker == "Tata AI" || speaker == "Tata"
         val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(message) else TataSafetyFilter.protectOutput(message)

@@ -32,7 +32,7 @@ internal class MathPracticeSession private constructor(
             2 -> secondHint()
             else -> {
                 isComplete = true
-                "Belum apa-apa, kita pelajari bersama. Jawaban yang benar adalah $expected. $explanation() Coba ulangi soal serupa agar semakin paham."
+                "Belum apa-apa, kita pelajari bersama. Jawaban yang benar adalah $expected. ${explanation()} Coba ulangi soal serupa agar semakin paham."
             }
         }
     }

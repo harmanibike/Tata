@@ -49,7 +49,7 @@ class TataIntentClassifier {
         "apa penyebabnya", "apa dampaknya", "apa akibatnya",
         "bagaimana penerapannya", "bagaimana prosesnya",
         "bagaimana cara kerjanya", "bagaimana cara memeriksanya",
-        "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana",
+        "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana",\n        "rekomendasi lainnya", "rekomendasi lain", "opsi lainnya", "pilihan lainnya",\n        "yang paling cocok", "mana yang paling sesuai", "pilih yang mana",
         "mengapa demikian", "kenapa begitu", "bagaimana dengan itu",
         "kalau sudah", "kalau begitu", "setelah diganti", "sesudah diganti",
         "masih sama", "tetap sama", "masih begitu", "tetap begitu",

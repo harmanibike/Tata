@@ -437,7 +437,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(drawerSurface)
-            setPadding(dp(18), dp(10), dp(18), dp(14))
+            setPadding(dp(14), dp(8), dp(14), dp(10))
         }
 
         // Bilah aksi atas: tombol utama sejajar di kiri, tutup selalu di kanan.
@@ -457,13 +457,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 setIconSize(dp(20))
                 iconPadding = dp(8)
                 setTextColor(drawerOnSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-                cornerRadius = dp(14)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                cornerRadius = dp(12)
                 insetTop = 0
                 insetBottom = 0
-                minHeight = dp(46)
-                minWidth = dp(48)
-                setPadding(dp(12), 0, dp(12), 0)
+                minHeight = dp(44)
+                minWidth = dp(44)
+                setPadding(dp(8), 0, dp(8), 0)
                 rippleColor = android.content.res.ColorStateList.valueOf(drawerOutline)
                 contentDescription = label
                 setOnClickListener {
@@ -473,7 +473,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         val newChat = topAction(R.drawable.ic_edit, "Obrolan baru") { startNewChat() }
-        topBar.addView(newChat, LinearLayout.LayoutParams(-2, dp(46)).apply {
+        topBar.addView(newChat, LinearLayout.LayoutParams(-2, dp(44)).apply {
             rightMargin = dp(8)
         })
         val search = MaterialButton(this).apply {
@@ -482,8 +482,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setIconSize(dp(22))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Cari percakapan"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(14)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+            cornerRadius = dp(12)
             insetTop = 0
             insetBottom = 0
             minWidth = dp(46)
@@ -502,8 +502,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setIconSize(dp(22))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
             contentDescription = "Tutup navigasi"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
-            cornerRadius = dp(14)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+            cornerRadius = dp(12)
             insetTop = 0
             insetBottom = 0
             minWidth = dp(46)
@@ -515,10 +515,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val brand = MaterialTextView(this).apply {
             text = "Tata AI"
-            textSize = 22f
+            textSize = 18f
             setTextColor(drawerOnSurface)
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(dp(4), dp(18), dp(4), dp(8))
+            setPadding(dp(4), dp(12), dp(4), dp(4))
         }
         panel.addView(brand)
 
@@ -538,7 +538,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 textSize = 11f
                 setTextColor(drawerMuted)
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(10), dp(18), dp(8), dp(8))
+                setPadding(dp(10), dp(14), dp(8), dp(6))
             }
             menuContent.addView(heading)
         }
@@ -553,15 +553,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
                 setIconSize(dp(20))
-                iconPadding = dp(16)
+                iconPadding = dp(12)
                 setTextColor(drawerOnSurface)
                 backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
                 cornerRadius = dp(14)
                 insetTop = 0
                 insetBottom = 0
-                minHeight = dp(52)
+                minHeight = dp(46)
                 elevation = 0f
-                setPadding(dp(14), 0, dp(12), 0)
+                setPadding(dp(10), 0, dp(10), 0)
                 rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
                 contentDescription = label
                 setOnClickListener {
@@ -569,12 +569,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     action()
                 }
             }
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(54)).apply {
-                bottomMargin = dp(3)
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                bottomMargin = dp(1)
             })
         }
 
-        addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
@@ -621,7 +620,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         loadChatSession(session.id)
                     }
                 }
-                row.addView(open, LinearLayout.LayoutParams(0, dp(54), 1f))
+                row.addView(open, LinearLayout.LayoutParams(0, dp(48), 1f))
                 val remove = MaterialButton(this).apply {
                     text = ""
                     setIconResource(R.drawable.ic_close)
@@ -631,8 +630,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
                     insetTop = 0
                     insetBottom = 0
-                    minWidth = dp(44)
-                    minHeight = dp(48)
+                    minWidth = dp(40)
+                    minHeight = dp(44)
                     setOnClickListener {
                         FullScreenMaterialAlertDialogBuilder(this@MainActivity)
                             .setTitle("Hapus percakapan?")
@@ -658,9 +657,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             .show()
                     }
                 }
-                row.addView(remove, LinearLayout.LayoutParams(dp(44), dp(54)))
-                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(54)).apply {
-                    bottomMargin = dp(4)
+                row.addView(remove, LinearLayout.LayoutParams(dp(40), dp(48)))
+                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(48)).apply {
+                    bottomMargin = dp(2)
                 })
             }
         }
@@ -682,7 +681,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(android.R.drawable.ic_menu_preferences)
+            setIconResource(R.drawable.ic_settings)
             setIconSize(dp(20))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
@@ -711,7 +710,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             attributes = attributes.apply { dimAmount = 0.32f }
         }
         drawer.show()
-        drawer.window?.setLayout(-1, -1)
+        val screenWidth = resources.displayMetrics.widthPixels
+        val drawerWidth = minOf((screenWidth * 0.80f).toInt(), dp(360))
+        drawer.window?.setLayout(drawerWidth, -1)
     }
 
     private fun ensureActiveChatSession(): Long {

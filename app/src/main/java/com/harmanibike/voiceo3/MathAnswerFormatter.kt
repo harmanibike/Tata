@@ -11,6 +11,7 @@ internal class MathAnswerFormatter {
 
     fun format(question: String, rawAnswer: String, requestedLevel: Level = Level.AUTO): String {
         val clean = rawAnswer.trim()
+        MathLearningCoach().teach(question, clean)?.let { return it }
         multiplicationExplanation(question, clean)?.let { return it }
 
         // Jawaban mesin spesialis yang sudah memiliki langkah dipertahankan.

@@ -979,8 +979,8 @@ class KnowledgeStore private constructor(
             require(question.isNotBlank() && answer.isNotBlank()) {
                 "Pertanyaan atau jawaban pada data ke-${i + 1} kosong."
             }
-            val raw = item.optJSONArray("keywords") ?: JSONArray()
-            val keywords = (0 until raw.length()).map { raw.optString(it).trim() }.filter { it.isNotBlank() }
+            // Abaikan kata kunci lama; selalu bangun ulang dari pertanyaan dan jawaban.
+            val keywords = LearningKeywordExtractor.extract(question, answer)
             validated += KnowledgeEntry(question, keywords, answer, item.optString("source").trim().take(1000))
         }
         val db = writableDatabase
@@ -1023,8 +1023,8 @@ class KnowledgeStore private constructor(
             require(question.isNotBlank() && answer.isNotBlank()) {
                 "Pertanyaan dan jawaban pada data ke-${i + 1} wajib diisi."
             }
-            val raw = item.optJSONArray("keywords") ?: JSONArray()
-            val keywords = (0 until raw.length()).map { raw.optString(it).trim() }.filter { it.isNotBlank() }
+            // Abaikan kata kunci lama; selalu bangun ulang dari pertanyaan dan jawaban.
+            val keywords = LearningKeywordExtractor.extract(question, answer)
             validated += KnowledgeEntry(question, keywords, answer, item.optString("source").trim().take(1000))
         }
         val db = writableDatabase
@@ -1065,9 +1065,8 @@ class KnowledgeStore private constructor(
             require(question.isNotBlank() && answer.isNotBlank()) {
                 "Pertanyaan atau jawaban pengetahuan ke-${i + 1} wajib diisi."
             }
-            val raw = item.optJSONArray("keywords") ?: JSONArray()
-            val keywords = (0 until raw.length()).map { raw.optString(it).trim() }
-                .filter { it.isNotBlank() }
+            // Kata kunci dari backup bisa berasal dari algoritma lama; jangan dipakai lagi.
+            val keywords = LearningKeywordExtractor.extract(question, answer)
             validatedKnowledge += KnowledgeEntry(
                 question, keywords, answer, item.optString("source").trim().take(1000)
             )

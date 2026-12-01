@@ -96,13 +96,20 @@ object KnowledgeMatcher {
     }
 
     private enum class QuestionIntent {
-        DEFINITION, FUNCTION, PROCEDURE, MECHANISM, CAUSE, EFFECT, COMPARISON
+        DEFINITION, PERSON_IDENTITY, DATE_EVENT, DATE_DAY,
+        FUNCTION, PROCEDURE, MECHANISM, CAUSE, EFFECT, COMPARISON
     }
 
     /** Detects the requested answer shape without guessing the topic's factual meaning. */
     private fun intentOf(value: String): QuestionIntent? {
         val text = normalize(value)
         return when {
+            Regex("\\b(hari apa|hari apakah)\\b").containsMatchIn(text) ->
+                QuestionIntent.DATE_DAY
+            Regex("\\b(kapan|tanggal berapa)\\b").containsMatchIn(text) ->
+                QuestionIntent.DATE_EVENT
+            Regex("\\b(siapa (penemu|pencipta|pembuat|presiden|tokoh|pendiri)|siapa nama)\\b").containsMatchIn(text) ->
+                QuestionIntent.PERSON_IDENTITY
             Regex("\\b(perbedaan|bedanya|berbeda|dibandingkan)\\b").containsMatchIn(text) ->
                 QuestionIntent.COMPARISON
             Regex("\\b(penyebab|penyebabnya|alasan|mengapa|kenapa)\\b").containsMatchIn(text) ->

@@ -17,9 +17,11 @@ internal class MathPracticeSession private constructor(
 
     fun answer(rawAnswer: String): String? {
         if (isComplete) return null
-        val value = rawAnswer.trim().replace(Regex("(?i)^(jawabannya|hasilnya|jawaban saya)\\s*[:=]?\\s*"), "")
-            .replace(".", "").replace(",", "")
-            .toLongOrNull() ?: return null
+        val cleanAnswer = rawAnswer.trim()
+            .replace(Regex("(?i)^(jawabannya|hasilnya|jawaban saya)\\s*[:=]?\\s*"), "")
+            .trim().trimEnd('.', '!', '?')
+        if (!cleanAnswer.matches(Regex("-?\\d+"))) return null
+        val value = cleanAnswer.toLongOrNull() ?: return null
 
         if (value == expected) {
             isComplete = true

@@ -58,7 +58,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val onSurface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
             val surface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
             val surfaceContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface)
-            val titleText = dialog.findViewById<TextView>(android.R.id.alertTitle)?.text?.toString().orEmpty().ifBlank { "Tata AI" }
+            val titleId = dialogContext.resources.getIdentifier("alertTitle", "id", "android")
+            val titleText = if (titleId != 0) dialog.findViewById<TextView>(titleId)?.text?.toString().orEmpty() else ""
+            val resolvedTitle = titleText.ifBlank { "Tata AI" }
             val header = LinearLayout(dialogContext).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

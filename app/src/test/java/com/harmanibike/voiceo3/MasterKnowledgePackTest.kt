@@ -53,7 +53,7 @@ class MasterKnowledgePackTest {
 
     @Test
     fun v2SchoolQuestionCanBeRetrieved() {
-        val matches = KnowledgeMatcher.rank("Bagaimana menghitung median?", loadEntries(2), 3)
+        val matches = KnowledgeMatcher.rank("Apa yang dimaksud median?", loadEntries(2), 3)
         assertFalse("Expected V2 to answer a school question", matches.isEmpty())
         assertTrue(matches.first().entry.answer.contains("nilai tengah", ignoreCase = true))
     }

@@ -33,6 +33,18 @@ class KnowledgeSelfCorrectionEngineTest {
     }
 
     @Test
+    fun suggestsSentenceEndingWhenOnlyPunctuationIsMissing() {
+        val entry = KnowledgeEntry(
+            question = "Apa itu gravitasi?",
+            keywords = emptyList(),
+            answer = "Gravitasi adalah gaya tarik-menarik antar benda",
+            source = "Buku IPA"
+        )
+        val finding = KnowledgeSelfCorrectionEngine.evaluate(listOf(entry)).single()
+        assertEquals("Gravitasi adalah gaya tarik-menarik antar benda.", finding.suggestedAnswer)
+    }
+
+    @Test
     fun detectsDuplicateQuestionsRegardlessOfCasePunctuationAndSpacing() {
         val entries = listOf(
             KnowledgeEntry("Apa itu Bumi?", emptyList(), "Planet tempat kita tinggal.", "Buku"),

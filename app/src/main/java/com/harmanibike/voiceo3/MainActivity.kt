@@ -672,7 +672,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             textSize = 14f
             isAllCaps = false
             gravity = Gravity.CENTER
-            setIconResource(R.drawable.ic_settings)
+            setIconResource(android.R.drawable.ic_menu_preferences)
             setIconSize(dp(20))
             iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
             iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START

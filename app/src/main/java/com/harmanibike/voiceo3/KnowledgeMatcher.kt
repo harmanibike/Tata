@@ -29,13 +29,13 @@ object KnowledgeMatcher {
         val queryIntent = intentOf(query)
         val documentFrequency = queryTokens.associateWith { token ->
             entries.count { entry ->
-                (listOf(entry.question) + entry.keywords).flatMap(::tokens).contains(token)
+                (listOf(entry.question, entry.answer) + entry.keywords).flatMap(::tokens).contains(token)
             }
         }
 
         return entries.mapNotNull { entry ->
             val questionNormalized = normalize(entry.question)
-            val allTerms = listOf(entry.question) + entry.keywords
+            val allTerms = listOf(entry.question, entry.answer) + entry.keywords
             val entryTokens = allTerms.flatMap(::tokens).toSet()
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
@@ -89,7 +89,7 @@ object KnowledgeMatcher {
                 (!intentMismatch && overlap.size >= 2 && coverage >= 0.35) ||
                 (!intentMismatch && overlap.size == 1 && queryTokens.size <= 3 &&
                     overlap.first().length >= 7 &&
-                    overlap.first() !in canonicalTerms.values &&
+                    (overlap.first() !in canonicalTerms.values || overlap.first() in distinctiveCanonicalTerms) &&
                     overlap.first() !in genericSingleMatchTerms)
             if (enoughEvidence && score > 0.0) KnowledgeMatch(entry, score) else null
         }.sortedByDescending { it.score }.take(limit)
@@ -116,7 +116,7 @@ object KnowledgeMatcher {
                 QuestionIntent.MECHANISM
             Regex("\\b(cara|langkah|panduan|memperbaiki|mengatasi|merawat|membuat|menggunakan)\\b").containsMatchIn(text) ->
                 QuestionIntent.PROCEDURE
-            Regex("\\b(pengertian|arti|maksud|apa itu|siapa itu)\\b").containsMatchIn(text) ->
+            Regex("\\b(pengertian|arti|maksud|apa itu|siapa itu|adalah|merupakan)\\b").containsMatchIn(text) ->
                 QuestionIntent.DEFINITION
             else -> null
         }
@@ -134,7 +134,14 @@ object KnowledgeMatcher {
         "masyarakat", "penduduk", "wilayah", "daerah", "kota"
     )
 
+    private val distinctiveCanonicalTerms = setOf("khatulistiwa")
+
     private val canonicalTerms = mapOf(
+        // Common spelling and naming variants for the equator.
+        "katulistiwa" to "khatulistiwa",
+        "khatulistiwa" to "khatulistiwa",
+        "ekuator" to "khatulistiwa",
+        "equator" to "khatulistiwa",
         // Equivalent question wording.
         "fungsi" to "manfaat",
         "fungsinya" to "manfaat",

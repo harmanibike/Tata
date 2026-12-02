@@ -7,7 +7,7 @@ class TataSpeechTextNormalizerTest {
     @Test
     fun readsTriangleAreaFormulaNaturallyInIndonesian() {
         assertEquals(
-            "L sama dengan setengah dikali a dikali t",
+            "luas sama dengan setengah dikali alas dikali tinggi",
             TataSpeechTextNormalizer.normalize("L = 1/2 × a × t")
         )
     }

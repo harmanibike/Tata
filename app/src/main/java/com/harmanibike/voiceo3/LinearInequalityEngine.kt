@@ -13,7 +13,7 @@ internal class LinearInequalityEngine {
         text = text.replace(Regex("^(selesaikan|tentukan|hitung)"), "")
 
         val operator = listOf("<=", ">=", "≤", "≥", "<", ">").firstOrNull { text.contains(it) } ?: return null
-        if (text.count { it == '<' || it == '>' } != 1) return null
+        if (text.count { it == '<' || it == '>' || it == '≤' || it == '≥' } != 1) return null
         val sides = text.split(operator)
         if (sides.size != 2 || sides.any { it.isBlank() }) return null
         val left = parseLinear(sides[0]) ?: return null

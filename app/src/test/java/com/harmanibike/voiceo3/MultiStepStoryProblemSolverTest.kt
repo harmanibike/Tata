@@ -69,9 +69,10 @@ class MultiStepStoryProblemSolverTest {
     }
 
     @Test fun recognizesEveryContainerMultiplicationPhrase() {
-        val answer = solver.solve("Ada 3 rak, setiap rak berisi 4 buku. Berapa jumlah buku?")
+        val answer = solver.solve("Ada 3 rak, setiap rak berisi 4 buku, lalu membeli 2 buku lagi. Berapa jumlah buku?")
         assertNotNull(answer)
         assertTrue(answer!!.contains("3 × 4 = 12"))
+        assertTrue(answer.contains("12 + 2 = 14"))
     }
 
     @Test fun recognizesEqualSharingPhrase() {

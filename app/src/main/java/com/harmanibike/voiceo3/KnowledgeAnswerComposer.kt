@@ -5,21 +5,45 @@ package com.harmanibike.voiceo3
  * This is evidence aggregation, not free-form factual generation.
  */
 object KnowledgeAnswerComposer {
+    private val countryNames = listOf(
+        "indonesia", "malaysia", "singapura", "singapore", "brunei",
+        "thailand", "filipina", "philippines", "vietnam", "kamboja",
+        "laos", "myanmar", "timor leste", "australia", "jepang", "japan",
+        "china", "tiongkok", "india", "amerika serikat", "united states",
+        "inggris", "united kingdom", "kanada", "canada"
+    )
+
+    fun isCountrySpecific(query: String): Boolean =
+        countryNames.any { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(query.lowercase()) }
+
     fun compose(query: String, entries: List<KnowledgeEntry>): String? {
         if (query.isBlank() || entries.isEmpty()) return null
         val usable = entries.filter { it.question.isNotBlank() && it.answer.isNotBlank() }
         if (usable.isEmpty()) return null
 
+        // Pertanyaan yang menyebut negara hanya boleh memakai fakta yang secara eksplisit
+        // membahas negara tersebut. Ini mencegah fakta Indonesia menjawab pertanyaan Malaysia.
+        val requestedCountries = countryNames.filter {
+            Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(query.lowercase())
+        }
+        val scoped = if (requestedCountries.isEmpty()) usable else usable.filter { entry ->
+            val evidenceText = (entry.question + " " + entry.answer).lowercase()
+            requestedCountries.all { country ->
+                Regex("\\b" + Regex.escape(country) + "\\b").containsMatchIn(evidenceText)
+            }
+        }
+        if (scoped.isEmpty()) return null
+
         // A normal one-topic question receives only the top-ranked supported fact.
         // Combine records only when the user explicitly asks about multiple topics.
         val asksMultipleTopics = Regex("\\b(dan|serta|beserta)\\b|&", RegexOption.IGNORE_CASE)
             .containsMatchIn(query)
-        if (!asksMultipleTopics || usable.size == 1) {
-            return usable.first().answer.trim().takeIf { it.isNotBlank() }
+        if (!asksMultipleTopics || scoped.size == 1) {
+            return scoped.first().answer.trim().takeIf { it.isNotBlank() }
         }
 
         return buildString {
-            usable.distinctBy { it.question.trim().lowercase() }.forEachIndexed { index, entry ->
+            scoped.distinctBy { it.question.trim().lowercase() }.forEachIndexed { index, entry ->
                 if (index > 0) append("\n\n")
                 append(entry.question.trim())
                 append("\n")
@@ -69,5 +93,8 @@ object BuiltInKnowledge {
     )
 
     fun answer(query: String): String? =
-        KnowledgeMatcher.rank(query, entries, 1).firstOrNull()?.entry?.answer
+        KnowledgeAnswerComposer.compose(
+            query,
+            KnowledgeMatcher.rank(query, entries, 1).map { it.entry }
+        )
 }

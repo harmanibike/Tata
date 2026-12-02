@@ -182,4 +182,32 @@ class LocalConversationContextTest {
         assertEquals("lanjutkan", context.resolveQuestion("lanjutkan"))
         assertEquals("Pertanyaan pengguna: lanjutkan", context.buildPrompt("lanjutkan"))
     }
+
+    @Test
+    fun recognizesRiskCostAndNextStepFollowUps() {
+        val context = LocalConversationContext()
+        context.remember("Bagaimana cara memasang panel surya?", "Pastikan lokasi, rangka, dan instalasi listrik sesuai standar.")
+
+        assertTrue(context.resolveQuestion("Apa risikonya?").contains("panel surya"))
+        assertTrue(context.resolveQuestion("Berapa biayanya?").contains("panel surya"))
+        assertTrue(context.resolveQuestion("Apa langkah berikutnya?").contains("panel surya"))
+    }
+
+    @Test
+    fun recognizesMoreExamplesAndUsageFollowUps() {
+        val context = LocalConversationContext()
+        context.remember("Apa fungsi freehub sepeda?", "Freehub meneruskan tenaga kayuhan.")
+
+        assertTrue(context.resolveQuestion("Contoh penggunaannya").contains("freehub sepeda"))
+        assertTrue(context.resolveQuestion("Contoh dalam kehidupan").contains("freehub sepeda"))
+    }
+
+    @Test
+    fun doesNotAttachOldTopicAfterConversationIsCleared() {
+        val context = LocalConversationContext()
+        context.remember("Apa itu fotosintesis?", "Proses tumbuhan membuat makanan.")
+        context.clear()
+
+        assertEquals("Apa risikonya?", context.resolveQuestion("Apa risikonya?"))
+    }
 }

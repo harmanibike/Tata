@@ -10,7 +10,7 @@ internal class QuestionUnderstandingEngine {
     enum class Intent {
         CALCULATION, FRACTION, PERCENTAGE, EQUATION, GEOMETRY, NUMBER_THEORY,
         UNIT_CONVERSION, STORY_PROBLEM, DATE_DAY, DATE_EVENT, PERSON_IDENTITY, FACTUAL_QUESTION, DEFINITION, HOW_TO,
-        CAUSE_EFFECT, COMPARISON, OPINION, PLANNING, FOLLOW_UP, UNCLEAR
+        CAUSE_EFFECT, COMPARISON, RECOMMENDATION, OPINION, PLANNING, FOLLOW_UP, UNCLEAR
     }
 
     data class Analysis(
@@ -54,6 +54,9 @@ internal class QuestionUnderstandingEngine {
             Regex("\\b(kapan|tanggal berapa)\\b").containsMatchIn(text) -> Intent.DATE_EVENT
             Regex("^siapa\\b").containsMatchIn(text) -> Intent.PERSON_IDENTITY
             listOf("bandingkan", "perbedaan", "apa beda", "bedanya", "lebih baik", "vs").any { hasPhrase(text, it) } -> Intent.COMPARISON
+            listOf("rekomendasikan", "rekomendasi", "rekomendasi untuk", "apa rekomendasi", "minta rekomendasi",
+                "beri rekomendasi", "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+                "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk").any { hasPhrase(text, it) } -> Intent.RECOMMENDATION
             listOf("menurutmu", "menurut kamu", "pendapatmu", "apa pendapat", "bagaimana pendapat").any { hasPhrase(text, it) } -> Intent.OPINION
             listOf("buatkan rencana", "susun jadwal", "rencanakan", "bagaimana mengatur").any { hasPhrase(text, it) } -> Intent.PLANNING
             listOf("contohnya", "jelaskan lagi", "lanjutkan", "maksudnya", "yang tadi", "itu bagaimana").any { text.startsWith(it) } -> Intent.FOLLOW_UP
@@ -86,6 +89,7 @@ internal class QuestionUnderstandingEngine {
             Intent.HOW_TO -> "Uraikan tujuan, alat atau prasyarat, langkah berurutan, dan hal yang perlu diperhatikan."
             Intent.CAUSE_EFFECT -> "Pisahkan penyebab, proses, dan akibat; jangan menganggap hubungan sebagai sebab-akibat tanpa dasar."
             Intent.COMPARISON -> "Tetapkan objek dan kriteria yang sama sebelum membandingkan."
+            Intent.RECOMMENDATION -> "Tentukan kebutuhan dan kriteria, bandingkan opsi berdasarkan bukti, lalu jelaskan alasan serta komprominya. Jika konteks kurang, tanyakan prioritas pengguna."
             Intent.OPINION -> "Sampaikan penilaian sebagai pendapat, jelaskan alasan, dan bedakan dari fakta."
             Intent.PLANNING -> "Tentukan tujuan, batasan, urutan tindakan, dan hasil yang diharapkan."
             Intent.DATE_DAY -> "Identifikasi tanggal lengkap, lalu tentukan nama hari dengan kalender yang sesuai."

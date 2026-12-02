@@ -153,6 +153,9 @@ class CommandRouter(
                     else if (localAnswer != null) localAnswer
                     else if (builtInAnswer != null) builtInAnswer
                     else if (healthAnswer != null) healthAnswer
+                    else if (KnowledgeAnswerComposer.isCountrySpecific(normalizedQuery)) {
+                        UNKNOWN_QUERY_PREFIX + normalizedQuery
+                    }
                     else if (command.contains("berita") || command.contains("bacakan kabar") ||
                         command.contains("kabar hari ini") || command.contains("headline")) {
                         networkHelper.getTodayNews()

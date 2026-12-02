@@ -6,6 +6,7 @@ enum class TataIntent {
     FOLLOW_UP,
     PLAN,
     COMPARE,
+    RECOMMENDATION,
     DECISION,
     BRAINSTORM,
     UNKNOWN
@@ -25,6 +26,7 @@ class TataIntentClassifier {
         }
         if (matches(text, planPhrases)) return TataIntent.PLAN
         if (matches(text, comparePhrases)) return TataIntent.COMPARE
+        if (matches(text, recommendationPhrases)) return TataIntent.RECOMMENDATION
         if (matches(text, decisionPhrases)) return TataIntent.DECISION
         if (matches(text, brainstormPhrases)) return TataIntent.BRAINSTORM
         return TataIntent.UNKNOWN
@@ -48,6 +50,8 @@ class TataIntentClassifier {
         "bagaimana penerapannya", "bagaimana prosesnya",
         "bagaimana cara kerjanya", "bagaimana cara memeriksanya",
         "bagaimana selanjutnya", "apa langkah berikutnya", "lalu bagaimana",
+        "rekomendasi lainnya", "rekomendasi lain", "opsi lainnya", "pilihan lainnya",
+        "yang paling cocok", "mana yang paling sesuai", "pilih yang mana",
         "mengapa demikian", "kenapa begitu", "bagaimana dengan itu",
         "kalau sudah", "kalau begitu", "setelah diganti", "sesudah diganti",
         "masih sama", "tetap sama", "masih begitu", "tetap begitu",
@@ -64,6 +68,13 @@ class TataIntentClassifier {
     private val comparePhrases = setOf(
         "bandingkan", "apa perbedaan", "apa beda", "beda antara", "bedanya",
         "perbandingan antara", "mana lebih baik", "lebih bagus mana", "apa kelebihan dan kekurangan"
+    )
+    private val recommendationPhrases = setOf(
+        "tolong rekomendasikan", "rekomendasikan", "rekomendasi", "rekomendasi untuk",
+        "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
+        "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+        "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",
+        "produk yang bagus untuk", "yang bagus untuk kebutuhan"
     )
     private val decisionPhrases = setOf(
         "menurutmu saya harus", "menurut kamu saya harus", "sebaiknya saya",

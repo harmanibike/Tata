@@ -39,8 +39,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -57,7 +59,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         private fun applyMaterial3Header(dialog: androidx.appcompat.app.AlertDialog) {
             val onSurface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
             val surface = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurface, Color.WHITE)
-            val surfaceContainer = MaterialColors.getColor(dialogContext, com.google.android.material.R.attr.colorSurfaceContainerHigh, surface)
             val titleId = dialogContext.resources.getIdentifier("alertTitle", "id", "android")
             val titleText = if (titleId != 0) dialog.findViewById<TextView>(titleId)?.text?.toString().orEmpty() else ""
             val resolvedTitle = titleText.ifBlank { "Tata AI" }
@@ -82,8 +83,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 contentDescription = "Tutup"
                 setIconResource(android.R.drawable.ic_menu_close_clear_cancel)
                 iconTint = android.content.res.ColorStateList.valueOf(onSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(surfaceContainer)
-                cornerRadius = dp(24)
+                // Ikon tutup polos: tanpa lingkaran, fill, elevation, atau bayangan.
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                rippleColor = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
+                cornerRadius = 0
+                strokeWidth = 0
+                elevation = 0f
+                stateListAnimator = null
                 insetTop = 0
                 insetBottom = 0
                 minWidth = dp(48)
@@ -152,6 +158,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // Queue all chat database work through one ordered worker.
+    private val chatPersistenceQueue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private var chatPersistenceWorker: Job? = null
+    @Volatile private var chatSessionGeneration = 0L
+    private val unresolvedChatSessionIds = mutableMapOf<Long, Long>()
     private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer
     private lateinit var textToSpeech: TextToSpeech
@@ -160,6 +171,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private lateinit var localModelStore: LocalModelStore
     private lateinit var localLlmEngine: LocalLlmEngine
     private lateinit var logView: LinearLayout
+    private lateinit var welcomePanel: View
     private lateinit var chatScrollView: ScrollView
     private lateinit var messageInput: EditText
     private lateinit var listenButton: CircleSpectrumView
@@ -183,7 +195,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var pendingExportPayload: String? = null
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
-    private var activeChatSessionId: Long = -1L
+    @Volatile private var activeChatSessionId: Long = -1L
+    private val chatPersistenceLock = Any()
     // Satu soal latihan aktif di memori sesi; tidak disimpan otomatis.
     private var activeMathPractice: MathPracticeSession? = null
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -206,6 +219,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         try {
             knowledgeStore = KnowledgeStore(this)
+            startChatPersistenceWorker()
+            MasterKnowledgeSeeder(this).seedIfNeeded(knowledgeStore)
             localModelStore = LocalModelStore(this)
             localLlmEngine = LocalLlmEngine()
             router = CommandRouter(this, knowledgeStore, NetworkHelper(this, knowledgeStore), localLlmEngine)
@@ -219,7 +234,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             if (restoredMessages.isNotEmpty()) {
                 restoredMessages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
             } else {
-                appendLog("Tata", "Halo, saya Tata AI versi ${packageManager.getPackageInfo(packageName, 0).versionName}. AI adalah Artificial Intelligence atau kecerdasan buatan. Tekan lingkaran spektrum untuk mulai berbicara, atau ketik pesan. Ucapkan bantuan untuk melihat kemampuan saya.", persist = false)
+                showWelcomePanel()
             }
             requestAudioPermission()
             setupSpeechRecognizer()
@@ -269,132 +284,251 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun buildInterface() {
         val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
-        val chatBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
-        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
-        val outlineVariant = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
-        val secondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
-        val onSecondaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+        val page = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
+        val headerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val composerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerHigh, Color.LTGRAY)
+        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
+        val onPrimary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, Color.WHITE)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(chatBackground)
+            setBackgroundColor(page)
+            fitsSystemWindows = true
         }
 
-        // Bilah atas sederhana seperti aplikasi percakapan modern.
+        // Header leve: navigasi, identitas, dan status koneksi.
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            setBackgroundColor(surface)
+            setPadding(dp(12), dp(7), dp(14), dp(7))
+            setBackgroundColor(headerSurface)
         }
-        val menuButton = MaterialButton(this).apply {
-            setIconResource(R.drawable.ic_menu)
-            iconTint = android.content.res.ColorStateList.valueOf(ink)
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            text = ""
+        // Tombol sidebar memakai ImageButton agar ikon benar-benar berada di tengah
+        // tanpa inset internal MaterialButton yang dapat menggeser ikon.
+        val menuButton = android.widget.ImageButton(this).apply {
+            setImageResource(R.drawable.ic_menu)
+            imageTintList = android.content.res.ColorStateList.valueOf(ink)
             contentDescription = "Buka navigasi Tata AI"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
-            rippleColor = android.content.res.ColorStateList.valueOf(secondaryContainer)
-            insetTop = 0
-            insetBottom = 0
-            minWidth = dp(48)
-            minHeight = dp(48)
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            val selectableBackground = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, selectableBackground, true)
+            background = androidx.core.content.ContextCompat.getDrawable(
+                this@MainActivity, selectableBackground.resourceId
+            )
             setOnClickListener { showNavigationMenu() }
         }
-        header.addView(menuButton, LinearLayout.LayoutParams(dp(50), dp(50)))
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        header.addView(menuButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val heading = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+        }
         val title = MaterialTextView(this).apply {
             text = "Tata AI"
             textSize = 18f
             setTextColor(ink)
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
+        // Status jaringan menjadi subjudul; status percakapan tetap tersedia untuk logika suara.
         conversationStatusView = MaterialTextView(this).apply {
-            text = "Asisten pribadi"
+            visibility = View.GONE
             textSize = 11f
             setTextColor(muted)
         }
+        connectionStatusView = MaterialTextView(this).apply {
+            text = "OFFLINE"
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(0, dp(2), 0, 0)
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+            background = null
+        }
         heading.addView(title)
+        heading.addView(connectionStatusView)
         heading.addView(conversationStatusView)
         header.addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
-        connectionStatusView = MaterialTextView(this).apply {
-            text = "● OFFLINE"
-            textSize = 11f
-            setTextColor(onSecondaryContainer)
-            setPadding(dp(9), dp(6), dp(9), dp(6))
-            background = rounded(secondaryContainer, 18)
+        val voice = CircleSpectrumView(this).apply {
+            contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
+            setOnClickListener { toggleConversationMode() }
         }
-        header.addView(connectionStatusView)
+        listenButton = voice
+        header.addView(voice, LinearLayout.LayoutParams(dp(58), dp(58)))
         root.addView(header)
-        val separator = View(this).apply { setBackgroundColor(outlineVariant) }
-        root.addView(separator, LinearLayout.LayoutParams(-1, dp(1)))
+
+        val hairline = View(this).apply {
+            setBackgroundColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY))
+        }
+        root.addView(hairline, LinearLayout.LayoutParams(-1, dp(1)))
 
         chatScrollView = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            setBackgroundColor(chatBackground)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            setBackgroundColor(page)
+            setPadding(dp(16), dp(14), dp(16), dp(18))
         }
+        val chatCanvas = FrameLayout(this)
         logView = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(2), dp(4), dp(2), dp(12))
+            setPadding(dp(1), dp(4), dp(1), dp(12))
         }
-        chatScrollView.addView(logView)
+        chatCanvas.addView(logView, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        welcomePanel = createWelcomePanel(ink, muted, page)
+        chatCanvas.addView(welcomePanel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
+        chatScrollView.addView(chatCanvas, FrameLayout.LayoutParams(-1, -1))
         root.addView(chatScrollView, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        // Kolom tulis pesan selalu berada di bagian bawah.
+        // Composer mengambang dengan satu bidang input tanpa garis outline ganda.
         val composerShell = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(10), dp(10))
-            setBackgroundColor(chatBackground)
+            setPadding(dp(9), dp(7), dp(8), dp(7))
+            background = rounded(composerSurface, 28)
+            elevation = dp(2).toFloat()
+        }
+        val composerFrame = FrameLayout(this).apply {
+            setPadding(dp(12), dp(5), dp(12), dp(7))
+            setBackgroundColor(page)
         }
         messageInput = TextInputEditText(this).apply {
-            hint = "Kirim pesan ke Tata"
+            hint = "Pesan untuk Tata..."
             textSize = 15f
             setTextColor(ink)
-            setHintTextColor(Color.rgb(145, 148, 155))
-            background = rounded(surface, 24)
+            setHintTextColor(muted)
+            background = null
             maxLines = 5
             minLines = 1
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             imeOptions = EditorInfo.IME_ACTION_SEND
-            setPadding(dp(16), dp(11), dp(14), dp(11))
+            setPadding(dp(7), dp(10), dp(5), dp(10))
             setOnEditorActionListener { _, actionId, event ->
                 val enterPressed = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                    event?.action == android.view.KeyEvent.ACTION_DOWN &&
-                    event?.isShiftPressed == false
+                    event?.action == android.view.KeyEvent.ACTION_DOWN && event?.isShiftPressed == false
                 if (actionId == EditorInfo.IME_ACTION_SEND || enterPressed) {
                     submitTypedMessage()
                     true
                 } else false
             }
         }
-        composerShell.addView(outlinedInput(messageInput), LinearLayout.LayoutParams(0, -2, 1f))
+        composerShell.addView(messageInput, LinearLayout.LayoutParams(0, -2, 1f))
         val send = MaterialButton(this).apply {
             text = ""
             setIconResource(R.drawable.ic_send)
-            iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            backgroundTintList = android.content.res.ColorStateList.valueOf(
-                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.DKGRAY)
-            )
+            setIconSize(dp(21))
+            setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START)
+            iconPadding = 0
+            iconTint = android.content.res.ColorStateList.valueOf(onPrimary)
+            contentDescription = "Kirim pesan"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
             cornerRadius = dp(18)
             insetTop = 0
             insetBottom = 0
-            minWidth = dp(50)
-            minHeight = dp(50)
-            contentDescription = "Kirim pesan"
+            setPadding(0, 0, 0, 0)
+            gravity = Gravity.CENTER
+            minWidth = dp(48)
+            minHeight = dp(48)
             setOnClickListener { submitTypedMessage() }
         }
-        composerShell.addView(send, LinearLayout.LayoutParams(dp(50), dp(50)).apply { leftMargin = dp(7) })
-        val voice = CircleSpectrumView(this).apply {
-            contentDescription = "Spektrum suara Tata. Ketuk untuk mulai atau menghentikan obrolan."
-            setOnClickListener { toggleConversationMode() }
-        }
-        listenButton = voice
-        composerShell.addView(voice, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(3) })
-        root.addView(composerShell)
+        composerShell.addView(send, LinearLayout.LayoutParams(dp(48), dp(48)).apply { leftMargin = dp(5) })
+        composerFrame.addView(composerShell, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        root.addView(composerFrame, LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+    }
+
+    private fun createWelcomePanel(ink: Int, muted: Int, page: Int): View {
+        val primary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimary, Color.BLUE)
+        val outline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(18), dp(22), dp(18))
+        }
+        val sparkle = MaterialTextView(this).apply {
+            text = "✦  ✧"
+            textSize = 54f
+            gravity = Gravity.CENTER
+            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondary, 0xFFAAA5D8.toInt()))
+            setPadding(0, 0, 0, dp(20))
+        }
+        panel.addView(sparkle, LinearLayout.LayoutParams(-1, -2))
+        val heading = MaterialTextView(this).apply {
+            text = "Bagaimana saya bisa membantu?"
+            textSize = 23f
+            setTextColor(ink)
+            setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD))
+            gravity = Gravity.CENTER
+        }
+        panel.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        val subtitle = MaterialTextView(this).apply {
+            text = "Pilih saran atau ketik pesan Anda"
+            textSize = 15f
+            setTextColor(muted)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(30))
+        }
+        panel.addView(subtitle, LinearLayout.LayoutParams(-1, -2))
+
+        // Tiga saran bergilir setiap hari dari fitur yang benar-benar tersedia offline.
+        val suggestionPool = listOf(
+            "Buatkan lelucon sederhana",
+            "Tanggal berapa hari ini?",
+            "Apa itu fotosintesis?",
+            "Berapa hasil 125 × 8?",
+            "Apa perbedaan cuaca dan iklim?",
+            "Hitung 15% dari 200"
+        )
+        val firstSuggestion = (java.time.LocalDate.now().dayOfYear - 1) % suggestionPool.size
+        val suggestions = (0 until 3).map { offset ->
+            suggestionPool[(firstSuggestion + offset) % suggestionPool.size]
+        }
+        suggestions.forEach { prompt ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), dp(13), dp(16), dp(13))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(surface)
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), outline)
+                }
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Kirim saran: $prompt"
+                setOnClickListener {
+                    messageInput.setText(prompt)
+                    submitTypedMessage()
+                }
+            }
+            val hintIcon = MaterialTextView(this).apply {
+                text = "✧"
+                textSize = 23f
+                setTextColor(primary)
+                gravity = Gravity.CENTER
+            }
+            item.addView(hintIcon, LinearLayout.LayoutParams(dp(34), dp(34)))
+            val label = MaterialTextView(this).apply {
+                text = prompt
+                textSize = 14f
+                setTextColor(ink)
+                setPadding(dp(10), 0, dp(8), 0)
+            }
+            item.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+            val arrow = MaterialTextView(this).apply {
+                text = "›"
+                textSize = 27f
+                setTextColor(muted)
+                gravity = Gravity.CENTER
+            }
+            item.addView(arrow, LinearLayout.LayoutParams(dp(22), dp(34)))
+            panel.addView(item, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(12)
+            })
+        }
+        return panel
+    }
+
+    private fun showWelcomePanel() {
+        if (::welcomePanel.isInitialized) welcomePanel.visibility = View.VISIBLE
     }
 
     /** Close the keyboard after submission so the conversation and Tata's answer take focus. */
@@ -415,97 +549,46 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      */
     private fun showNavigationMenu() {
         val drawer = android.app.Dialog(this)
-        val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        val drawerSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainerLow, Color.WHITE)
         val drawerOnSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val drawerMuted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
         val drawerOutline = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY)
-        val drawerSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
-        val drawerOnSecondary = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.DKGRAY)
+        val drawerRipple = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY)
 
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(drawerSurface)
-            setPadding(dp(18), dp(10), dp(18), dp(14))
+            setPadding(dp(14), dp(8), dp(14), dp(10))
         }
 
-        // Bilah aksi atas: tombol utama sejajar di kiri, tutup selalu di kanan.
-        val topBar = LinearLayout(this).apply {
+        // Judul tetap di bagian paling atas; hanya ikon tutup di sisi kanan.
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, 0, 0)
         }
-        fun topAction(icon: Int, label: String, action: () -> Unit): MaterialButton {
-            return MaterialButton(this).apply {
-                text = label
-                textSize = 13f
-                isAllCaps = false
-                gravity = Gravity.CENTER
-                setIconResource(icon)
-                iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
-                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                iconPadding = dp(7)
-                setTextColor(drawerOnSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-                cornerRadius = dp(14)
-                insetTop = 0
-                insetBottom = 0
-                minHeight = dp(46)
-                minWidth = dp(48)
-                setPadding(dp(12), 0, dp(12), 0)
-                rippleColor = android.content.res.ColorStateList.valueOf(drawerOutline)
-                contentDescription = label
-                setOnClickListener {
-                    drawer.dismiss()
-                    action()
-                }
-            }
-        }
-        val newChat = topAction(R.drawable.ic_edit, "Obrolan baru") { startNewChat() }
-        topBar.addView(newChat, LinearLayout.LayoutParams(-2, dp(46)).apply {
-            rightMargin = dp(8)
-        })
-        val search = MaterialButton(this).apply {
-            text = ""
-            setIconResource(R.drawable.ic_search)
-            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
-            contentDescription = "Cari percakapan"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(14)
-            insetTop = 0
-            insetBottom = 0
-            minWidth = dp(46)
-            minHeight = dp(46)
-            setOnClickListener {
-                drawer.dismiss()
-                showChatSearchDialog()
-            }
-        }
-        topBar.addView(search, LinearLayout.LayoutParams(dp(46), dp(46)))
-        val topSpacer = View(this)
-        topBar.addView(topSpacer, LinearLayout.LayoutParams(0, 1, 1f))
-        val close = MaterialButton(this).apply {
-            text = ""
-            setIconResource(R.drawable.ic_close)
-            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
-            contentDescription = "Tutup navigasi"
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
-            cornerRadius = dp(14)
-            insetTop = 0
-            insetBottom = 0
-            minWidth = dp(46)
-            minHeight = dp(46)
-            setOnClickListener { drawer.dismiss() }
-        }
-        topBar.addView(close, LinearLayout.LayoutParams(dp(46), dp(46)))
-        panel.addView(topBar)
-
         val brand = MaterialTextView(this).apply {
             text = "Tata AI"
-            textSize = 22f
+            textSize = 21f
             setTextColor(drawerOnSurface)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(dp(4), dp(18), dp(4), dp(8))
+            setTypeface(android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD))
         }
-        panel.addView(brand)
+        header.addView(brand, LinearLayout.LayoutParams(0, dp(56), 1f))
+        val close = android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_close)
+            imageTintList = android.content.res.ColorStateList.valueOf(drawerOnSurface)
+            contentDescription = "Tutup navigasi"
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(drawerRipple), null, null
+            )
+            setOnClickListener { drawer.dismiss() }
+        }
+        header.addView(close, LinearLayout.LayoutParams(dp(48), dp(48)))
+        panel.addView(header)
 
         val scroll = ScrollView(this).apply {
             isFillViewport = false
@@ -514,65 +597,74 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val menuContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(6), 0, dp(16))
+            setPadding(0, dp(8), 0, dp(16))
         }
 
-        fun addSection(title: String) {
-            val heading = MaterialTextView(this).apply {
-                text = title.uppercase()
-                textSize = 11f
-                setTextColor(drawerMuted)
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(dp(10), dp(18), dp(8), dp(8))
-            }
-            menuContent.addView(heading)
-        }
-
+        // Semua tindakan memakai satu baris datar yang seragam, tanpa variasi tombol.
         fun addItem(label: String, iconRes: Int, action: () -> Unit) {
-            val item = MaterialButton(this).apply {
-                text = label
-                textSize = 15f
-                isAllCaps = false
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                setIconResource(iconRes)
-                iconTint = android.content.res.ColorStateList.valueOf(drawerOnSurface)
-                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-                iconPadding = dp(18)
-                setTextColor(drawerOnSurface)
-                backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSurface)
-                cornerRadius = dp(14)
-                insetTop = 0
-                insetBottom = 0
-                minHeight = dp(52)
-                elevation = 0f
-                rippleColor = android.content.res.ColorStateList.valueOf(drawerSecondary)
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), 0, dp(12), 0)
+                isClickable = true
+                isFocusable = true
                 contentDescription = label
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(drawerRipple), null, null
+                )
                 setOnClickListener {
                     drawer.dismiss()
                     action()
                 }
             }
-            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(54)).apply {
-                bottomMargin = dp(3)
+            val icon = android.widget.ImageView(this).apply {
+                setImageResource(iconRes)
+                imageTintList = android.content.res.ColorStateList.valueOf(drawerOnSurface)
+                scaleType = android.widget.ImageView.ScaleType.CENTER
+            }
+            item.addView(icon, LinearLayout.LayoutParams(dp(24), dp(24)).apply {
+                rightMargin = dp(20)
             })
+            val title = MaterialTextView(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(drawerOnSurface)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            item.addView(title, LinearLayout.LayoutParams(0, -1, 1f))
+            menuContent.addView(item, LinearLayout.LayoutParams(-1, dp(56)))
         }
 
-        addItem("Mode suara", R.drawable.ic_chat) { toggleConversationMode() }
+        fun addSection(title: String) {
+            val heading = MaterialTextView(this).apply {
+                text = title
+                textSize = 12f
+                setTextColor(drawerMuted)
+                setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+                setPadding(dp(16), dp(20), dp(12), dp(8))
+            }
+            menuContent.addView(heading)
+        }
+
+        addItem("Obrolan baru", R.drawable.ic_edit) { startNewChat() }
+        addItem("Mode suara", R.drawable.ic_mic) { toggleConversationMode() }
         addItem("Pengetahuan", R.drawable.ic_book) { showKnowledgeManager() }
         addItem("Learning Lab", R.drawable.ic_lab) { showLearningLab() }
         addItem("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() }
+        addItem("Pengaturan", R.drawable.ic_settings) { showSettingsMenu() }
 
-        addSection("Percakapan terbaru")
+        addSection("PERCAKAPAN TERBARU")
         val recentSessions = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
             runCatching { knowledgeStore.getRecentChatSessions(30) }.getOrDefault(emptyList())
         } else emptyList()
+
         if (recentSessions.isEmpty()) {
             val empty = MaterialTextView(this).apply {
                 text = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow")
                     "Belum ada percakapan tersimpan." else "Aktifkan izin penyimpanan untuk melihat riwayat."
                 textSize = 14f
                 setTextColor(drawerMuted)
-                setPadding(dp(10), dp(12), dp(10), dp(20))
+                setPadding(dp(16), dp(12), dp(16), dp(20))
             }
             menuContent.addView(empty)
         } else {
@@ -580,41 +672,37 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    background = rounded(
-                        if (session.id == activeChatSessionId) drawerSecondary else drawerSurface,
-                        12
-                    )
                 }
-                val open = MaterialButton(this).apply {
+                val open = MaterialTextView(this).apply {
                     text = session.title.ifBlank { "Percakapan baru" }
                     textSize = 14f
-                    isAllCaps = false
-                    maxLines = 2
+                    maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
-                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    gravity = Gravity.CENTER_VERTICAL
                     setTextColor(drawerOnSurface)
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
-                    cornerRadius = dp(12)
-                    insetTop = 0
-                    insetBottom = 0
-                    minHeight = dp(52)
-                    elevation = 0f
+                    setPadding(dp(16), 0, dp(8), 0)
+                    isClickable = true
+                    isFocusable = true
+                    background = android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(drawerRipple), null, null
+                    )
                     setOnClickListener {
                         drawer.dismiss()
                         loadChatSession(session.id)
                     }
                 }
-                row.addView(open, LinearLayout.LayoutParams(0, dp(54), 1f))
-                val remove = MaterialButton(this).apply {
-                    text = ""
-                    setIconResource(R.drawable.ic_close)
-                    iconTint = android.content.res.ColorStateList.valueOf(drawerMuted)
+                row.addView(open, LinearLayout.LayoutParams(0, dp(52), 1f))
+                val remove = android.widget.ImageView(this).apply {
+                    setImageResource(R.drawable.ic_close)
+                    imageTintList = android.content.res.ColorStateList.valueOf(drawerMuted)
                     contentDescription = "Hapus percakapan: ${session.title}"
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.TRANSPARENT)
-                    insetTop = 0
-                    insetBottom = 0
-                    minWidth = dp(44)
-                    minHeight = dp(48)
+                    scaleType = android.widget.ImageView.ScaleType.CENTER
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(12), dp(12), dp(12), dp(12))
+                    background = android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(drawerRipple), null, null
+                    )
                     setOnClickListener {
                         FullScreenMaterialAlertDialogBuilder(this@MainActivity)
                             .setTitle("Hapus percakapan?")
@@ -627,7 +715,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                                             activeChatSessionId = -1L
                                             logView.removeAllViews()
                                             lastUserQuestionForCorrection = ""
-                                            appendLog("Tata", "Percakapan telah dihapus. Mulai obrolan baru kapan saja.", persist = false)
+                                            showWelcomePanel()
                                         }
                                         drawer.dismiss()
                                         Toast.makeText(this@MainActivity, "Percakapan dihapus.", Toast.LENGTH_SHORT).show()
@@ -640,48 +728,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                             .show()
                     }
                 }
-                row.addView(remove, LinearLayout.LayoutParams(dp(44), dp(54)))
-                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(54)).apply {
-                    bottomMargin = dp(4)
-                })
+                row.addView(remove, LinearLayout.LayoutParams(dp(48), dp(52)))
+                menuContent.addView(row, LinearLayout.LayoutParams(-1, dp(52)))
             }
         }
 
         scroll.addView(menuContent)
         panel.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-
-        val divider = View(this).apply { setBackgroundColor(drawerOutline) }
-        panel.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(8)
-            bottomMargin = dp(10)
-        })
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val settings = MaterialButton(this).apply {
-            text = "Pengaturan"
-            textSize = 14f
-            isAllCaps = false
-            gravity = Gravity.CENTER
-            setIconResource(android.R.drawable.ic_menu_preferences)
-            iconTint = android.content.res.ColorStateList.valueOf(drawerOnSecondary)
-            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
-            iconPadding = dp(8)
-            setTextColor(drawerOnSecondary)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(drawerSecondary)
-            cornerRadius = dp(16)
-            insetTop = 0
-            insetBottom = 0
-            minHeight = dp(48)
-            setOnClickListener {
-                drawer.dismiss()
-                showSettingsMenu()
-            }
-        }
-        footer.addView(settings, LinearLayout.LayoutParams(-1, dp(50)))
-        panel.addView(footer)
-
         drawer.setContentView(panel)
         drawer.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)
@@ -692,7 +745,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             attributes = attributes.apply { dimAmount = 0.32f }
         }
         drawer.show()
-        drawer.window?.setLayout(-1, -1)
+        val screenWidth = resources.displayMetrics.widthPixels
+        val drawerWidth = minOf((screenWidth * 0.80f).toInt(), dp(360))
+        drawer.window?.setLayout(drawerWidth, -1)
+    }
+
+    /**
+     * A single worker serializes chat writes. Each queued operation captures the
+     * session identity at submission time, so later navigation cannot redirect it.
+     */
+    private fun startChatPersistenceWorker() {
+        if (chatPersistenceWorker != null) return
+        chatPersistenceWorker = activityScope.launch(Dispatchers.IO) {
+            for (operation in chatPersistenceQueue) {
+                runCatching { operation() }
+            }
+        }
+    }
+
+    private fun persistChatMessagesInBackground(messages: List<Pair<String, String>>) {
+        if (messages.isEmpty() || !::knowledgeStore.isInitialized) return
+        val requestedSessionId = activeChatSessionId
+        val requestedGeneration = chatSessionGeneration
+        chatPersistenceQueue.trySend {
+            if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
+                synchronized(chatPersistenceLock) {
+                    val sessionId = if (requestedSessionId > 0L) {
+                        requestedSessionId
+                    } else {
+                        unresolvedChatSessionIds.getOrPut(requestedGeneration) {
+                            knowledgeStore.createChatSession()
+                        }
+                    }
+                    if (requestedGeneration == chatSessionGeneration && activeChatSessionId <= 0L) {
+                        activeChatSessionId = sessionId
+                    }
+                    messages.forEach { (speaker, message) ->
+                        knowledgeStore.saveChat(speaker, message, sessionId)
+                    }
+                }
+            }
+        }
     }
 
     private fun ensureActiveChatSession(): Long {
@@ -703,16 +796,17 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startNewChat() {
+        chatSessionGeneration += 1L
         activeChatSessionId = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
             knowledgeStore.createChatSession()
         } else {
             -1L
         }
         logView.removeAllViews()
+        showWelcomePanel()
         lastUserQuestionForCorrection = ""
         messageInput.setText("")
         messageInput.requestFocus()
-        appendLog("Tata", "Obrolan baru dimulai. Ada yang bisa saya bantu?", persist = false)
     }
 
     private fun loadChatSession(sessionId: Long) {
@@ -725,11 +819,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 Toast.makeText(this, "Riwayat percakapan gagal dibuka.", Toast.LENGTH_SHORT).show()
                 return
             }
+        chatSessionGeneration += 1L
         activeChatSessionId = sessionId
         logView.removeAllViews()
         lastUserQuestionForCorrection = ""
         if (messages.isEmpty()) {
-            appendLog("Tata", "Percakapan ini masih kosong.", persist = false)
+            showWelcomePanel()
         } else {
             messages.forEach { (speaker, message) -> appendLog(speaker, message, persist = false) }
         }
@@ -780,17 +875,59 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showSettingsMenu() {
-        val items = arrayOf("Tentang Tata AI", "Suara Tata", "Cadangan data", "Privasi", "Sumber berita")
-        FullScreenMaterialAlertDialogBuilder(this).setTitle("Pengaturan Tata")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> showAboutTata()
-                    1 -> showVoiceSettings()
-                    2 -> showKnowledgeBackupOptions()
-                    3 -> showDataPrivacySettings()
-                    4 -> showNewsSourcesManager()
+        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val container = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.LTGRAY)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(18))
+        }
+        content.addView(MaterialTextView(this).apply {
+            text = "Atur pengalaman Tata AI. Pengaturan dan data tetap tersimpan secara lokal di perangkat."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(4), dp(2), dp(4), dp(14))
+        })
+        lateinit var dialog: androidx.appcompat.app.AlertDialog
+        val options = listOf(
+            Triple("Tentang Tata AI", R.drawable.ic_info) { showAboutTata() },
+            Triple("Suara Tata", R.drawable.ic_mic) { showVoiceSettings() },
+            Triple("Cadangan data", R.drawable.ic_backup) { showKnowledgeBackupOptions() },
+            Triple("Privasi dan data", R.drawable.ic_privacy) { showDataPrivacySettings() },
+            Triple("Sumber berita", R.drawable.ic_news) { showNewsSourcesManager() }
+        )
+        options.forEach { (label, icon, action) ->
+            val item = MaterialButton(this).apply {
+                text = label
+                textSize = 15f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setIconResource(icon)
+                setIconSize(dp(22))
+                iconPadding = dp(16)
+                iconTint = android.content.res.ColorStateList.valueOf(ink)
+                setTextColor(ink)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(container)
+                cornerRadius = dp(16)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(58)
+                setPadding(dp(16), 0, dp(14), 0)
+                setOnClickListener {
+                    dialog.dismiss()
+                    action()
                 }
-            }.setNegativeButton("Kembali") { _, _ -> showNavigationMenu() }.show()
+            }
+            content.addView(item, LinearLayout.LayoutParams(-1, dp(58)).apply {
+                bottomMargin = dp(9)
+            })
+        }
+        dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Pengaturan Tata AI")
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton("Tutup", null)
+            .create()
+        dialog.show()
     }
 
     private var isVoiceMuted = false
@@ -799,7 +936,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         super.onStart()
         if (!networkCallbackRegistered) {
             runCatching {
-                connectivityManager.registerDefaultNetworkCallback(networkCallback)
+                connectivityManager.registerDefaultNetworkCallback(networkCallback, conversationHandler)
                 networkCallbackRegistered = true
             }
         }
@@ -829,14 +966,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }.getOrDefault(false)
 
     private fun refreshConnectionStatus() {
-        val connected = isInternetValidated()
-        runOnUiThread {
-            if (!::connectionStatusView.isInitialized) return@runOnUiThread
-            connectionStatusView.text = if (connected) "● ONLINE" else "● OFFLINE"
-            connectionStatusView.background = rounded(
-                if (connected) Color.rgb(19, 184, 126) else Color.rgb(110, 110, 118),
-                18
+        // Baca ulang jaringan aktif di thread UI agar callback perpindahan jaringan
+        // tidak menampilkan status lama dari network yang baru saja terputus.
+        conversationHandler.post {
+            if (!::connectionStatusView.isInitialized) return@post
+            val connected = isInternetValidated()
+            connectionStatusView.text = if (connected) "ONLINE" else "OFFLINE"
+            connectionStatusView.setTextColor(
+                MaterialColors.getColor(
+                    this,
+                    if (connected) com.google.android.material.R.attr.colorPrimary
+                    else com.google.android.material.R.attr.colorOnSurfaceVariant,
+                    Color.DKGRAY
+                )
             )
+            connectionStatusView.background = null
             if (selectedVoiceNetworkMode != connected && ttsReady) {
                 applyVoiceForConnection(connected)
             }
@@ -1191,42 +1335,116 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             "sudah_diuji" -> "Sudah diuji"
             else -> "Semua"
         }
-        val recordLabels = records.map { record ->
-            val status = when (record.status) {
-                "diterima" -> "Diterima untuk ditinjau sebagai pengetahuan"
-                "ditolak" -> "Ditolak"
-                "diterapkan" -> "Sudah menjadi pengetahuan aktif"
-                "sudah_diuji" -> "Sudah diuji"
-                else -> "Perlu ditinjau"
-            }
-            "${record.question.take(58)}\n$status"
+        val ink = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val muted = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY)
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.LTGRAY)
+        val primaryContainer = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(18))
         }
-        val labels = (listOf("🔎  Evaluasi pengetahuan aktif", "▶  Pertanyaan Latih Tata") + recordLabels).toTypedArray()
-        val dialog = FullScreenMaterialAlertDialogBuilder(this)
-            .setTitle("Learning Lab · $filterLabel (${records.size}/${allRecords.size})")
-            .setItems(labels) { _, which ->
-                if (which == 0) showKnowledgeSelfCorrectionReview()
-                else if (which == 1) showLearningPractice()
-                else showLearningRecordDetail(records[which - 2])
+        content.addView(MaterialTextView(this).apply {
+            text = "Tinjau, koreksi, dan tentukan sendiri catatan yang boleh menjadi pengetahuan aktif. Tidak ada catatan yang diaktifkan otomatis."
+            textSize = 14f
+            setTextColor(muted)
+            setPadding(dp(4), dp(2), dp(4), dp(14))
+        })
+        lateinit var dialog: androidx.appcompat.app.AlertDialog
+        fun actionCard(label: String, icon: Int, action: () -> Unit) {
+            val button = MaterialButton(this).apply {
+                text = label
+                textSize = 14f
+                isAllCaps = false
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setIconResource(icon)
+                setIconSize(dp(21))
+                iconPadding = dp(14)
+                iconTint = android.content.res.ColorStateList.valueOf(ink)
+                setTextColor(ink)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(primaryContainer)
+                cornerRadius = dp(16)
+                insetTop = 0
+                insetBottom = 0
+                minHeight = dp(54)
+                setPadding(dp(14), 0, dp(12), 0)
+                setOnClickListener {
+                    dialog.dismiss()
+                    action()
+                }
             }
+            content.addView(button, LinearLayout.LayoutParams(-1, dp(54)).apply {
+                bottomMargin = dp(8)
+            })
+        }
+        actionCard("Evaluasi pengetahuan aktif", android.R.drawable.ic_menu_search) { showKnowledgeSelfCorrectionReview() }
+        actionCard("Pertanyaan Latih Tata", android.R.drawable.ic_media_play) { showLearningPractice() }
+        content.addView(MaterialTextView(this).apply {
+            text = "CATATAN PEMBELAJARAN  ·  ${records.size} / ${allRecords.size}  ·  $filterLabel"
+            textSize = 11f
+            setTextColor(muted)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(dp(4), dp(18), dp(4), dp(8))
+        })
+        if (records.isEmpty()) {
+            content.addView(MaterialTextView(this).apply {
+                text = if (allRecords.isEmpty()) {
+                    "Belum ada catatan pembelajaran. Catatan hanya disimpan setelah kamu menekan Simpan."
+                } else {
+                    "Tidak ada catatan pada filter ini."
+                }
+                textSize = 14f
+                setTextColor(muted)
+                setPadding(dp(12), dp(18), dp(12), dp(18))
+                background = rounded(surface, 16)
+            }, LinearLayout.LayoutParams(-1, -2))
+        } else {
+            records.forEach { record ->
+                val status = when (record.status) {
+                    "diterima" -> "Disetujui · belum aktif"
+                    "ditolak" -> "Ditolak"
+                    "diterapkan" -> "Sudah menjadi pengetahuan aktif"
+                    "sudah_diuji" -> "Sudah diuji"
+                    else -> "Perlu ditinjau"
+                }
+                val item = MaterialButton(this).apply {
+                    text = "${record.question.take(76)}\n$status"
+                    textSize = 13f
+                    isAllCaps = false
+                    maxLines = 3
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                    setIconResource(android.R.drawable.ic_menu_edit)
+                    setIconSize(dp(20))
+                    iconPadding = dp(12)
+                    iconTint = android.content.res.ColorStateList.valueOf(ink)
+                    setTextColor(ink)
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(surface)
+                    cornerRadius = dp(15)
+                    insetTop = 0
+                    insetBottom = 0
+                    minHeight = dp(68)
+                    setPadding(dp(14), dp(5), dp(12), dp(5))
+                    setOnClickListener {
+                        dialog.dismiss()
+                        showLearningRecordDetail(record)
+                    }
+                }
+                content.addView(item, LinearLayout.LayoutParams(-1, dp(68)).apply {
+                    bottomMargin = dp(7)
+                })
+            }
+        }
+        dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Learning Lab · $filterLabel")
+            .setView(ScrollView(this).apply {
+                isFillViewport = false
+                addView(content)
+            })
             .setPositiveButton("Tambah koreksi", null)
             .setNegativeButton("Tutup", null)
             .setNeutralButton("Pilih banyak", null)
             .create()
-        if (records.isEmpty()) dialog.setMessage(
-            if (allRecords.isEmpty()) "Belum ada catatan pembelajaran. Catatan hanya disimpan setelah kamu menekan Simpan."
-            else "Tidak ada catatan pada filter ini."
-        )
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).apply {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(35, 105, 170))
-                setTextColor(Color.WHITE)
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(95, 75, 145))
-                setTextColor(Color.WHITE)
-            }
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color.rgb(95, 99, 105))
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 dialog.dismiss()
                 showLearningRecordEditor()
@@ -1643,20 +1861,51 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun showKnowledgeManager() {
-        val entries = knowledgeStore.getAll()
-        val labels = entries.map { entry ->
-            val keys = entry.keywords.take(3).joinToString(", ")
-            if (keys.isBlank()) entry.question else "${entry.question}\nKata kunci: $keys"
+        // Master Database bawaan APK dan pengetahuan pribadi disimpan terpisah.
+        // Tampilkan keduanya di sini, tetapi hanya izinkan data pribadi diedit.
+        val personalEntries = knowledgeStore.getAll()
+        val masterEntries = knowledgeStore.getMasterKnowledge()
+        val labels = buildList {
+            personalEntries.forEach { entry ->
+                val keys = entry.keywords.take(3).joinToString(", ")
+                add("PRIBADI · " + entry.question +
+                    if (keys.isBlank()) "" else "\nKata kunci: $keys")
+            }
+            masterEntries.forEach { entry ->
+                val keys = entry.keywords.take(3).joinToString(", ")
+                add("MASTER · " + entry.question +
+                    if (keys.isBlank()) "" else "\nKata kunci: $keys")
+            }
+            add("⚙ Kelola / Reset / Hapus Master Database")
         }.toTypedArray()
 
+        val title = "Pengetahuan Tata · ${masterEntries.size} Master + ${personalEntries.size} Pribadi"
         val builder = FullScreenMaterialAlertDialogBuilder(this)
-            .setTitle("Pengetahuan Tata")
-            .setItems(labels) { _, which -> showKnowledgeEditor(which) }
+            .setTitle(title)
+            .setItems(labels) { _, which ->
+                when {
+                    which < personalEntries.size -> showKnowledgeEditor(which)
+                    which < personalEntries.size + masterEntries.size -> {
+                        val entry = masterEntries[which - personalEntries.size]
+                        FullScreenMaterialAlertDialogBuilder(this)
+                            .setTitle("Pengetahuan Master · hanya baca")
+                            .setMessage(
+                                "PERTANYAAN\\n${entry.question}\\n\\nJAWABAN\\n${entry.answer}" +
+                                    if (entry.source.isBlank()) "" else "\\n\\nSUMBER\\n${entry.source}"
+                            )
+                            .setPositiveButton("Mengerti", null)
+                            .show()
+                    }
+                    else -> showMasterDatabaseActions()
+                }
+            }
             .setPositiveButton("Tambah data", null)
             .setNeutralButton("Riwayat", null)
             .setNegativeButton("Tutup", null)
 
-        if (entries.isEmpty()) builder.setMessage("Belum ada data pengetahuan.")
+        if (personalEntries.isEmpty() && masterEntries.isEmpty()) {
+            builder.setMessage("Belum ada data pengetahuan. Master Database bawaan APK juga belum ditemukan.")
+        }
         val dialog = builder.create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -1666,6 +1915,91 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 dialog.dismiss()
                 showKnowledgeRevisionHistory()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showMasterDatabaseActions() {
+        val count = knowledgeStore.getMasterKnowledgeCount()
+        FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Kelola Master Database")
+            .setMessage(
+                "Jumlah data Master saat ini: $count\n\n" +
+                    "Pulihkan: mengganti Master dengan database bawaan APK terbaru.\n" +
+                    "Hapus: menghapus seluruh Master dan tidak memasangnya kembali otomatis. " +
+                    "Data Pribadi, Learning Lab, dan riwayat chat tetap aman."
+            )
+            .setPositiveButton("Pulihkan Master bawaan") { _, _ ->
+                FullScreenMaterialAlertDialogBuilder(this)
+                    .setTitle("Pulihkan Master Database?")
+                    .setMessage("Master saat ini akan diganti dengan snapshot bawaan APK. Data pribadi tidak akan berubah.")
+                    .setPositiveButton("Pulihkan") { _, _ ->
+                        runCatching { MasterKnowledgeSeeder(this).resetToBundledPack(knowledgeStore) }
+                            .onSuccess { restored ->
+                                Toast.makeText(this, "Master Database dipulihkan: $restored data.", Toast.LENGTH_LONG).show()
+                                showKnowledgeManager()
+                            }
+                            .onFailure { failure ->
+                                Toast.makeText(this, "Pemulihan gagal: " + failure.message, Toast.LENGTH_LONG).show()
+                            }
+                    }
+                    .setNegativeButton("Batal", null)
+                    .show()
+            }
+            .setNegativeButton("Hapus Master") { _, _ -> showSecureMasterDeleteConfirmation() }
+            .setNeutralButton("Batal", null)
+            .show()
+    }
+
+    private fun showSecureMasterDeleteConfirmation() {
+        val phrase = "hapus master data"
+        val input = TextInputEditText(this).apply {
+            hint = "Ketik: $phrase"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(8), dp(24), dp(4))
+            addView(MaterialTextView(this@MainActivity).apply {
+                text = "Tindakan ini menghapus seluruh Master Database (" +
+                    knowledgeStore.getMasterKnowledgeCount() +
+                    " data). Penghapusan tidak akan memasang ulang data secara otomatis. " +
+                    "Data Pribadi, Learning Lab, dan chat tidak ikut dihapus."
+                textSize = 14f
+            })
+            addView(outlinedInput(input), LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(16)
+            })
+        }
+        val dialog = FullScreenMaterialAlertDialogBuilder(this)
+            .setTitle("Konfirmasi keamanan")
+            .setView(container)
+            .setPositiveButton("Hapus permanen", null)
+            .setNegativeButton("Batal", null)
+            .create()
+        dialog.setOnShowListener {
+            val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            confirm.isEnabled = false
+            input.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    confirm.isEnabled = s?.toString() == phrase
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+            confirm.setOnClickListener {
+                if (input.text?.toString() != phrase) return@setOnClickListener
+                runCatching { knowledgeStore.clearMasterKnowledge() }
+                    .onSuccess { deleted ->
+                        dialog.dismiss()
+                        Toast.makeText(this, "Master Database dihapus: $deleted data.", Toast.LENGTH_LONG).show()
+                        showKnowledgeManager()
+                    }
+                    .onFailure { failure ->
+                        Toast.makeText(this, "Penghapusan gagal: " + failure.message, Toast.LENGTH_LONG).show()
+                    }
             }
         }
         dialog.show()
@@ -2453,27 +2787,59 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun processCommand(spoken: String) {
         val safeSpoken = TataSafetyFilter.redactPrivateData(spoken)
+        if (safeSpoken.isBlank()) return
+        // Render before synchronous checks, math parsing, database lookup, or routing.
+        // Persistence is decided after the result type is known.
+        appendLog("Anda", safeSpoken, persist = false)
         val refusal = TataSafetyFilter.refusalFor(safeSpoken)
         if (refusal != null) {
-            appendLog("Anda", safeSpoken)
-            appendLog("Tata AI", refusal)
+            appendLog("Tata AI", refusal, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to refusal))
             speakAssistant(refusal)
             return
         }
+        val formulaAnswer = LocalMathEngine.answer(safeSpoken)
+        if (formulaAnswer != null) {
+            appendLog("Tata AI", formulaAnswer, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to formulaAnswer))
+            speakAssistant(formulaAnswer)
+            return
+        }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
+        val requestedSketch = MathSketchParser.parseRequest(safeSpoken)
+        if (requestedSketch != null) {
+            val description = when (requestedSketch.kind) {
+                MathSketchParser.Kind.FUNCTION -> "Berikut sketsa grafik fungsi " + requestedSketch.expression + ". Bentuk kurva ditampilkan secara lokal; ini merupakan visualisasi dasar."
+                MathSketchParser.Kind.TRIANGLE -> "Berikut sketsa segitiga sederhana."
+                MathSketchParser.Kind.CIRCLE -> "Berikut sketsa lingkaran sederhana."
+                MathSketchParser.Kind.SQUARE -> "Berikut sketsa persegi sederhana."
+                MathSketchParser.Kind.RECTANGLE -> "Berikut sketsa persegi panjang sederhana."
+                MathSketchParser.Kind.PARALLELOGRAM -> "Berikut sketsa jajar genjang sederhana."
+                MathSketchParser.Kind.TRAPEZOID -> "Berikut sketsa trapesium sederhana."
+                MathSketchParser.Kind.RHOMBUS -> "Berikut sketsa belah ketupat sederhana."
+                MathSketchParser.Kind.OVAL -> "Berikut sketsa oval sederhana."
+                MathSketchParser.Kind.POLYGON -> "Berikut sketsa segi banyak beraturan dengan ${requestedSketch.a.toInt()} sisi."
+            }
+            appendLog("Tata AI", description, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to description))
+            appendMathSketch(requestedSketch)
+            speakAssistant(description)
+            return
+        }
         val currentPractice = activeMathPractice
         if (currentPractice != null) {
             if (normalized in setOf("batal latihan", "akhiri latihan", "berhenti latihan")) {
                 activeMathPractice = null
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan.")
+                val response = "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan."
+                appendLog("Tata AI", response, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to response))
                 speakAssistant("Baik, latihan kita hentikan.")
                 return
             }
             val feedback = currentPractice.answer(safeSpoken)
             if (feedback != null) {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", feedback)
+                appendLog("Tata AI", feedback, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to feedback))
                 if (currentPractice.isComplete) activeMathPractice = null
                 speakAssistant(feedback)
                 return
@@ -2487,20 +2853,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 KnowledgeAnswerComposer.compose(safeSpoken, knowledgeStore.searchRelevant(safeSpoken, 3))
             }.getOrNull()
             if (!learnedIdentity.isNullOrBlank()) {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", TataSafetyFilter.protectOutput(learnedIdentity))
+                val identityAnswer = TataSafetyFilter.protectOutput(learnedIdentity)
+                appendLog("Tata AI", identityAnswer, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to identityAnswer))
                 speakAssistant(learnedIdentity)
                 return
             }
-            appendLog("Anda", safeSpoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
             val identity = TataSafetyFilter.protectOutput(TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded))
-            appendLog("Tata AI", identity)
+            appendLog("Tata AI", identity, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to identity))
             speakAssistant(identity)
             return
         }
         if (conversationModeActive && listOf("tata berhenti", "berhenti tata", "akhiri obrolan", "hentikan ngobrol", "stop ngobrol").any { normalized.contains(it) }) {
-            appendLog("Anda", safeSpoken)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken))
             conversationModeActive = false
             conversationHandler.removeCallbacksAndMessages(null)
             localLlmEngine.cancel()
@@ -2509,6 +2876,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateListenButton("▶  Mulai ngobrol otomatis")
             return
         }
+        // Pertanyaan sudah tampil di awal fungsi. Penyimpanan menunggu klasifikasi hasil.
         val contextualQuery = conversationContext.resolveQuestion(safeSpoken)
         val contextualPrompt = conversationContext.buildPrompt(safeSpoken)
         activityScope.launch {
@@ -2517,17 +2885,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             val answer = if (rawAnswer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX) || rawAnswer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) rawAnswer else TataSafetyFilter.protectOutput(rawAnswer)
             if (answer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) {
-                appendLog("Anda", safeSpoken)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken))
                 showClearKnowledgeConfirmation()
             } else if (answer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX)) {
-                // Unknown questions and the research prompt remain visible only in this session.
-                // They are deliberately excluded from both knowledge and chat-history storage.
-                appendLog("Anda", safeSpoken, persist = false)
+                // Pertanyaan sudah tampil di layar, tetapi tetap tidak disimpan ke riwayat.
                 val question = answer.removePrefix(CommandRouter.UNKNOWN_QUERY_PREFIX).trim().ifBlank { safeSpoken }
                 showResearchOptions(question)
             } else {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", answer)
+                appendLog("Tata AI", answer, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to answer))
                 activeMathPractice = MathPracticeSession.fromTutorAnswer(answer)
                 conversationContext.remember(safeSpoken, answer)
                 speakAssistant(answer)
@@ -3152,8 +3518,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         .setTitle("Hapus riwayat percakapan?")
                         .setMessage("Seluruh riwayat percakapan yang tersimpan di HP ini akan dihapus. Pengetahuan Tata tidak ikut dihapus.")
                         .setPositiveButton("Ya, hapus") { _, _ ->
-                            knowledgeStore.clearChat()
+                            chatSessionGeneration += 1L
                             activeChatSessionId = -1L
+                            chatPersistenceQueue.trySend {
+                                knowledgeStore.clearChat()
+                                unresolvedChatSessionIds.clear()
+                            }
                             logView.removeAllViews()
                             lastUserQuestionForCorrection = ""
                             appendLog("Tata", "Riwayat percakapan telah dihapus. Percakapan baru siap dimulai.", persist = false)
@@ -3238,22 +3608,49 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.show()
     }
 
+    private fun appendMathSketch(spec: MathSketchParser.Spec) {
+        if (!::logView.isInitialized) return
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.START
+            setPadding(dp(1), dp(2), dp(1), dp(8))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(10))
+            background = rounded(
+                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE), 18
+            )
+        }
+        val sketch = MathSketchView(this, spec).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(250))
+            contentDescription = "Sketsa matematika " + spec.expression
+        }
+        card.addView(sketch)
+        row.addView(card, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.97f).toInt(), -2))
+        logView.addView(row)
+        if (::chatScrollView.isInitialized) chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+    }
     private fun appendLog(speaker: String, message: String, persist: Boolean = true) {
         if (!::logView.isInitialized) return
+        if (::welcomePanel.isInitialized) welcomePanel.visibility = View.GONE
         val isUser = speaker == "Anda"
         val isAssistant = speaker == "Tata AI" || speaker == "Tata"
-        val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(message) else TataSafetyFilter.protectOutput(message)
+        val normalizedMessage = MessageTextFormatter.normalizeEscapedLineBreaks(message)
+        val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(normalizedMessage) else TataSafetyFilter.protectOutput(normalizedMessage)
+        val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
+        val userBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
+        val userForeground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimaryContainer, Color.DKGRAY)
+        val assistantBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE)
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = if (isUser) Gravity.END else Gravity.START
-            setPadding(dp(2), dp(7), dp(2), dp(7))
+            setPadding(dp(1), dp(5), dp(1), dp(5))
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(if (isUser) dp(14) else dp(2), dp(7), if (isUser) dp(14) else dp(2), dp(7))
-            if (isUser) background = rounded(
-                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSecondaryContainer, Color.LTGRAY), 20
-            )
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = rounded(if (isUser) userBackground else assistantBackground, 20)
         }
         if (!isUser) {
             val label = MaterialTextView(this).apply {
@@ -3271,38 +3668,47 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val correctionQuestion = lastUserQuestionForCorrection
         val body = MaterialTextView(this).apply {
-            text = safeMessage
+            text = MessageTextFormatter.toStyledText(safeMessage)
             textSize = 15f
-            setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
+            setTextColor(if (isUser) userForeground else onSurface)
             setPadding(0, dp(2), 0, dp(2))
             setLineSpacing(dp(4).toFloat(), 1.02f)
             setTextIsSelectable(false)
             contentDescription = if (isUser) "Pesan Anda. Tekan dan tahan untuk tindakan." else
                 "Pesan $speaker. Tekan dan tahan untuk tindakan."
             setOnLongClickListener {
-                showMessageActions(
-                    this,
-                    safeMessage,
-                    isAssistant,
-                    speaker == "Tata AI",
-                    correctionQuestion
-                )
+                showMessageActions(this, safeMessage, isAssistant, speaker == "Tata AI", correctionQuestion)
                 true
             }
         }
         val newsCards = if (isAssistant) parseNewsCards(safeMessage) else emptyList()
         if (newsCards.isNotEmpty()) {
             addNewsPresentation(column, safeMessage, newsCards)
+        } else if (MathMarkupDetector.containsMath(safeMessage)) {
+            val mathBody = MathMessageView(
+                this,
+                safeMessage,
+                if (isUser) userForeground else onSurface
+            ).apply {
+                contentDescription = if (isUser) "Pesan Anda berisi rumus matematika." else
+                    "Pesan $speaker berisi rumus matematika."
+                setOnLongClickListener {
+                    showMessageActions(this, safeMessage, isAssistant, speaker == "Tata AI", correctionQuestion)
+                    true
+                }
+            }
+            column.addView(mathBody, LinearLayout.LayoutParams(-1, -2))
         } else {
             column.addView(body, LinearLayout.LayoutParams(-1, -2))
         }
         if (isUser) lastUserQuestionForCorrection = safeMessage
+        val maxWidth = if (isUser) 0.86f else 0.97f
         row.addView(column, LinearLayout.LayoutParams(
-            (resources.displayMetrics.widthPixels * if (isUser) 0.82f else 0.94f).toInt(), -2
+            (resources.displayMetrics.widthPixels * maxWidth).toInt(), -2
         ))
         logView.addView(row)
-        if (persist && ::knowledgeStore.isInitialized && knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
-            knowledgeStore.saveChat(speaker, safeMessage, ensureActiveChatSession())
+        if (persist) {
+            persistChatMessagesInBackground(listOf(speaker to safeMessage))
         }
         if (::chatScrollView.isInitialized) {
             chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
@@ -3394,7 +3800,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val introView = MaterialTextView(this).apply {
                 text = intro
                 textSize = 14f
-                setTextColor(Color.rgb(75, 80, 90))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
                 setPadding(0, dp(2), 0, dp(10))
                 setLineSpacing(dp(3).toFloat(), 1.0f)
             }
@@ -3406,15 +3812,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(11), dp(12), dp(11))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(12).toFloat()
-                    setStroke(dp(1), Color.rgb(230, 232, 236))
+                    setColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE))
+                    cornerRadius = dp(16).toFloat()
+                    setStroke(dp(1), MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOutlineVariant, Color.LTGRAY))
                 }
             }
             val sourceView = MaterialTextView(this).apply {
                 text = article.source
                 textSize = 11f
-                setTextColor(Color.rgb(37, 99, 180))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorPrimary, Color.BLUE))
                 setTypeface(null, android.graphics.Typeface.BOLD)
             }
             card.addView(sourceView)
@@ -3422,7 +3828,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             val titleView = MaterialTextView(this).apply {
                 text = article.title
                 textSize = 15f
-                setTextColor(Color.rgb(32, 33, 36))
+                setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurface, Color.BLACK))
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setPadding(0, dp(5), 0, dp(5))
                 setLineSpacing(dp(2).toFloat(), 1.0f)
@@ -3433,7 +3839,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val descriptionView = MaterialTextView(this).apply {
                     text = article.description.take(280)
                     textSize = 13f
-                    setTextColor(Color.rgb(85, 90, 100))
+                    setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.DKGRAY))
                     setLineSpacing(dp(2).toFloat(), 1.0f)
                 }
                 card.addView(descriptionView)
@@ -3443,7 +3849,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 val dateView = MaterialTextView(this).apply {
                     text = article.published
                     textSize = 11f
-                    setTextColor(Color.rgb(125, 130, 138))
+                    setTextColor(MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
                     setPadding(0, dp(7), 0, dp(3))
                 }
                 card.addView(dateView)

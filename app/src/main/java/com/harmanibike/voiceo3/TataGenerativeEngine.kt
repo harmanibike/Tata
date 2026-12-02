@@ -13,11 +13,19 @@ class TataGenerativeEngine {
     // Short-lived session state only. Never written to SQLite or exported.
     private var lastIntent: String? = null
     private var lastSubject: String? = null
+    private val recommendationDetails = mutableListOf<String>()
 
     private val intentClassifier = TataIntentClassifier()
 
     fun respond(rawText: String): String? {
         val intent = intentClassifier.classify(rawText)
+        if (lastIntent == "recommendation" &&
+            intent == TataIntent.UNKNOWN &&
+            isRecommendationDetailReply(rawText)
+        ) {
+            recommendationDetails.add(rawText.trim().take(180))
+            return composeRecommendationSummary()
+        }
         if (intent == TataIntent.FOLLOW_UP) return composeFollowUp()
 
         return when (intent) {
@@ -43,6 +51,18 @@ class TataGenerativeEngine {
                 ))
                 composeComparison(rawText)
             }
+            TataIntent.RECOMMENDATION -> {
+                lastIntent = "recommendation"
+                recommendationDetails.clear()
+                lastSubject = extractSubject(rawText, listOf(
+                    "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk", "rekomendasi",
+                    "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
+                    "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+                    "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",
+                    "produk yang bagus untuk"
+                ))
+                composeRecommendation(rawText)
+            }
             TataIntent.DECISION -> {
                 lastIntent = "decision"
                 lastSubject = extractSubject(rawText, listOf(
@@ -66,6 +86,7 @@ class TataGenerativeEngine {
     fun clearSession() {
         lastIntent = null
         lastSubject = null
+        recommendationDetails.clear()
     }
 
     private fun isFollowUp(text: String): Boolean =
@@ -76,7 +97,8 @@ class TataGenerativeEngine {
         return when (lastIntent) {
             "plan" -> "Untuk $subject, kita mulai dari tindakan yang paling kecil. Pilih satu hasil yang bisa diperiksa, kerjakan dalam sesi singkat, catat kendala, lalu tentukan langkah berikutnya. Jika Anda beri tahu waktu dan sumber daya yang tersedia, saya bisa membuat jadwal yang lebih konkret."
             "comparison" -> "Mari kita isi perbandingan $subject satu per satu. Kita bisa membuat kolom untuk fungsi, kelebihan, kekurangan, biaya, risiko, dan kebutuhan Anda. Saya perlu informasi atau sumber untuk setiap pilihan agar tidak mengarang perbedaannya."
-            "decision" -> "Untuk keputusan tentang $subject, tuliskan pilihan yang tersedia dan konsekuensi terpenting dari masing-masing. Kita kemudian bisa menilai mana yang paling sesuai dengan tujuan dan batasan Anda."
+            "decision" -> "Untuk keputusan tentang $subject, tuliskan pilihan yang tersedia dan konsekuensi terpenting dari masing-masing. Kita kemudian bisa menilai mana yang paling sesuai dengan tujuan dan batasan Anda.\n\nApa pilihan yang sedang Anda pertimbangkan?"
+            "recommendation" -> "Agar rekomendasinya tepat untuk $subject, saya perlu dua hal terlebih dahulu: digunakan untuk apa dan berapa anggaran maksimalnya? Setelah itu kita bisa menyaring opsi berdasarkan prioritas dan kekurangannya."
             "ideas" -> "Untuk mengembangkan ide tentang $subject, pilih satu gagasan yang paling mudah diuji. Buat versi sederhana, minta masukan dari calon pengguna, lalu perbaiki berdasarkan hasil uji."
             else -> null
         }
@@ -151,6 +173,66 @@ class TataGenerativeEngine {
     private fun isBrainstormRequest(text: String): Boolean = containsAny(
         text, "beri ide untuk", "berikan ide untuk", "carikan ide untuk", "ide untuk"
     )
+
+    private fun composeRecommendation(rawText: String): String {
+        val subject = extractSubject(
+            rawText,
+            listOf(
+                "tolong rekomendasikan", "rekomendasikan", "rekomendasi untuk",
+                "apa rekomendasi", "minta rekomendasi", "beri rekomendasi",
+                "berikan rekomendasi", "sarankan", "beri saran", "berikan saran",
+                "saran untuk", "pilihan yang cocok untuk", "apa yang cocok untuk",
+                "produk yang bagus untuk"
+            )
+        ).ifBlank { "kebutuhan Anda" }
+
+        return buildString {
+            append("Untuk $subject, saya akan memilih berdasarkan kecocokan kebutuhan, bukan sekadar popularitas.\n\n")
+            append("Kriteria yang sebaiknya diperiksa:\n")
+            append("1. Kebutuhan utama dan tujuan penggunaan.\n")
+            append("2. Anggaran serta biaya pemakaian atau perawatan.\n")
+            append("3. Kualitas, keandalan, dan kemudahan memperoleh dukungan.\n")
+            append("4. Kelebihan, kekurangan, risiko, dan kompromi tiap pilihan.\n")
+            append("5. Kesesuaian dengan kondisi dan batasan Anda.\n\n")
+            append("Agar saya bisa menyaring pilihan dengan tepat, untuk apa digunakan dan berapa anggaran maksimalnya?")
+        }
+    }
+
+
+    private fun isRecommendationDetailReply(rawText: String): Boolean {
+        val text = normalize(rawText)
+        return text.length >= 8 && containsAny(
+            text,
+            "anggaran", "budget", "rupiah", "juta", "ribu", "maksimal",
+            "di bawah", "sekitar", "untuk kerja", "untuk sekolah", "untuk kuliah",
+            "untuk gaming", "untuk bermain game", "baterai", "kamera",
+            "performa", "ringan", "awet", "hemat", "prioritas", "dipakai"
+        )
+    }
+
+    private fun composeRecommendationSummary(): String {
+        val subject = lastSubject?.takeIf { it.isNotBlank() } ?: "kebutuhan Anda"
+        val details = recommendationDetails.distinct()
+        val joined = details.joinToString(" ").lowercase(Locale("id", "ID"))
+        val priority = when {
+            containsAny(joined, "baterai", "awet", "tahan lama") -> "daya tahan baterai"
+            containsAny(joined, "kamera", "foto", "video") -> "kamera"
+            containsAny(joined, "performa", "gaming", "game", "cepat") -> "performa"
+            containsAny(joined, "hemat", "murah", "budget", "anggaran", "harga") -> "harga"
+            else -> "keseimbangan kebutuhan dan biaya"
+        }
+        return buildString {
+            append("Baik, saya catat kriteria rekomendasi untuk $subject:")
+            details.forEach { append("\n- ").append(it) }
+            append("\n\nPrioritas sementara: $priority.")
+            append("\n\nAlternatif pendekatan yang bisa kita urutkan:")
+            append("\n1. Opsi hemat — mengutamakan biaya; kelebihannya pengeluaran lebih rendah, kekurangannya fitur atau kemampuan mungkin lebih terbatas.")
+            append("\n2. Opsi seimbang — menyeimbangkan kebutuhan utama dan biaya; kelebihannya lebih fleksibel, kekurangannya tidak selalu unggul pada satu aspek.")
+            append("\n3. Opsi fokus prioritas — mengutamakan $priority; kelebihannya lebih sesuai dengan kebutuhan utama, kekurangannya bisa memerlukan kompromi pada harga atau aspek lain.")
+            append("\n\nIni kategori perbandingan, bukan klaim tentang produk tertentu. Saya belum akan menetapkan merek atau model terbaik tanpa data spesifikasi dan harga yang dapat diperiksa.")
+            append("\n\nApakah $priority memang prioritas utama Anda? Jika ada, kirimkan nama beberapa kandidat agar saya bisa membandingkan kelebihan, kekurangan, dan kecocokannya.")
+        }
+    }
 
     private fun composeDecision(rawText: String): String {
         val subject = extractSubject(

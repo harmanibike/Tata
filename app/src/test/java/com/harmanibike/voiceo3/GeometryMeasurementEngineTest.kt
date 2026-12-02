@@ -18,6 +18,14 @@ class GeometryMeasurementEngineTest {
         assertTrue(engine.solve("Keliling persegi panjang panjang 8 cm lebar 3 cm")!!.contains("Jawaban: 22 cm"))
     }
 
+    @Test fun treatsLengthAndWidthAsRectangleEvenWhenUserSaysPersegi() {
+        val answer = engine.solve("Luas persegi dari panjang 10 dan lebar 5 adalah")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("dihitung sebagai persegi panjang"))
+        assertTrue(answer.contains("panjang = 10 satuan, lebar = 5 satuan"))
+        assertTrue(answer.contains("Jawaban: 50 satuan²"))
+    }
+
     @Test fun calculatesTriangleArea() {
         assertTrue(engine.solve("Luas segitiga alas 10 cm tinggi 6 cm")!!.contains("Jawaban: 30 cm²"))
     }
@@ -27,6 +35,14 @@ class GeometryMeasurementEngineTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("π ≈ 3,14159265"))
         assertTrue(answer.contains("cm²"))
+    }
+
+    @Test fun calculatesCircleAreaFromDiameter() {
+        val answer = engine.solve("Jika sebuah lingkaran berdiameter 28 cm maka luasnya")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("diameter = 28 cm, jari-jari = 14 cm"))
+        assertTrue(answer.contains("π × 14 × 14"))
+        assertTrue(answer.contains("Jawaban: 615,7521601 cm²"))
     }
 
     @Test fun calculatesCubeAndCuboidVolume() {

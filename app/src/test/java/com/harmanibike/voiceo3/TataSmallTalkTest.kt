@@ -59,4 +59,16 @@ class TataSmallTalkTest {
         assertNull(TataSmallTalk.respond("Bagaimana cara memperbaiki rem sepeda?"))
         assertNull(TataSmallTalk.respond("Berapa harga servis sepeda?"))
     }
+    @Test
+    fun respondsToSimpleJokeRequestsOffline() {
+        val response = TataSmallTalk.respond("Buatkan jokes dong")
+        assertNotNull(response)
+        assertEquals(true, response!!.isNotBlank())
+    }
+
+    @Test
+    fun doesNotTreatUnrelatedRequestsAsJokes() {
+        assertNull(TataSmallTalk.respond("Jelaskan fotosintesis"))
+    }
+
 }

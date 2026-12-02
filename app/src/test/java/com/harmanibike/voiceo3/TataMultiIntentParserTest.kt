@@ -30,6 +30,35 @@ class TataMultiIntentParserTest {
     }
 
     @Test
+    fun splitsCoordinatedFactsUnderOneQuestionCue() {
+        assertEquals(
+            listOf(
+                "Sebutkan presiden pertama Indonesia?",
+                "Sebutkan perdana menteri pertama Malaysia?"
+            ),
+            TataMultiIntentParser.parse(
+                "Sebutkan presiden pertama Indonesia dan perdana menteri pertama Malaysia."
+            )
+        )
+    }
+
+    @Test
+    fun splitsWhoQuestionsWithDifferentSubjects() {
+        assertEquals(
+            listOf(
+                "Siapa penemu telepon?",
+                "Siapa penemu lampu pijar?"
+            ),
+            TataMultiIntentParser.parse("Siapa penemu telepon dan penemu lampu pijar?")
+        )
+    }
+
+    @Test
+    fun keepsComparisonOfTwoOptionsAsOneIntent() {
+        assertTrue(TataMultiIntentParser.parse("Bandingkan Indonesia dan Malaysia").isEmpty())
+    }
+
+    @Test
     fun doesNotSplitSingleQuestionOrOrdinarySentence() {
         assertTrue(TataMultiIntentParser.parse("Kenapa motor susah hidup?").isEmpty())
         assertTrue(TataMultiIntentParser.parse("Saya membeli motor dan helm").isEmpty())

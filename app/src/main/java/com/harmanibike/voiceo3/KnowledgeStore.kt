@@ -16,6 +16,20 @@ data class KnowledgeEntry(
     val source: String = ""
 )
 
+data class MasterKnowledgeItem(
+    val question: String,
+    val keywords: List<String>,
+    val answer: String,
+    val source: String,
+    val category: String,
+    val origin: String = MasterDatabaseOrigin.TATA_OFFICIAL.wireValue,
+    val publisherName: String = "Tata AI",
+    val verificationStatus: String = MasterVerificationStatus.UNVERIFIED.wireValue,
+    val verifiedBy: String = "",
+    val verifiedAt: Long = 0L,
+    val sourceUrl: String = ""
+)
+
 data class KnowledgeRevision(val id: Long, val knowledgeId: Long, val question: String, val keywords: String, val answer: String, val revisionType: String, val createdAt: Long)
 
 data class NewsSource(
@@ -104,6 +118,8 @@ class KnowledgeStore private constructor(
                 session_id INTEGER NOT NULL DEFAULT 1
             )""".trimIndent()
         )
+        db.execSQL("CREATE TABLE master_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, keywords TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL, source TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'umum', pack_version INTEGER NOT NULL DEFAULT 1, origin TEXT NOT NULL DEFAULT 'tata_official', publisher_name TEXT NOT NULL DEFAULT 'Tata AI', verification_status TEXT NOT NULL DEFAULT 'unverified', verified_by TEXT NOT NULL DEFAULT '', verified_at INTEGER NOT NULL DEFAULT 0, source_url TEXT NOT NULL DEFAULT '', UNIQUE(question, pack_version))")
+        db.execSQL("CREATE INDEX idx_master_knowledge_question ON master_knowledge(question)")
         db.execSQL("CREATE INDEX idx_knowledge_question ON knowledge(question)")
         db.execSQL("CREATE INDEX idx_chat_created ON chat_messages(created_at)")
         db.execSQL("CREATE INDEX idx_chat_session ON chat_messages(session_id, id)")
@@ -134,6 +150,18 @@ class KnowledgeStore private constructor(
             db.execSQL("ALTER TABLE learning_records ADD COLUMN training_consent_at INTEGER NOT NULL DEFAULT 0")
         }
         if (oldVersion < 9) migrateChatSessions(db)
+        if (oldVersion < 10) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS master_knowledge (id INTEGER PRIMARY KEY AUTOINCREMENT, question TEXT NOT NULL, keywords TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL, source TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'umum', pack_version INTEGER NOT NULL DEFAULT 1, UNIQUE(question, pack_version))")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_master_knowledge_question ON master_knowledge(question)")
+        }
+        if (oldVersion < 11) {
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN origin TEXT NOT NULL DEFAULT 'tata_official'")
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN publisher_name TEXT NOT NULL DEFAULT 'Tata AI'")
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN verification_status TEXT NOT NULL DEFAULT 'unverified'")
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN verified_by TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN verified_at INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE master_knowledge ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
+        }
     }
 
     private fun createChatSessionTables(db: SQLiteDatabase) {
@@ -398,8 +426,210 @@ class KnowledgeStore private constructor(
      * Pending/rejected Learning Lab records are stored elsewhere and are never searched here.
      */
     @Synchronized
-    fun searchRelevant(query: String, limit: Int = 3): List<KnowledgeEntry> =
-        KnowledgeMatcher.rank(query, getAll(), limit).map { it.entry }
+    fun searchRelevant(query: String, limit: Int = 3): List<KnowledgeEntry> {
+        // Pengetahuan pribadi yang disetujui mengungguli entri Master dengan pertanyaan sama.
+        val combined = (getAll() + getMasterKnowledge()).distinctBy {
+            normalize(it.question)
+        }
+        return KnowledgeMatcher.rank(query, combined, limit).map { it.entry }
+    }
+
+    @Synchronized
+    fun seedMasterKnowledge(items: List<MasterKnowledgeItem>, packVersion: Int): Int {
+        require(packVersion > 0)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var inserted = 0
+            items.forEach { item ->
+                if (item.question.isBlank() || item.answer.isBlank()) return@forEach
+                val values = ContentValues().apply {
+                    put("question", item.question.trim())
+                    put("keywords", item.keywords.joinToString("|") { it.trim() }.trim('|'))
+                    put("answer", item.answer.trim())
+                    put("source", item.source.trim().take(1000))
+                    put("category", item.category.trim().ifBlank { "umum" })
+                    put("pack_version", packVersion)
+                    put("origin", item.origin)
+                    put("publisher_name", item.publisherName)
+                    put("verification_status", item.verificationStatus)
+                    put("verified_by", item.verifiedBy)
+                    put("verified_at", item.verifiedAt)
+                    put("source_url", item.sourceUrl)
+                }
+                val row = db.insertWithOnConflict(
+                    "master_knowledge", null, values, SQLiteDatabase.CONFLICT_IGNORE
+                )
+                if (row != -1L) inserted++
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun getMasterKnowledge(): List<KnowledgeEntry> {
+        val result = mutableListOf<KnowledgeEntry>()
+        val seenQuestions = HashSet<String>()
+        // For legacy duplicates, prefer the existing Verified entry first.
+        readableDatabase.rawQuery(
+            """SELECT question, keywords, answer, source
+               FROM master_knowledge
+               WHERE verification_status <> 'rejected'
+               ORDER BY CASE verification_status
+                   WHEN 'verified' THEN 0
+                   WHEN 'reviewed' THEN 1
+                   WHEN 'unverified' THEN 2
+                   ELSE 3 END ASC, id ASC""", null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                val question = cursor.getString(0)
+                val identity = normalize(question)
+                if (identity.isNotBlank() && seenQuestions.add(identity)) {
+                    result += KnowledgeEntry(
+                        question,
+                        cursor.getString(1).split("|").filter { it.isNotBlank() },
+                        cursor.getString(2),
+                        cursor.getString(3)
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    /** Ekspor Master beserta asal penerbit dan metadata verifikasi setiap entri. */
+    @Synchronized
+    fun getMasterKnowledgeTransferRecords(): List<MasterDatabaseTransferRecord> {
+        val records = mutableListOf<MasterDatabaseTransferRecord>()
+        readableDatabase.rawQuery(
+            """SELECT question, keywords, answer, source, category, verification_status,
+                      verified_by, verified_at, source_url
+               FROM master_knowledge ORDER BY id ASC""", null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                records += MasterDatabaseTransferRecord(
+                    question = cursor.getString(0),
+                    keywords = cursor.getString(1).split("|").filter { it.isNotBlank() },
+                    answer = cursor.getString(2),
+                    source = cursor.getString(3),
+                    category = cursor.getString(4),
+                    verificationStatus = MasterVerificationStatus.fromWire(cursor.getString(5)),
+                    verifiedBy = cursor.getString(6),
+                    verifiedAt = cursor.getLong(7),
+                    sourceUrl = cursor.getString(8)
+                )
+            }
+        }
+        return records
+    }
+
+    /** Impor hanya menambah entri baru; tidak menimpa data lama dan tidak mengubah data personal. */
+    @Synchronized
+    fun importMasterKnowledgeTransfer(preview: MasterDatabaseImportPreview): Int {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var inserted = 0
+            // Never clear or replace existing master/personal databases during import.
+            // Existing entries always win on duplicate questions; verified legacy entries
+            // remain the preferred answer in getMasterKnowledge().
+            val existingQuestions = HashSet<String>()
+            db.rawQuery("SELECT question FROM master_knowledge", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val identity = normalize(cursor.getString(0))
+                    if (identity.isNotBlank()) existingQuestions += identity
+                }
+            }
+            preview.records.forEach { record ->
+                val identity = normalize(record.question)
+                if (identity.isBlank() || !existingQuestions.add(identity)) {
+                    return@forEach
+                }
+                val officialTrusted = preview.declaredOrigin == MasterDatabaseOrigin.TATA_OFFICIAL &&
+                    preview.publisherAuthenticityVerified
+                val origin = if (preview.declaredOrigin == MasterDatabaseOrigin.TATA_OFFICIAL && !officialTrusted) {
+                    MasterDatabaseOrigin.UNKNOWN.wireValue
+                } else preview.declaredOrigin.wireValue
+                val status = if (preview.declaredOrigin == MasterDatabaseOrigin.TATA_OFFICIAL && !officialTrusted) {
+                    MasterVerificationStatus.UNVERIFIED.wireValue
+                } else record.verificationStatus.wireValue
+                val values = ContentValues().apply {
+                    put("question", record.question.trim())
+                    put("keywords", record.keywords.joinToString("|"))
+                    put("answer", record.answer.trim())
+                    put("source", record.source.take(1000))
+                    put("category", record.category.ifBlank { "umum" })
+                    put("pack_version", 1)
+                    put("origin", origin)
+                    put("publisher_name", preview.publisherName.take(120))
+                    put("verification_status", status)
+                    put("verified_by", record.verifiedBy.take(120))
+                    put("verified_at", record.verifiedAt)
+                    put("source_url", record.sourceUrl.take(2000))
+                }
+                if (db.insertWithOnConflict("master_knowledge", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L) {
+                    inserted++
+                }
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun getMasterKnowledgeCount(): Int =
+        readableDatabase.rawQuery("SELECT COUNT(*) FROM master_knowledge", null).use {
+            if (it.moveToFirst()) it.getInt(0) else 0
+        }
+
+    /** Menghapus Master Database saja. Pengetahuan pribadi, Learning Lab, chat, dan pengaturan tetap utuh. */
+    @Synchronized
+    fun clearMasterKnowledge(): Int {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val count = getMasterKnowledgeCount()
+            db.delete("master_knowledge", null, null)
+            // Marker seed sengaja dipertahankan agar data yang dihapus tidak muncul kembali otomatis.
+            db.setTransactionSuccessful()
+            return count
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Mengganti seluruh Master Database secara atomik dengan snapshot APK yang dipilih. */
+    @Synchronized
+    fun replaceMasterKnowledge(items: List<MasterKnowledgeItem>, packVersion: Int): Int {
+        require(packVersion > 0)
+        require(items.all { it.question.isNotBlank() && it.answer.isNotBlank() })
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("master_knowledge", null, null)
+            var inserted = 0
+            items.forEach { item ->
+                val values = ContentValues().apply {
+                    put("question", item.question.trim())
+                    put("keywords", item.keywords.joinToString("|") { it.trim() }.trim('|'))
+                    put("answer", item.answer.trim())
+                    put("source", item.source.trim().take(1000))
+                    put("category", item.category.trim().ifBlank { "umum" })
+                    put("pack_version", packVersion)
+                }
+                if (db.insertOrThrow("master_knowledge", null, values) != -1L) inserted++
+            }
+            db.setTransactionSuccessful()
+            return inserted
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     @Synchronized
     fun findKnowledgeByQuestion(question: String): List<KnowledgeEntry> {
@@ -1136,6 +1366,6 @@ class KnowledgeStore private constructor(
 
     companion object {
         private const val DATABASE_NAME = "tata_ai.db"
-        private const val DATABASE_VERSION = 9
+        private const val DATABASE_VERSION = 11
     }
 }

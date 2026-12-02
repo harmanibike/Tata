@@ -15,8 +15,9 @@ object KnowledgeMatcher {
     private val stopWords = setOf(
         "apa", "siapa", "kapan", "dimana", "di", "ke", "dari", "yang", "dan",
         "atau", "itu", "ini", "adalah", "ialah", "dengan", "untuk", "pada",
-        "bagaimana", "mengapa", "kenapa", "tolong", "jelaskan", "sebutkan",
-        "the", "a", "an", "is", "are", "of", "to", "and", "in"
+        "bagaimana", "mengapa", "kenapa", "tolong", "jelaskan", "sebutkan", "tentang", "contoh", "contohnya", "proses",
+        "the", "a", "an", "is", "are", "of", "to", "and", "in",
+        "dong", "nih", "deh", "saja", "ya", "kah", "kok", "sih"
     )
 
     fun rank(query: String, entries: List<KnowledgeEntry>, limit: Int = 3): List<KnowledgeMatch> {
@@ -33,10 +34,22 @@ object KnowledgeMatcher {
             }
         }
 
+        // Kata isi yang jarang muncul di basis pengetahuan berfungsi sebagai
+        // pembeda konteks (negara, nama objek, tahun, istilah, dan sebagainya).
+        // Kandidat wajib mendukung setiap pembeda tersebut; kemiripan kata umum
+        // tidak boleh mengalahkan konteks yang berbeda.
+        val rareContextTerms = queryTokens.filter { token ->
+            (token.length >= 5 || token.any(Char::isDigit)) &&
+                token !in genericSingleMatchTerms &&
+                token !in canonicalTerms.values &&
+                documentFrequency[token]!! <= maxOf(1, kotlin.math.ceil(entries.size * 0.25).toInt())
+        }.toSet()
+
         return entries.mapNotNull { entry ->
             val questionNormalized = normalize(entry.question)
             val allTerms = listOf(entry.question, entry.answer) + entry.keywords
             val entryTokens = allTerms.flatMap(::tokens).toSet()
+            if (rareContextTerms.any { it !in entryTokens }) return@mapNotNull null
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
             val phraseIsSpecific = queryTokens.size >= 2 ||
@@ -144,6 +157,32 @@ object KnowledgeMatcher {
     private val distinctiveCanonicalTerms = setOf("khatulistiwa")
 
     private val canonicalTerms = mapOf(
+        // Safe spelling variants and equivalent everyday terms.
+        "ibukota" to "ibu_kota",
+        "ponsel" to "telepongenggam",
+        "handphone" to "telepongenggam",
+        "smartphone" to "telepongenggam",
+        "hp" to "telepongenggam",
+        "telepon" to "telepon",
+        "baterai" to "baterai",
+        "batere" to "baterai",
+        "menghitung" to "hitung",
+        "dihitung" to "hitung",
+        "perhitungan" to "hitung",
+        "hitungan" to "hitung",
+        "menampilkan" to "tampil",
+        "ditampilkan" to "tampil",
+        "menulis" to "tulis",
+        "ditulis" to "tulis",
+        "membaca" to "baca",
+        "dibaca" to "baca",
+        "aki" to "aki",
+        "motor" to "motor",
+        "sepeda_motor" to "motor",
+        "biaya" to "biaya",
+        "ongkos" to "biaya",
+        "tanggal" to "tanggal",
+        "tahun" to "tahun",
         // Common spelling and naming variants for the equator.
         "katulistiwa" to "khatulistiwa",
         "khatulistiwa" to "khatulistiwa",
@@ -183,6 +222,8 @@ object KnowledgeMatcher {
         "menstarter" to "start",
         "starter" to "start",
         "start" to "start",
+        "rusak" to "kerusak",
+        "kerusakan" to "kerusak",
         "penyebab" to "sebab",
         "penyebabnya" to "sebab",
         "alasan" to "sebab",
@@ -209,13 +250,52 @@ object KnowledgeMatcher {
             // Idiomatic phrases that mean an engine cannot be started.
             .replace(Regex("\\btidak mau (distarter|distart|dihidupkan|dinyalakan)\\b"), "sulit start")
             .replace(Regex("\\b(susah|sukar|sulit) (hidup|menyala)\\b"), "sulit start")
+            .replace(Regex("\\bsepeda motor\\b"), "motor")
+            .replace(Regex("\\bibu kota\\b"), "ibu_kota")
+            .replace(Regex("\\btelepon genggam\\b"), "telepongenggam")
+            .replace(Regex("\\bhand phone\\b"), "telepongenggam")
             .split(' ')
             .filter { it.length >= 3 && it !in stopWords }
-            .map { canonicalTerms[it] ?: it }
+            .map { canonicalTerms[it] ?: stemIndonesian(it) }
             .toSet()
+
+    /**
+     * Conservative local Indonesian affix normalizer.
+     * It removes at most one prefix and one suffix, preserves short roots,
+     * and never changes numeric tokens. This is lexical normalization only.
+     */
+    private fun stemIndonesian(token: String): String {
+        if (token.any(Char::isDigit) || token.length < 5) return token
+        var value = token
+        val prefixes = listOf(
+            "meny", "peny",
+            "ber", "bel", "be", "ter", "te", "di", "ke", "se", "per"
+        )
+        val prefix = prefixes.firstOrNull { value.startsWith(it) && value.length - it.length >= 4 }
+        if (prefix != null) {
+            value = value.removePrefix(prefix)
+            if (prefix == "meny" && value.isNotEmpty()) value = "s$value"
+            if (prefix == "peny" && value.isNotEmpty()) value = "s$value"
+            if ((prefix == "meng" || prefix == "peng") && value.isNotEmpty() &&
+                value.first() !in "aeiou") {
+                // Keep the remaining consonant root unchanged.
+            }
+        }
+        val suffix = listOf("kan", "an").firstOrNull {
+            value.endsWith(it) && value.length - it.length >= 3
+        }
+        if (suffix != null) value = value.removeSuffix(suffix)
+        return value.takeIf { it.length >= 3 } ?: token
+    }
+
+    internal fun normalizeLearningToken(value: String): String =
+        canonicalTerms[value] ?: stemIndonesian(value)
 
     private fun normalize(value: String): String =
         value.lowercase(Locale("id", "ID"))
+            .replace(Regex("\\bsepeda motor\\b"), "motor")
+            .replace(Regex("\\bibu kota\\b"), "ibukota")
+            .replace(Regex("\\b(ponsel|handphone|smartphone|hp|telepon genggam)\\b"), "telepongenggam")
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
@@ -267,7 +347,7 @@ object LearningKeywordExtractor {
     }
 
     private fun phraseHints(value: String): List<String> {
-        val words = Regex("[\\p{L}]{3,}")
+        val words = Regex("[\\p{L}\\d]{3,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored }
@@ -278,10 +358,11 @@ object LearningKeywordExtractor {
     }
 
     private fun tokens(value: String): List<String> =
-        Regex("[\\p{L}]{4,}")
+        Regex("[\\p{L}\\d]{4,}")
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored || it in genericStandaloneTerms }
+            .map { KnowledgeMatcher.normalizeLearningToken(it) }
             .distinct()
             .toList()
 }

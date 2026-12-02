@@ -156,6 +156,26 @@ object KnowledgeMatcher {
     private val distinctiveCanonicalTerms = setOf("khatulistiwa")
 
     private val canonicalTerms = mapOf(
+        // Safe spelling variants and equivalent everyday terms.
+        "ibukota" to "ibu_kota",
+        "ibu" to "ibu",
+        "kota" to "kota",
+        "ponsel" to "telepon_genggam",
+        "handphone" to "telepon_genggam",
+        "smartphone" to "telepon_genggam",
+        "hp" to "telepon_genggam",
+        "telepon" to "telepon",
+        "baterai" to "baterai",
+        "batere" to "baterai",
+        "aki" to "aki",
+        "motor" to "motor",
+        "sepeda_motor" to "motor",
+        "mahal" to "harga_tinggi",
+        "murah" to "harga_rendah",
+        "biaya" to "biaya",
+        "ongkos" to "biaya",
+        "tanggal" to "tanggal",
+        "tahun" to "tahun",
         // Common spelling and naming variants for the equator.
         "katulistiwa" to "khatulistiwa",
         "khatulistiwa" to "khatulistiwa",
@@ -221,6 +241,10 @@ object KnowledgeMatcher {
             // Idiomatic phrases that mean an engine cannot be started.
             .replace(Regex("\\btidak mau (distarter|distart|dihidupkan|dinyalakan)\\b"), "sulit start")
             .replace(Regex("\\b(susah|sukar|sulit) (hidup|menyala)\\b"), "sulit start")
+            .replace(Regex("\\bsepeda motor\\b"), "motor")
+            .replace(Regex("\\bibu kota\\b"), "ibu_kota")
+            .replace(Regex("\\btelepon genggam\\b"), "telepon_genggam")
+            .replace(Regex("\\bhand phone\\b"), "telepon_genggam")
             .split(' ')
             .filter { it.length >= 3 && it !in stopWords }
             .map { canonicalTerms[it] ?: it }

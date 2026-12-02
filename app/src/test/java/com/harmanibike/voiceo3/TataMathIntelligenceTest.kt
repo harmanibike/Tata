@@ -50,6 +50,16 @@ class TataMathIntelligenceTest {
         assertTrue(answer!!.contains("tidak memiliki akar real"))
     }
 
+    @Test fun evaluatesBasicTrigonometricRatiosInDegrees() {
+        assertTrue(math.solve("nilai sin 30 derajat")!!.contains("Jawaban: sin(30°) = 0,5"))
+        assertTrue(math.solve("hitung cos 60°")!!.contains("Jawaban: cos(60°) = 0,5"))
+        assertTrue(math.solve("tan 45")!!.contains("Jawaban: tan(45°) = 1"))
+    }
+
+    @Test fun reportsUndefinedTangentAtNinetyDegrees() {
+        assertTrue(math.solve("tan 90 derajat")!!.contains("tidak terdefinisi"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

@@ -2,8 +2,6 @@ package com.harmanibike.voiceo3
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
@@ -15,10 +13,10 @@ import java.util.Locale
 internal class StoryProblemSolver {
     enum class Operation(val symbol: String) { ADD("+"), SUBTRACT("−"), MULTIPLY("×"), DIVIDE("÷") }
     data class Solution(
-        val first: Double,
-        val second: Double,
+        val first: BigDecimal,
+        val second: BigDecimal,
         val operation: Operation,
-        val result: Double,
+        val result: BigDecimal,
         val verification: String,
         val approximate: Boolean = false
     )
@@ -31,8 +29,8 @@ internal class StoryProblemSolver {
         val resultSymbol = if (solution.approximate) "≈" else "="
         return buildString {
             append("Analisis soal: ditemukan angka $first dan $second. ")
-            append("Petunjuk kalimat menunjukkan operasi ${operationName(solution.operation)}.\n")
-            append("Perhitungan: $first ${solution.operation.symbol} $second $resultSymbol $result.\n")
+            append("Petunjuk kalimat menunjukkan operasi ${operationName(solution.operation)}.\\n")
+            append("Perhitungan: $first ${solution.operation.symbol} $second $resultSymbol $result.\\n")
             append("Pemeriksaan ulang: ")
             append(solution.verification)
             append(". ")
@@ -48,7 +46,7 @@ internal class StoryProblemSolver {
     internal fun solveStructured(rawText: String): Solution? {
         val text = rawText.lowercase(Locale("id", "ID"))
         if (!hasQuestionCue(text)) return null
-        val numberTexts = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?")
+        val numberTexts = Regex("(?<![\\\\p{L}\\\\d])[0-9]+(?:[.,][0-9]+)?")
             .findAll(text).map { it.value.replace(',', '.') }.toList()
         if (numberTexts.size != 2) return null
         val a = numberTexts[0].toBigDecimalOrNull() ?: return null
@@ -76,9 +74,6 @@ internal class StoryProblemSolver {
             }
         }.stripTrailingZeros()
 
-        val resultDouble = result.toDouble()
-        if (!resultDouble.isFinite()) return null
-
         val verification = when (operation) {
             Operation.ADD -> "${format(result)} − ${format(b)} = ${format(a)}"
             Operation.SUBTRACT -> "${format(result)} + ${format(b)} = ${format(a)}"
@@ -93,10 +88,10 @@ internal class StoryProblemSolver {
             }
         }
         return Solution(
-            first = a.toDouble(),
-            second = b.toDouble(),
+            first = a,
+            second = b,
             operation = operation,
-            result = resultDouble,
+            result = result,
             verification = verification,
             approximate = approximate
         )
@@ -122,11 +117,9 @@ internal class StoryProblemSolver {
 
     private fun containsAny(text: String, vararg cues: String): Boolean = cues.any { text.contains(it) }
 
-    private fun format(value: Double): String =
-        DecimalFormat("0.##########", DecimalFormatSymbols(Locale("id", "ID"))).format(value)
-
+    // Plain decimal formatting avoids Double conversion and preserves every calculated digit.
     private fun format(value: BigDecimal): String =
-        DecimalFormat("0.##########", DecimalFormatSymbols(Locale("id", "ID"))).format(value)
+        value.stripTrailingZeros().toPlainString().replace('.', ',')
 
     private fun operationName(operation: Operation): String = when (operation) {
         Operation.ADD -> "penjumlahan"

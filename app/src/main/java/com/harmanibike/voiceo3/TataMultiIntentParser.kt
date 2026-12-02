@@ -45,6 +45,9 @@ object TataMultiIntentParser {
             .map { it.trim().trimEnd('.', '?', '!') }
             .filter { it.isNotBlank() }
         if (parts.size < 2) return emptyList()
+        // Jika bagian berikutnya sudah berupa pertanyaan mandiri, gunakan parser
+        // multi-pertanyaan di bawah agar koma tidak ikut menjadi bagian kalimat.
+        if (parts.drop(1).any { isQuestionCue(it) }) return emptyList()
         // Batasi pada daftar pendek dan pastikan setiap bagian mengandung isi bermakna.
         if (parts.size > 4 || parts.any { normalize(it).split(' ').size < 2 }) return emptyList()
         return parts.map { part ->

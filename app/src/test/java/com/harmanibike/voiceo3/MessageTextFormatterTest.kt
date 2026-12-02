@@ -19,7 +19,7 @@ class MessageTextFormatterTest {
     @Test
     fun findsSectionHeadingRangesWithoutAndroidRuntime() {
         val text = "PERTANYAAN\nIsi\nJAWABAN\nJawaban\nSUMBER"
-        assertEquals(listOf(0..9, 14..21, 30..35), MessageTextFormatter.sectionHeadingRanges(text))
+        assertEquals(listOf(0..9, 15..21, 31..36), MessageTextFormatter.sectionHeadingRanges(text))
     }
 
     @Test

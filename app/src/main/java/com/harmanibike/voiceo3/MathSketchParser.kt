@@ -16,6 +16,12 @@ internal object MathSketchParser {
             return null
         }
 
+        val visualIntent = listOf(
+            "gambar", "gambarkan", "buat gambar", "buatkan gambar",
+            "sketsa", "grafik", "plot", "visualisasikan", "tampilkan bentuk"
+        ).any { normalized.contains(it) }
+        if (!visualIntent) return null
+
         // Bentuk dengan nama gabungan harus diperiksa sebelum nama yang lebih umum.
         // "Persegi panjang" tidak boleh keliru dikenali sebagai persegi.
         if (listOf("oval", "elips", "ellipse").any { normalized.contains(it) }) return Spec(Kind.OVAL)

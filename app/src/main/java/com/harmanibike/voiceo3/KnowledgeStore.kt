@@ -472,16 +472,29 @@ class KnowledgeStore private constructor(
     @Synchronized
     fun getMasterKnowledge(): List<KnowledgeEntry> {
         val result = mutableListOf<KnowledgeEntry>()
+        val seenQuestions = HashSet<String>()
+        // For legacy duplicates, prefer the existing Verified entry first.
         readableDatabase.rawQuery(
-            "SELECT question, keywords, answer, source FROM master_knowledge ORDER BY id ASC", null
+            """SELECT question, keywords, answer, source
+               FROM master_knowledge
+               WHERE verification_status <> 'rejected'
+               ORDER BY CASE verification_status
+                   WHEN 'verified' THEN 0
+                   WHEN 'reviewed' THEN 1
+                   WHEN 'unverified' THEN 2
+                   ELSE 3 END ASC, id ASC""", null
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                result += KnowledgeEntry(
-                    cursor.getString(0),
-                    cursor.getString(1).split("|").filter { it.isNotBlank() },
-                    cursor.getString(2),
-                    cursor.getString(3)
-                )
+                val question = cursor.getString(0)
+                val identity = normalize(question)
+                if (identity.isNotBlank() && seenQuestions.add(identity)) {
+                    result += KnowledgeEntry(
+                        question,
+                        cursor.getString(1).split("|").filter { it.isNotBlank() },
+                        cursor.getString(2),
+                        cursor.getString(3)
+                    )
+                }
             }
         }
         return result
@@ -520,7 +533,21 @@ class KnowledgeStore private constructor(
         db.beginTransaction()
         try {
             var inserted = 0
+            // Never clear or replace existing master/personal databases during import.
+            // Existing entries always win on duplicate questions; verified legacy entries
+            // remain the preferred answer in getMasterKnowledge().
+            val existingQuestions = HashSet<String>()
+            db.rawQuery("SELECT question FROM master_knowledge", null).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val identity = normalize(cursor.getString(0))
+                    if (identity.isNotBlank()) existingQuestions += identity
+                }
+            }
             preview.records.forEach { record ->
+                val identity = normalize(record.question)
+                if (identity.isBlank() || !existingQuestions.add(identity)) {
+                    return@forEach
+                }
                 val officialTrusted = preview.declaredOrigin == MasterDatabaseOrigin.TATA_OFFICIAL &&
                     preview.publisherAuthenticityVerified
                 val origin = if (preview.declaredOrigin == MasterDatabaseOrigin.TATA_OFFICIAL && !officialTrusted) {

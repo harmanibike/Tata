@@ -9,6 +9,22 @@ internal object LocalMathEngine {
     private val numberFormat = java.text.DecimalFormat("0.##########")
 
     fun answer(raw: String): String? {
+        val normalized = raw.lowercase().trim().replace(Regex("""[?!.,]+$"""), "")
+        if (normalized in setOf("rumus", "rumus matematika", "rumus matematika dasar", "daftar rumus matematika")) {
+            return """**Rumus matematika**
+
+Tata bisa membantu menampilkan rumus dan menjelaskan cara penggunaannya.
+
+Pilih materi yang dibutuhkan:
+- Aritmetika: pecahan, persen, dan operasi hitung
+- Aljabar: persamaan dan pertidaksamaan
+- Geometri: luas, keliling, dan volume
+- Trigonometri: sinus, cosinus, dan tangen
+- Statistika dan peluang
+- Kalkulus: limit, turunan, dan integral
+
+Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volume tabung*."""
+        }
         MathFormulaResponder.answer(raw)?.let { return it }
         solveLinearEquation(raw)?.let { return it }
         return calculateExpression(raw)

@@ -38,7 +38,7 @@ object KnowledgeMatcher {
         // Kandidat wajib mendukung setiap pembeda tersebut; kemiripan kata umum
         // tidak boleh mengalahkan konteks yang berbeda.
         val rareContextTerms = queryTokens.filter { token ->
-            token.length >= 5 &&
+            (token.length >= 5 || token.any(Char::isDigit)) &&
                 token !in genericSingleMatchTerms &&
                 token !in canonicalTerms.values &&
                 documentFrequency[token]!! <= maxOf(1, kotlin.math.ceil(entries.size * 0.25).toInt())

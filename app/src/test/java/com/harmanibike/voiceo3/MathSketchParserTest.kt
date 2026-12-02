@@ -52,6 +52,7 @@ class MathSketchParserTest {
     @Test fun formulaQuestionsAreNotMisreadAsSketchRequests() {
         assertNull(MathSketchParser.parseRequest("Rumus lingkaran"))
         assertNull(MathSketchParser.parseRequest("Berapa luas persegi"))
+        assertNull(MathSketchParser.parseRequest("Apa itu lingkaran?"))
         assertEquals(MathSketchParser.Kind.CIRCLE, MathSketchParser.parseRequest("Gambar lingkaran")!!.kind)
     }
     @Test fun ignoresOrdinaryQuestions() {

@@ -244,8 +244,41 @@ object KnowledgeMatcher {
             .replace(Regex("\\bhand phone\\b"), "telepongenggam")
             .split(' ')
             .filter { it.length >= 3 && it !in stopWords }
-            .map { canonicalTerms[it] ?: it }
+            .map { canonicalTerms[it] ?: stemIndonesian(it) }
             .toSet()
+
+    /**
+     * Conservative local Indonesian affix normalizer.
+     * It removes at most one prefix and one suffix, preserves short roots,
+     * and never changes numeric tokens. This is lexical normalization only.
+     */
+    private fun stemIndonesian(token: String): String {
+        if (token.any(Char::isDigit) || token.length < 5) return token
+        var value = token
+        val prefixes = listOf(
+            "meny", "meng", "mem", "men", "me",
+            "peny", "peng", "pem", "pen", "per", "pe",
+            "ber", "bel", "be", "ter", "te", "di", "ke", "se"
+        )
+        val prefix = prefixes.firstOrNull { value.startsWith(it) && value.length - it.length >= 4 }
+        if (prefix != null) {
+            value = value.removePrefix(prefix)
+            if (prefix == "meny" && value.isNotEmpty()) value = "s$value"
+            if (prefix == "peny" && value.isNotEmpty()) value = "s$value"
+            if ((prefix == "meng" || prefix == "peng") && value.isNotEmpty() &&
+                value.first() !in "aeiou") {
+                // Keep the remaining consonant root unchanged.
+            }
+        }
+        val suffix = listOf("kan", " an".trim(), "i").firstOrNull {
+            value.endsWith(it) && value.length - it.length >= 3
+        }
+        if (suffix != null) value = value.removeSuffix(suffix)
+        return value.takeIf { it.length >= 3 } ?: token
+    }
+
+    internal fun normalizeLearningToken(value: String): String =
+        canonicalTerms[value] ?: stemIndonesian(value)
 
     private fun normalize(value: String): String =
         value.lowercase(Locale("id", "ID"))
@@ -318,6 +351,7 @@ object LearningKeywordExtractor {
             .findAll(value.lowercase(Locale("id", "ID")))
             .map { it.value }
             .filterNot { it in ignored || it in genericStandaloneTerms }
+            .map { KnowledgeMatcher.normalizeLearningToken(it) }
             .distinct()
             .toList()
 }

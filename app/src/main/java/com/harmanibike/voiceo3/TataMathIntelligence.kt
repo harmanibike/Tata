@@ -10,6 +10,7 @@ package com.harmanibike.voiceo3
  * Semua pemrosesan berjalan lokal, deterministik, dan tanpa API/GGUF.
  */
 internal class TataMathIntelligence {
+    private val trigonometry = TrigonometryEngine()
     private val quadratic = QuadraticEquationEngine()
     private val linear = LinearEquationEngine()
     private val geometry = GeometryMeasurementEngine()
@@ -26,6 +27,7 @@ internal class TataMathIntelligence {
         val text = rawText.trim()
         if (text.isEmpty()) return null
 
+        trigonometry.solve(text)?.let { return it }
         // Persamaan kuadrat harus diperiksa sebelum parser linear.
         quadratic.solve(text)?.let { return it }
         // Persamaan dan soal numerik terstruktur harus diselesaikan dahulu.

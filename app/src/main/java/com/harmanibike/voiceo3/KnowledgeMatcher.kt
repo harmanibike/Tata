@@ -166,6 +166,16 @@ object KnowledgeMatcher {
         "telepon" to "telepon",
         "baterai" to "baterai",
         "batere" to "baterai",
+        "menghitung" to "hitung",
+        "dihitung" to "hitung",
+        "perhitungan" to "hitung",
+        "hitungan" to "hitung",
+        "menampilkan" to "tampil",
+        "ditampilkan" to "tampil",
+        "menulis" to "tulis",
+        "ditulis" to "tulis",
+        "membaca" to "baca",
+        "dibaca" to "baca",
         "aki" to "aki",
         "motor" to "motor",
         "sepeda_motor" to "motor",
@@ -256,9 +266,8 @@ object KnowledgeMatcher {
         if (token.any(Char::isDigit) || token.length < 5) return token
         var value = token
         val prefixes = listOf(
-            "meny", "meng", "mem", "men", "me",
-            "peny", "peng", "pem", "pen", "per", "pe",
-            "ber", "bel", "be", "ter", "te", "di", "ke", "se"
+            "meny", "peny",
+            "ber", "bel", "be", "ter", "te", "di", "ke", "se", "per"
         )
         val prefix = prefixes.firstOrNull { value.startsWith(it) && value.length - it.length >= 4 }
         if (prefix != null) {
@@ -270,7 +279,7 @@ object KnowledgeMatcher {
                 // Keep the remaining consonant root unchanged.
             }
         }
-        val suffix = listOf("kan", " an".trim(), "i").firstOrNull {
+        val suffix = listOf("kan", "an", "i").firstOrNull {
             value.endsWith(it) && value.length - it.length >= 3
         }
         if (suffix != null) value = value.removeSuffix(suffix)

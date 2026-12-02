@@ -39,8 +39,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -156,6 +158,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
     }
     private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    // Queue all chat database work through one ordered worker.
+    private val chatPersistenceQueue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private var chatPersistenceWorker: Job? = null
+    private var chatSessionGeneration = 0L
+    private val unresolvedChatSessionIds = mutableMapOf<Long, Long>()
     private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer
     private lateinit var textToSpeech: TextToSpeech
@@ -212,6 +219,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         try {
             knowledgeStore = KnowledgeStore(this)
+            startChatPersistenceWorker()
             MasterKnowledgeSeeder(this).seedIfNeeded(knowledgeStore)
             localModelStore = LocalModelStore(this)
             localLlmEngine = LocalLlmEngine()
@@ -743,20 +751,38 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     /**
-     * Persist chat messages away from the main thread. Keep a single ordered transaction
-     * sequence so the user message is never stored after its assistant response.
+     * A single worker serializes chat writes. Each queued operation captures the
+     * session identity at submission time, so later navigation cannot redirect it.
      */
+    private fun startChatPersistenceWorker() {
+        if (chatPersistenceWorker != null) return
+        chatPersistenceWorker = activityScope.launch(Dispatchers.IO) {
+            for (operation in chatPersistenceQueue) {
+                runCatching { operation() }
+            }
+        }
+    }
+
     private fun persistChatMessagesInBackground(messages: List<Pair<String, String>>) {
         if (messages.isEmpty() || !::knowledgeStore.isInitialized) return
-        activityScope.launch(Dispatchers.IO) {
-            if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow") return@launch
-            synchronized(chatPersistenceLock) {
-                if (activeChatSessionId <= 0L) {
-                    activeChatSessionId = knowledgeStore.createChatSession()
-                }
-                val sessionId = activeChatSessionId
-                messages.forEach { (speaker, message) ->
-                    knowledgeStore.saveChat(speaker, message, sessionId)
+        val requestedSessionId = activeChatSessionId
+        val requestedGeneration = chatSessionGeneration
+        chatPersistenceQueue.trySend {
+            if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
+                synchronized(chatPersistenceLock) {
+                    val sessionId = if (requestedSessionId > 0L) {
+                        requestedSessionId
+                    } else {
+                        unresolvedChatSessionIds.getOrPut(requestedGeneration) {
+                            knowledgeStore.createChatSession()
+                        }
+                    }
+                    if (requestedGeneration == chatSessionGeneration && activeChatSessionId <= 0L) {
+                        activeChatSessionId = sessionId
+                    }
+                    messages.forEach { (speaker, message) ->
+                        knowledgeStore.saveChat(speaker, message, sessionId)
+                    }
                 }
             }
         }
@@ -770,6 +796,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun startNewChat() {
+        chatSessionGeneration += 1L
         activeChatSessionId = if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
             knowledgeStore.createChatSession()
         } else {
@@ -792,6 +819,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 Toast.makeText(this, "Riwayat percakapan gagal dibuka.", Toast.LENGTH_SHORT).show()
                 return
             }
+        chatSessionGeneration += 1L
         activeChatSessionId = sessionId
         logView.removeAllViews()
         lastUserQuestionForCorrection = ""
@@ -3490,8 +3518,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                         .setTitle("Hapus riwayat percakapan?")
                         .setMessage("Seluruh riwayat percakapan yang tersimpan di HP ini akan dihapus. Pengetahuan Tata tidak ikut dihapus.")
                         .setPositiveButton("Ya, hapus") { _, _ ->
-                            knowledgeStore.clearChat()
+                            chatSessionGeneration += 1L
                             activeChatSessionId = -1L
+                            chatPersistenceQueue.trySend {
+                                knowledgeStore.clearChat()
+                                unresolvedChatSessionIds.clear()
+                            }
                             logView.removeAllViews()
                             lastUserQuestionForCorrection = ""
                             appendLog("Tata", "Riwayat percakapan telah dihapus. Percakapan baru siap dimulai.", persist = false)

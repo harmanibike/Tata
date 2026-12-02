@@ -213,11 +213,11 @@ class TataGenerativeEngine {
         val details = recommendationDetails.distinct()
         return buildString {
             append("Baik, saya catat kriteria rekomendasi untuk $subject:")
-            details.forEach { append("\\n- ").append(it) }
-            append("\\n\\n")
+            details.forEach { append("\n- ").append(it) }
+            append("\n\n")
             append("Saya akan memakai kriteria tersebut untuk menilai kecocokan, biaya, kelebihan, dan kekurangan.")
             append(" Saya belum akan menyebut produk tertentu sebagai yang terbaik tanpa spesifikasi atau sumber pembanding.")
-            append("\\n\\n")
+            append("\n\n")
             append("Jika Anda punya beberapa kandidat, sebutkan namanya agar bisa kita bandingkan.")
         }
     }

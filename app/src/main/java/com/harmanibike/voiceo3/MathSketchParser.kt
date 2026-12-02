@@ -4,7 +4,7 @@ import kotlin.math.abs
 
 /** Parser sketsa lokal untuk fungsi polinomial sederhana dan bangun datar. */
 internal object MathSketchParser {
-    enum class Kind { FUNCTION, TRIANGLE, CIRCLE, SQUARE, RECTANGLE, PARALLELOGRAM, TRAPEZOID, RHOMBUS }
+    enum class Kind { FUNCTION, TRIANGLE, CIRCLE, OVAL, SQUARE, RECTANGLE, PARALLELOGRAM, TRAPEZOID, RHOMBUS, POLYGON }
     data class Spec(val kind: Kind, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 0.0, val expression: String = "")
 
     fun parseRequest(text: String): Spec? {
@@ -13,11 +13,29 @@ internal object MathSketchParser {
             .replace(',', '.')
         // Bentuk dengan nama gabungan harus diperiksa sebelum nama yang lebih umum.
         // "Persegi panjang" tidak boleh keliru dikenali sebagai persegi.
+        if (listOf("oval", "elips", "ellipse").any { normalized.contains(it) }) return Spec(Kind.OVAL)
+        val polygonRequest = Regex("""(?:segi\s*banyak|poligon|polygon)\s*\(?\s*(\d{1,2})?""").find(normalized)
+        if (polygonRequest != null) {
+            val sides = polygonRequest.groupValues[1].toIntOrNull() ?: 5
+            if (sides in 3..32) return Spec(Kind.POLYGON, a = sides.toDouble())
+        }
+        val namedPolygons = listOf(
+            "segitiga" to 3, "segi tiga" to 3, "triangle" to 3,
+            "segi lima" to 5, "pentagon" to 5,
+            "segi enam" to 6, "hexagon" to 6,
+            "segi tujuh" to 7, "heptagon" to 7,
+            "segi delapan" to 8, "oktagon" to 8, "octagon" to 8,
+            "segi sembilan" to 9, "nonagon" to 9,
+            "segi sepuluh" to 10, "decagon" to 10
+        )
+        namedPolygons.firstOrNull { normalized.contains(it.first) }?.let {
+            if (it.second == 3) return Spec(Kind.TRIANGLE)
+            return Spec(Kind.POLYGON, a = it.second.toDouble())
+        }
         if (listOf("persegi panjang", "rectangle", "rectangular").any { normalized.contains(it) }) return Spec(Kind.RECTANGLE)
         if (listOf("jajar genjang", "jajargenjang", "parallelogram").any { normalized.contains(it) }) return Spec(Kind.PARALLELOGRAM)
         if (listOf("trapesium", "trapezoid", "trapezium").any { normalized.contains(it) }) return Spec(Kind.TRAPEZOID)
         if (listOf("belah ketupat", "rhombus").any { normalized.contains(it) }) return Spec(Kind.RHOMBUS)
-        if (listOf("segitiga", "triangle").any { normalized.contains(it) }) return Spec(Kind.TRIANGLE)
         if (listOf("lingkaran", "circle").any { normalized.contains(it) }) return Spec(Kind.CIRCLE)
         if (listOf("persegi", "bujur sangkar", "square").any { normalized.contains(it) }) return Spec(Kind.SQUARE)
 

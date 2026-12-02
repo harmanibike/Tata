@@ -98,11 +98,11 @@ internal class MathMessageView(
             "\\div" to "÷", "\\pm" to "±", "\\neq" to "≠", "\\leq" to "≤",
             "\\geq" to "≥", "\\approx" to "≈", "\\infty" to "∞")
         commands.forEach { (latex, symbol) -> value = value.replace(latex, symbol) }
-        value = Regex("""\\text\{([^{}]*)\}""").replace(value) { "\${it.groupValues[1]}" }
+        value = Regex("""\\text\{([^{}]*)\}""").replace(value) { "${it.groupValues[1]}" }
         value = Regex("""\\frac\{([^{}]+)\}\{([^{}]+)\}""").replace(value) {
-            "\${it.groupValues[1]}⁄\${it.groupValues[2]}"
+            "${it.groupValues[1]}⁄${it.groupValues[2]}"
         }
-        value = Regex("""\\sqrt\{([^{}]+)\}""").replace(value) { "√(\${it.groupValues[1]})" }
+        value = Regex("""\\sqrt\{([^{}]+)\}""").replace(value) { "√(${it.groupValues[1]})" }
         val superscripts = mapOf('0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
             '5' to '⁵', '6' to '⁶', '7' to '⁷', '8' to '⁸', '9' to '⁹', '+' to '⁺',
             '-' to '⁻', 'n' to 'ⁿ', 'i' to 'ⁱ')

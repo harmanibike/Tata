@@ -37,20 +37,24 @@ internal class MultiStepStoryProblemSolver {
         for (index in 1 until matches.size) {
             val cueEnd = if (index + 1 < matches.size) matches[index + 1].range.first else text.length
             val cueRegion = text.substring(matches[index - 1].range.last + 1, cueEnd)
-            val operation = detectOperation(cueRegion, matches[index].range.first - (matches[index - 1].range.last + 1), matches[index].range.last + 1 - (matches[index - 1].range.last + 1)) ?: return null
+            val operation = detectOperation(
+                cueRegion,
+                matches[index].range.first - (matches[index - 1].range.last + 1),
+                matches[index].range.last + 1 - (matches[index - 1].range.last + 1)
+            ) ?: return null
             val step = calculate(current, values[index], operation) ?: return null
             steps += step
             current = step.result
         }
 
         return buildString {
-            append("Mari kita selesaikan soal ini secara bertahap.\n")
-            append("Angka awal: ${format(values.first())}.\n")
+            append("Mari kita selesaikan soal ini secara bertahap.\\n")
+            append("Angka awal: ${format(values.first())}.\\n")
             steps.forEachIndexed { index, step ->
                 append("Langkah ${index + 1}: ${format(step.left)} ${step.operation.symbol} ${format(step.right)} = ${format(step.result)}")
                 if (step.approximate) append(" (dibulatkan sampai 8 angka desimal)")
-                append(".\n")
-                append("Pemeriksaan: ${step.verification}.\n")
+                append(".\\n")
+                append("Pemeriksaan: ${step.verification}.\\n")
             }
             append("Jawaban akhir: ${format(current)}.")
             if (steps.any { it.approximate }) append(" Ada pembagian yang hasilnya berupa pendekatan.")
@@ -59,9 +63,16 @@ internal class MultiStepStoryProblemSolver {
 
     private fun detectOperation(region: String, operandStart: Int, operandEnd: Int): Operation? {
         val cues = listOf(
-            Operation.DIVIDE to listOf("dibagikan", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
-            Operation.MULTIPLY to listOf("masing-masing berisi", "masing masing berisi", "masing2 berisi", "kali lipat"),
-            Operation.SUBTRACT to listOf("memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai", "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar", "menggunakan"),
+            Operation.DIVIDE to listOf("dibagikan", "dibagi sama rata", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
+            Operation.MULTIPLY to listOf(
+                "masing-masing berisi", "masing masing berisi", "masing2 berisi",
+                "setiap kotak berisi", "tiap kotak berisi", "setiap wadah berisi",
+                "tiap wadah berisi", "kali lipat"
+            ),
+            Operation.SUBTRACT to listOf(
+                "memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai",
+                "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar", "menggunakan"
+            ),
             Operation.ADD to listOf("membeli", "mendapat", "ditambah", "menambahkan", "bertambah", "memperoleh", "menerima", "diterima")
         )
         val candidates = cues.flatMap { (operation, words) ->

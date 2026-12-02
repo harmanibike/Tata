@@ -23,6 +23,11 @@ class LocalMathEngineTest {
         val result = LocalMathEngine.answer("Selesaikan 3x + 2 = x + 8")!!
         assertTrue(result.contains("x = 3"))
     }
+    @Test fun answersAreaAndVolumeFormulaRequestsWithoutTheWordRumus() {
+        assertTrue(LocalMathEngine.answer("berapa luas lingkaran")!!.contains("Keliling"))
+        assertTrue(LocalMathEngine.answer("volume kubus")!!.contains("s^3"))
+        assertTrue(LocalMathEngine.answer("volume tabung")!!.contains("pi") || LocalMathEngine.answer("volume tabung")!!.contains("π"))
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(LocalMathEngine.answer("siapa presiden pertama Indonesia"))
     }

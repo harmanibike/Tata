@@ -25,6 +25,7 @@ Pilih materi yang dibutuhkan:
 
 Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volume tabung*."""
         }
+        GeometryMeasurementEngine().solve(raw)?.let { return it }
         MathFormulaResponder.answer(raw)?.let { return it }
         solveLinearEquation(raw)?.let { return it }
         return calculateExpression(raw)

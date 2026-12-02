@@ -59,9 +59,7 @@ internal class MathMessageView(
 
     private fun buildDocument(message: String, textColor: Int): String {
         val color = String.format("#%06X", 0xFFFFFF and textColor)
-        val content = escapeHtml(message)
-            .replace(Regex("""\*\*(.+?)\*\*"""), "<strong>$1</strong>")
-            .replace("\n", "<br>")
+        val content = formatMessage(message)
         return """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -92,6 +90,23 @@ internal class MathMessageView(
             </script></body></html>
         """.trimIndent()
     }
+
+    private fun formatMessage(message: String): String {
+        val mathToken = Regex("""\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<!\\)\$(?!\$)[^$\n]+\$""")
+        val output = StringBuilder()
+        var cursor = 0
+        mathToken.findAll(message).forEach { match ->
+            output.append(formatPlainText(message.substring(cursor, match.range.first)))
+            output.append(escapeHtml(match.value))
+            cursor = match.range.last + 1
+        }
+        output.append(formatPlainText(message.substring(cursor)))
+        return output.toString()
+    }
+
+    private fun formatPlainText(value: String): String = escapeHtml(value)
+        .replace(Regex("""\*\*(.+?)\*\*"""), "<strong>$1</strong>")
+        .replace("\n", "<br>")
 
     private fun escapeHtml(value: String): String = value
         .replace("&", "&amp;")

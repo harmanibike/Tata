@@ -54,7 +54,7 @@ internal class StoryProblemSolver {
         val a = numberTexts[0].toBigDecimalOrNull() ?: return null
         val b = numberTexts[1].toBigDecimalOrNull() ?: return null
         val operation = detectOperation(text) ?: return null
-        if (operation == Operation.DIVIDE && b.compareTo(BigDecimal.ZERO) == 0) return null
+        if ((operation == Operation.DIVIDE || operation == Operation.MULTIPLY) && b.compareTo(BigDecimal.ZERO) == 0) return null
 
         var approximate = false
         val result = when (operation) {
@@ -84,7 +84,6 @@ internal class StoryProblemSolver {
             Operation.SUBTRACT -> "${format(result.add(b))} + ${format(b)} = ${format(a)}"
             Operation.MULTIPLY -> "${format(result.divide(b))} ÷ ${format(b)} = ${format(a)}"
             Operation.DIVIDE -> {
-                val checked = result.multiply(b).stripTrailingZeros()
                 val symbol = if (approximate) "≈" else "="
                 "${format(result)} × ${format(b)} $symbol ${format(a)}"
             }

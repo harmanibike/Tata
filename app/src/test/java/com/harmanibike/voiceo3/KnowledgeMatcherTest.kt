@@ -359,6 +359,19 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun conversationalFillerDoesNotBreakContextualMatching() {
+        val circle = KnowledgeEntry(
+            "Rumus luas lingkaran",
+            listOf("rumus", "luas", "lingkaran"),
+            "Luas lingkaran adalah L = pi r kuadrat."
+        )
+        assertEquals(
+            circle.answer,
+            KnowledgeMatcher.rank("Tolong rumus luas lingkaran dong", listOf(circle)).firstOrNull()?.entry?.answer
+        )
+    }
+
+    @Test
     fun learningKeywordExtractorPreservesYearsAndNumericIdentifiers() {
         val keywords = LearningKeywordExtractor.extract(
             "Berapa harga emas tahun 2026?",

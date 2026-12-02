@@ -3,13 +3,19 @@ package com.harmanibike.voiceo3
 import java.util.Locale
 
 /**
- * Splits a clearly enumerated Indonesian multi-part question into focused tasks.
- * It only rewrites explicit question cues; it does not infer missing facts.
+ * Memecah pertanyaan majemuk yang ditandai secara eksplisit.
+ * Parser tidak membuat fakta; ia hanya membentuk sub-pertanyaan agar setiap
+ * bagian dijawab dan divalidasi secara terpisah oleh CommandRouter.
  */
 object TataMultiIntentParser {
     fun parse(rawText: String): List<String> {
         val raw = rawText.trim()
         if (raw.isBlank()) return emptyList()
+
+        // Satu kata tanya/perintah dapat menaungi beberapa objek:
+        // "Sebutkan presiden pertama Indonesia dan perdana menteri pertama Malaysia".
+        val coordinated = splitCoordinatedRequest(raw)
+        if (coordinated.size >= 2) return coordinated
 
         val chunks = raw.split(Regex("""[,;]|\s+dan\s+|\s+serta\s+""", RegexOption.IGNORE_CASE))
             .map { it.trim().trimEnd('.', '?', '!', ':') }
@@ -24,6 +30,25 @@ object TataMultiIntentParser {
         val tasks = questionChunks.mapNotNull { toQuestion(it, subject) }
             .distinctBy { it.lowercase(Locale("id", "ID")) }
         return tasks.takeIf { it.size >= 2 } ?: emptyList()
+    }
+
+    private fun splitCoordinatedRequest(raw: String): List<String> {
+        val match = Regex(
+            """^(siapa|apa|apakah|sebutkan|jelaskan|uraikan|bandingkan)\s+(.+)$""",
+            RegexOption.IGNORE_CASE
+        ).find(raw.trim().trimEnd('.', '?', '!')) ?: return emptyList()
+        val cue = match.groupValues[1].lowercase(Locale("id", "ID"))
+        val tail = match.groupValues[2]
+        val parts = tail.split(Regex("""\s+(?:dan|serta)\s+""", RegexOption.IGNORE_CASE))
+            .map { it.trim().trimEnd('.', '?', '!') }
+            .filter { it.isNotBlank() }
+        if (parts.size < 2) return emptyList()
+        // Batasi pada daftar pendek dan pastikan setiap bagian mengandung isi bermakna.
+        if (parts.size > 4 || parts.any { normalize(it).split(' ').size < 2 }) return emptyList()
+        return parts.map { part ->
+            cue.replaceFirstChar { it.titlecase(Locale("id", "ID")) } + " " + part + "?"
+        }.distinctBy { it.lowercase(Locale("id", "ID")) }
+            .takeIf { it.size >= 2 } ?: emptyList()
     }
 
     private fun isQuestionCue(value: String): Boolean {

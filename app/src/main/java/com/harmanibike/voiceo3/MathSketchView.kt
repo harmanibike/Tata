@@ -30,6 +30,28 @@ internal class MathSketchView(context: Context, private val spec: MathSketchPars
             MathSketchParser.Kind.FUNCTION -> drawFunction(canvas, left, right, top, bottom, cx, cy)
             MathSketchParser.Kind.TRIANGLE -> drawPolygon(canvas, listOf(cx,top+dp(12f), right-dp(12f),bottom-dp(8f), left+dp(12f),bottom-dp(8f)))
             MathSketchParser.Kind.SQUARE -> drawPolygon(canvas, listOf(cx-dp(65f),cy-dp(65f),cx+dp(65f),cy-dp(65f),cx+dp(65f),cy+dp(65f),cx-dp(65f),cy+dp(65f)))
+            MathSketchParser.Kind.RECTANGLE -> {
+                val halfWidth = min((right-left)*0.34f, dp(115f))
+                val halfHeight = min((bottom-top)*0.25f, dp(78f))
+                drawPolygon(canvas, listOf(cx-halfWidth,cy-halfHeight,cx+halfWidth,cy-halfHeight,cx+halfWidth,cy+halfHeight,cx-halfWidth,cy+halfHeight))
+            }
+            MathSketchParser.Kind.PARALLELOGRAM -> {
+                val halfWidth = min((right-left)*0.34f, dp(112f))
+                val halfHeight = min((bottom-top)*0.25f, dp(76f))
+                val slant = halfWidth*0.30f
+                drawPolygon(canvas, listOf(cx-halfWidth+slant,cy-halfHeight,cx+halfWidth,cy-halfHeight,cx+halfWidth-slant,cy+halfHeight,cx-halfWidth,cy+halfHeight))
+            }
+            MathSketchParser.Kind.TRAPEZOID -> {
+                val halfWidth = min((right-left)*0.36f, dp(118f))
+                val halfHeight = min((bottom-top)*0.25f, dp(76f))
+                val topHalf = halfWidth*0.58f
+                drawPolygon(canvas, listOf(cx-topHalf,cy-halfHeight,cx+topHalf,cy-halfHeight,cx+halfWidth,cy+halfHeight,cx-halfWidth,cy+halfHeight))
+            }
+            MathSketchParser.Kind.RHOMBUS -> {
+                val halfWidth = min((right-left)*0.30f, dp(100f))
+                val halfHeight = min((bottom-top)*0.34f, dp(100f))
+                drawPolygon(canvas, listOf(cx,cy-halfHeight,cx+halfWidth,cy,cx,cy+halfHeight,cx-halfWidth,cy))
+            }
             MathSketchParser.Kind.CIRCLE -> canvas.drawCircle(cx, cy, min(right-left,bottom-top)*0.30f, curve)
         }
         canvas.drawText(if (spec.kind == MathSketchParser.Kind.FUNCTION) spec.expression else spec.kind.name.lowercase().replaceFirstChar { it.uppercase() }, left, height-dp(8f), text)

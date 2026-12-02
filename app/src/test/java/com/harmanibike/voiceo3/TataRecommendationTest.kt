@@ -39,6 +39,15 @@ class TataRecommendationTest {
     }
 
     @Test
+    fun newPlanningRequestIsNotMistakenForRecommendationDetails() {
+        val engine = TataGenerativeEngine()
+        assertNotNull(engine.respond("Rekomendasikan HP untuk kerja"))
+        val plan = engine.respond("Buatkan rencana belajar Kotlin")
+        assertNotNull(plan)
+        assertTrue(plan!!.contains("susun langkah awal"))
+    }
+
+    @Test
     fun asksForCriteriaWhenRecommendationTopicIsMissing() {
         val answer = TataGenerativeEngine().respond("Berikan rekomendasi")
         assertNotNull(answer)

@@ -13,6 +13,7 @@ internal class TataMathIntelligence {
     private val trigonometry = TrigonometryEngine()
     private val quadratic = QuadraticEquationEngine()
     private val spldv = SpldvEngine()
+    private val inequalities = LinearInequalityEngine()
     private val linear = LinearEquationEngine()
     private val geometry = GeometryMeasurementEngine()
     private val fractions = FractionArithmeticEngine()
@@ -32,6 +33,7 @@ internal class TataMathIntelligence {
         // Persamaan kuadrat dan SPLDV harus diperiksa sebelum parser linear.
         quadratic.solve(text)?.let { return it }
         spldv.solve(text)?.let { return it }
+        inequalities.solve(text)?.let { return it }
         // Persamaan dan soal numerik terstruktur harus diselesaikan dahulu.
         linear.solve(text)?.let { return it }
         geometry.solve(text)?.let { return it }

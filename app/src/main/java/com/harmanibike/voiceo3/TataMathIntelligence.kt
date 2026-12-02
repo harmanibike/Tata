@@ -12,6 +12,7 @@ package com.harmanibike.voiceo3
 internal class TataMathIntelligence {
     private val trigonometry = TrigonometryEngine()
     private val quadratic = QuadraticEquationEngine()
+    private val spldv = SpldvEngine()
     private val linear = LinearEquationEngine()
     private val geometry = GeometryMeasurementEngine()
     private val fractions = FractionArithmeticEngine()
@@ -28,8 +29,9 @@ internal class TataMathIntelligence {
         if (text.isEmpty()) return null
 
         trigonometry.solve(text)?.let { return it }
-        // Persamaan kuadrat harus diperiksa sebelum parser linear.
+        // Persamaan kuadrat dan SPLDV harus diperiksa sebelum parser linear.
         quadratic.solve(text)?.let { return it }
+        spldv.solve(text)?.let { return it }
         // Persamaan dan soal numerik terstruktur harus diselesaikan dahulu.
         linear.solve(text)?.let { return it }
         geometry.solve(text)?.let { return it }

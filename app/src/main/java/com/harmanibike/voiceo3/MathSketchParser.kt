@@ -11,13 +11,10 @@ internal object MathSketchParser {
         val normalized = text.lowercase()
             .replace('²', '2').replace('³', '3')
             .replace(',', '.')
-        // Gambar hanya dibuat jika pengguna menyatakan maksud visual secara eksplisit.
-        // Penyebutan nama bangun pada pertanyaan rumus tidak boleh memicu sketsa.
-        val visualIntent = listOf(
-            "gambar", "gambarkan", "buat gambar", "buatkan gambar",
-            "sketsa", "grafik", "plot", "visualisasikan", "tampilkan bentuk"
-        ).any { normalized.contains(it) }
-        if (!visualIntent) return null
+        // Pertanyaan rumus/perhitungan tidak boleh dialihkan menjadi perintah sketsa.
+        if (listOf("rumus", "formula", "luas", "keliling", "volume", "hitung").any { normalized.contains(it) }) {
+            return null
+        }
 
         // Bentuk dengan nama gabungan harus diperiksa sebelum nama yang lebih umum.
         // "Persegi panjang" tidak boleh keliru dikenali sebagai persegi.

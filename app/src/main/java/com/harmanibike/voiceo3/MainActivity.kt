@@ -2754,6 +2754,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 MathSketchParser.Kind.TRIANGLE -> "Berikut sketsa segitiga sederhana."
                 MathSketchParser.Kind.CIRCLE -> "Berikut sketsa lingkaran sederhana."
                 MathSketchParser.Kind.SQUARE -> "Berikut sketsa persegi sederhana."
+                MathSketchParser.Kind.RECTANGLE -> "Berikut sketsa persegi panjang sederhana."
+                MathSketchParser.Kind.PARALLELOGRAM -> "Berikut sketsa jajar genjang sederhana."
+                MathSketchParser.Kind.TRAPEZOID -> "Berikut sketsa trapesium sederhana."
+                MathSketchParser.Kind.RHOMBUS -> "Berikut sketsa belah ketupat sederhana."
             }
             appendLog("Tata AI", description)
             appendMathSketch(requestedSketch)

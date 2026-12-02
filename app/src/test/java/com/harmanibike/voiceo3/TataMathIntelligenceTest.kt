@@ -106,6 +106,24 @@ class TataMathIntelligenceTest {
         assertTrue(math.solve("2x + 1 > 2x + 3")!!.contains("tidak ada penyelesaian"))
     }
 
+    @Test fun solvesThreeVariableLinearSystemAndVerifiesAllEquations() {
+        val answer = math.solve("Selesaikan x + y + z = 6 dan 2x - y + z = 3 dan x + 2y - z = 2")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Jawaban: x = 1, y = 2, z = 3"))
+        assertTrue(answer.contains("eliminasi Gauss"))
+        assertTrue(answer.contains("Pemeriksaan:"))
+    }
+
+    @Test fun identifiesInconsistentAndUnderdeterminedThreeVariableSystems() {
+        val inconsistent = math.solve("x + y + z = 3 dan 2x + 2y + 2z = 7 dan x - y + z = 1")
+        assertNotNull(inconsistent)
+        assertTrue(inconsistent!!.contains("tidak memiliki solusi"))
+
+        val dependent = math.solve("x + y + z = 3 dan 2x + 2y + 2z = 6 dan x - y + z = 1")
+        assertNotNull(dependent)
+        assertTrue(dependent!!.contains("tak terhingga banyak solusi"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

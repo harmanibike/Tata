@@ -114,7 +114,7 @@ internal class MathMessageView(
             .replace("\\ ", " ")
             // Remove stray LaTeX escape slashes that appear immediately before digits.
             // Example: \\10 / \\3 must render as 10 / 3, not \\10 / \\3.
-            .replace(Regex("""\\\\(?=[0-9])"""), "")
+            .replace(Regex("""\\(?=[0-9])"""), "")
             .trim()
     }
 

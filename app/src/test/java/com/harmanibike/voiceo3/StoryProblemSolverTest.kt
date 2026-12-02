@@ -38,6 +38,13 @@ class StoryProblemSolverTest {
         assertTrue(answer.contains("Pemeriksaan ulang: 12 ÷ 4 = 3"))
     }
 
+    @Test fun solvesMultiplicationByZeroStory() {
+        val answer = solver.solve("Ada 3 kotak masing-masing berisi 0 pensil. Berapa jumlah pensil?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("3 × 0 = 0"))
+        assertTrue(answer.contains("Pemeriksaan ulang: 3 × 0 = 0"))
+    }
+
     @Test fun solvesDivisionStoryAndShowsVerification() {
         val answer = solver.solve("12 kue dibagikan kepada 3 anak sama rata. Berapa kue tiap anak?")
         assertNotNull(answer)

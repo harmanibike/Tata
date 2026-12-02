@@ -75,7 +75,8 @@ internal object LocalMathEngine {
     }
 
     private class LinearParser(source: String) {
-        private val tokens = Regex("""\d+(?:\.\d+)?|x|[()+\-*/]""").findAll(source.replace(" ", "")).map { it.value }.toList()
+        private val normalized = source.replace(" ", "").replace(Regex("""(\d)(x)"""), "$1*$2")
+        private val tokens = Regex("""\d+(?:\.\d+)?|x|[()+\-*/]""").findAll(normalized).map { it.value }.toList()
         private var index = 0
         fun parse(): Linear = expression().also { require(index == tokens.size) }
         private fun expression(): Linear {

@@ -161,7 +161,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     // Queue all chat database work through one ordered worker.
     private val chatPersistenceQueue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     private var chatPersistenceWorker: Job? = null
-    private var chatSessionGeneration = 0L
+    @Volatile private var chatSessionGeneration = 0L
     private val unresolvedChatSessionIds = mutableMapOf<Long, Long>()
     private val conversationContext = LocalConversationContext()
     private lateinit var speechRecognizer: SpeechRecognizer

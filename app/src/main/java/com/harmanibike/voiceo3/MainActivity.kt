@@ -747,10 +747,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
      * sequence so the user message is never stored after its assistant response.
      */
     private fun persistChatMessagesInBackground(messages: List<Pair<String, String>>) {
-        if (messages.isEmpty() || !::knowledgeStore.isInitialized ||
-            knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow"
-        ) return
+        if (messages.isEmpty() || !::knowledgeStore.isInitialized) return
         activityScope.launch(Dispatchers.IO) {
+            if (knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow") return@launch
             synchronized(chatPersistenceLock) {
                 if (activeChatSessionId <= 0L) {
                     activeChatSessionId = knowledgeStore.createChatSession()

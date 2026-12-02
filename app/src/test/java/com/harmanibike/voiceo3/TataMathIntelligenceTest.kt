@@ -85,6 +85,27 @@ class TataMathIntelligenceTest {
         assertTrue(decimal.contains("Jawaban: x = 2 dan y = 1"))
     }
 
+    @Test fun solvesLinearInequalitiesAndFlipsSignForNegativeCoefficient() {
+        val negative = math.solve("Selesaikan -2x + 4 < 0")!!
+        assertTrue(negative.contains("x > 2"))
+        assertTrue(negative.contains("arah tanda dibalik"))
+
+        val positive = math.solve("Tentukan 3x - 6 >= 0")!!
+        assertTrue(positive.contains("x ≥ 2"))
+    }
+
+    @Test fun solvesStrictAndInclusiveInequalitiesWithDecimalCoefficients() {
+        val strict = math.solve("2x + 1 < 5")!!
+        assertTrue(strict.contains("x < 2"))
+        val inclusive = math.solve("0,5x + 1 ≤ 2")!!
+        assertTrue(inclusive.contains("x ≤ 2"))
+    }
+
+    @Test fun identifiesAlwaysTrueAndImpossibleInequalities() {
+        assertTrue(math.solve("2x + 3 > 2x + 1")!!.contains("semua bilangan real"))
+        assertTrue(math.solve("2x + 1 > 2x + 3")!!.contains("tidak ada penyelesaian"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

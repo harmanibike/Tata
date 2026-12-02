@@ -1,0 +1,28 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LocalMathEngineTest {
+    @Test fun calculatesWithOperatorPrecedenceAndSteps() {
+        val result = LocalMathEngine.answer("Hitung 2 + 3 * 4")!!
+        assertTrue(result.contains("14"))
+        assertTrue(result.contains("Langkah penyelesaian"))
+    }
+    @Test fun calculatesParenthesesAndPower() {
+        assertTrue(LocalMathEngine.answer("berapa hasil (2 + 3)^2")!!.contains("25"))
+    }
+    @Test fun calculatesDecimalDivision() {
+        val result = LocalMathEngine.answer("hitung 7 / 2")!!
+        assertTrue(result.contains("3,5") || result.contains("3.5"))
+    }
+    @Test fun solvesSimpleLinearEquation() {
+        assertTrue(LocalMathEngine.answer("Selesaikan 2x + 3 = 7")!!.contains("x = 2"))
+    }
+    @Test fun ignoresOrdinaryQuestions() {
+        assertNull(LocalMathEngine.answer("siapa presiden pertama Indonesia"))
+    }
+    @Test fun returnsGeometryFormula() {
+        assertTrue(LocalMathEngine.answer("rumus lingkaran")!!.contains("Luas"))
+    }
+}

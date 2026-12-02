@@ -28,6 +28,27 @@ class MathSketchParserTest {
         assertEquals(MathSketchParser.Kind.TRAPEZOID, MathSketchParser.parseRequest("buat sketsa trapesium")!!.kind)
         assertEquals(MathSketchParser.Kind.RHOMBUS, MathSketchParser.parseRequest("gambar belah ketupat")!!.kind)
     }
+    @Test fun parsesOvalAndEllipse() {
+        assertEquals(MathSketchParser.Kind.OVAL, MathSketchParser.parseRequest("gambar oval")!!.kind)
+        assertEquals(MathSketchParser.Kind.OVAL, MathSketchParser.parseRequest("buat sketsa elips")!!.kind)
+    }
+    @Test fun parsesNumericPolygonSideCounts() {
+        for (sides in listOf(5, 6, 7, 8, 9, 10, 12, 20, 32)) {
+            val result = MathSketchParser.parseRequest("gambar segi banyak $sides")!!
+            assertEquals(MathSketchParser.Kind.POLYGON, result.kind)
+            assertEquals(sides.toDouble(), result.a, 0.001)
+        }
+    }
+    @Test fun defaultsUnspecifiedPolygonToPentagonAndRejectsUnsupportedCounts() {
+        assertEquals(5.0, MathSketchParser.parseRequest("gambar segi banyak")!!.a, 0.001)
+        assertNull(MathSketchParser.parseRequest("gambar segi banyak 40"))
+    }
+    @Test fun parsesNamedPolygons() {
+        assertEquals(5.0, MathSketchParser.parseRequest("gambar segi lima")!!.a, 0.001)
+        assertEquals(6.0, MathSketchParser.parseRequest("gambar segi enam")!!.a, 0.001)
+        assertEquals(8.0, MathSketchParser.parseRequest("gambar segi delapan")!!.a, 0.001)
+        assertEquals(9.0, MathSketchParser.parseRequest("gambar segi sembilan")!!.a, 0.001)
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(MathSketchParser.parseRequest("berapa hasil 2 + 3"))
     }

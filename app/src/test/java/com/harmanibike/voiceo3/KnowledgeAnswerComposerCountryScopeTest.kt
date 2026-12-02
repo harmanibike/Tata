@@ -13,6 +13,11 @@ class KnowledgeAnswerComposerCountryScopeTest {
         assertNull(KnowledgeAnswerComposer.compose("Presiden pertama Malaysia", listOf(entry)))
     }
 
+    @Test fun detectsCountrySpecificQuestions() {
+        assertTrue(KnowledgeAnswerComposer.isCountrySpecific("Presiden pertama Malaysia"))
+        assertFalse(KnowledgeAnswerComposer.isCountrySpecific("Siapa penemu telepon?"))
+    }
+
     @Test fun keepsFactForRequestedCountry() {
         val entry = KnowledgeEntry(
             question = "Perdana Menteri pertama Malaysia",

@@ -1,13 +1,14 @@
 package com.harmanibike.voiceo3
 
 /**
- * Mengubah notasi matematika menjadi kalimat yang lebih alami untuk mesin
- * Text-to-Speech bahasa Indonesia. Teks chat asli tidak diubah.
+ * Mengubah notasi matematika dan Markdown menjadi kalimat alami untuk TTS
+ * bahasa Indonesia. Teks chat asli tidak diubah.
  */
 internal object TataSpeechTextNormalizer {
     fun normalize(input: String): String {
         if (input.isBlank()) return input
-        return input
+        val plainText = stripFormatting(input)
+        return plainText
             .replace(
                 Regex("(?i)\\bL\\s*=\\s*(?:1\\s*/\\s*2|½)\\s*[×*]\\s*a\\s*[×*]\\s*t\\b"),
                 "luas sama dengan setengah dikali alas dikali tinggi"
@@ -41,7 +42,29 @@ internal object TataSpeechTextNormalizer {
             .replace("³", " pangkat tiga")
             .replace("√", " akar kuadrat ")
             .replace("π", " pi ")
-            .replace(Regex("\\s+"), " ")
+            // Collapse horizontal spaces but retain line breaks as TTS pauses.
+            .replace(Regex("[ \\t]{2,}"), " ")
+            .replace(Regex(" *\\n *"), "\\n")
+            .replace(Regex("\\n{3,}"), "\\n\\n")
             .trim()
+    }
+
+    /**
+     * Menghapus penanda format Markdown tanpa menghapus tanda * yang berada
+     * di antara operand (misalnya 2 * 3). Baris baru tetap dipertahankan.
+     */
+    private fun stripFormatting(input: String): String {
+        return input
+            // Preserve compact multiplication before removing emphasis markers.
+            .replace(Regex("(?<=\\S)\\s*\\*\\s*(?=\\S)"), " × ")
+            // Bold/italic markers at the start or end of a formatted span.
+            .replace(Regex("(?<!\\S)\\*{1,2}(?=\\S)|(?<=\\S)\\*{1,2}(?!\\S)"), "")
+            .replace(Regex("(?<!\\S)_{1,2}(?=\\S)|(?<=\\S)_{1,2}(?!\\S)"), "")
+            // Underscores inside identifiers become natural word boundaries.
+            .replace(Regex("(?<=\\w)_(?=\\w)"), " ")
+            // Remove LaTeX escape slashes that leak into plain text (e.g. \\10).
+            .replace(Regex("\\\\(?=[A-Za-z0-9])"), "")
+            // Remove remaining formatting backslashes before punctuation.
+            .replace(Regex("\\\\(?=[()\\[\\]{}])"), "")
     }
 }

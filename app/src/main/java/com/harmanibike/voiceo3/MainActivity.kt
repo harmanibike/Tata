@@ -2745,6 +2745,13 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             speakAssistant(refusal)
             return
         }
+        val formulaAnswer = MathFormulaResponder.answer(safeSpoken)
+        if (formulaAnswer != null) {
+            appendLog("Anda", safeSpoken)
+            appendLog("Tata AI", formulaAnswer)
+            speakAssistant(formulaAnswer)
+            return
+        }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
         val requestedSketch = MathSketchParser.parseRequest(safeSpoken)
         if (requestedSketch != null) {

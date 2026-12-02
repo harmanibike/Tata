@@ -8,13 +8,11 @@ import java.util.Locale
 internal class LinearInequalityEngine {
     fun solve(rawText: String): String? {
         var text = rawText.lowercase(Locale("id", "ID"))
-            .replace('−', '-').replace('≤', '<').replace('≥', '>')
+            .replace('−', '-')
             .replace(',', '.').replace(" ", "").removeSuffix("?")
-        text = text.substringAfterLast("selesaikan", text)
-            .substringAfterLast("tentukan", text)
-            .substringAfterLast("hitung", text)
+        text = text.replace(Regex("^(selesaikan|tentukan|hitung)"), "")
 
-        val operator = listOf("<=", ">=", "<", ">").firstOrNull { text.contains(it) } ?: return null
+        val operator = listOf("<=", ">=", "≤", "≥", "<", ">").firstOrNull { text.contains(it) } ?: return null
         if (text.count { it == '<' || it == '>' } != 1) return null
         val sides = text.split(operator)
         if (sides.size != 2 || sides.any { it.isBlank() }) return null
@@ -23,7 +21,7 @@ internal class LinearInequalityEngine {
         val a = left.first - right.first
         val b = right.second - left.second
         val strict = operator == "<" || operator == ">"
-        val less = operator == "<" || operator == "<="
+        val less = operator == "<" || operator == "<=" || operator == "≤"
 
         if (a == 0.0) {
             val trueStatement = if (less) {

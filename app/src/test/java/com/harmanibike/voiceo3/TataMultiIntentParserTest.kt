@@ -54,6 +54,11 @@ class TataMultiIntentParserTest {
     }
 
     @Test
+    fun keepsComparisonOfTwoOptionsAsOneIntent() {
+        assertTrue(TataMultiIntentParser.parse("Bandingkan Indonesia dan Malaysia").isEmpty())
+    }
+
+    @Test
     fun doesNotSplitSingleQuestionOrOrdinarySentence() {
         assertTrue(TataMultiIntentParser.parse("Kenapa motor susah hidup?").isEmpty())
         assertTrue(TataMultiIntentParser.parse("Saya membeli motor dan helm").isEmpty())

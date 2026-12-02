@@ -19,6 +19,15 @@ class MathSketchParserTest {
         assertEquals(MathSketchParser.Kind.CIRCLE, MathSketchParser.parseRequest("sketsa lingkaran")!!.kind)
         assertEquals(MathSketchParser.Kind.SQUARE, MathSketchParser.parseRequest("gambar persegi")!!.kind)
     }
+    @Test fun parsesRectangleBeforeSquare() {
+        assertEquals(MathSketchParser.Kind.RECTANGLE, MathSketchParser.parseRequest("gambar persegi panjang")!!.kind)
+        assertEquals(MathSketchParser.Kind.RECTANGLE, MathSketchParser.parseRequest("buat sketsa rectangle")!!.kind)
+    }
+    @Test fun parsesCommonQuadrilaterals() {
+        assertEquals(MathSketchParser.Kind.PARALLELOGRAM, MathSketchParser.parseRequest("gambar jajar genjang")!!.kind)
+        assertEquals(MathSketchParser.Kind.TRAPEZOID, MathSketchParser.parseRequest("buat sketsa trapesium")!!.kind)
+        assertEquals(MathSketchParser.Kind.RHOMBUS, MathSketchParser.parseRequest("gambar belah ketupat")!!.kind)
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(MathSketchParser.parseRequest("berapa hasil 2 + 3"))
     }

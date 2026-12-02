@@ -49,6 +49,11 @@ class MathSketchParserTest {
         assertEquals(8.0, MathSketchParser.parseRequest("gambar segi delapan")!!.a, 0.001)
         assertEquals(9.0, MathSketchParser.parseRequest("gambar segi sembilan")!!.a, 0.001)
     }
+    @Test fun formulaQuestionsAreNotMisreadAsSketchRequests() {
+        assertNull(MathSketchParser.parseRequest("Rumus lingkaran"))
+        assertNull(MathSketchParser.parseRequest("Berapa luas persegi"))
+        assertEquals(MathSketchParser.Kind.CIRCLE, MathSketchParser.parseRequest("Gambar lingkaran")!!.kind)
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(MathSketchParser.parseRequest("berapa hasil 2 + 3"))
     }

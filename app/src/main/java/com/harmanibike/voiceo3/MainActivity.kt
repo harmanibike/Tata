@@ -2751,13 +2751,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     normalized.matches(Regex("https?://\\\\S+", RegexOption.IGNORE_CASE))
             }
             .joinToString(System.lineSeparator())
-        return withoutLinkLines
+        val cleaned = withoutLinkLines
             .replace(Regex("https?://[^\\s<>]+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("www\\\\.[^\\s<>]+", RegexOption.IGNORE_CASE), "")
             // Avoid speaking an accidentally duplicated "tanggal" label twice.
             .replace(Regex("\\b(tanggal)(\\s+\\1)+\\b", RegexOption.IGNORE_CASE), "$1")
             .replace(Regex("[ \\t]{2,}"), " ")
             .trim()
+        return TataSpeechTextNormalizer.normalize(cleaned)
     }
 
     private fun speakAssistant(message: String) {

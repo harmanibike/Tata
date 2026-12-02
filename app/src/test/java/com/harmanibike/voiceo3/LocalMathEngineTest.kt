@@ -36,6 +36,12 @@ class LocalMathEngineTest {
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(LocalMathEngine.answer("siapa presiden pertama Indonesia"))
     }
+    @Test fun calculatesCircleAreaWhenQuestionProvidesDiameter() {
+        val result = LocalMathEngine.answer("Jika sebuah lingkaran berdiameter 28 maka luasnya adalah")!!
+        assertTrue(result.contains("jari-jari = 14"))
+        assertTrue(result.contains("Jawaban: 615,7521601"))
+        assertFalse(result.contains("**Rumus lingkaran**"))
+    }
     @Test fun returnsGeometryFormula() {
         assertTrue(LocalMathEngine.answer("rumus lingkaran")!!.contains("Luas"))
     }

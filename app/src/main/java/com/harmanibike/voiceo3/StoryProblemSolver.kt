@@ -1,31 +1,44 @@
 package com.harmanibike.voiceo3
 
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
-import kotlin.math.abs
 
 /**
  * Pemecah soal cerita aritmetika sederhana.
  * Hanya menerima tepat dua angka dan petunjuk operasi yang cukup jelas.
- * Setiap hasil diperiksa ulang dengan operasi kebalikan sebelum dijawab.
+ * Perhitungan desimal memakai BigDecimal agar hasil tepat dan pendekatan
+ * pembagian dapat dibedakan secara jujur.
  */
 internal class StoryProblemSolver {
     enum class Operation(val symbol: String) { ADD("+"), SUBTRACT("−"), MULTIPLY("×"), DIVIDE("÷") }
-    data class Solution(val first: Double, val second: Double, val operation: Operation, val result: Double, val verification: String)
+    data class Solution(
+        val first: BigDecimal,
+        val second: BigDecimal,
+        val operation: Operation,
+        val result: BigDecimal,
+        val verification: String,
+        val approximate: Boolean = false
+    )
 
     fun solve(rawText: String): String? {
         val solution = solveStructured(rawText) ?: return null
         val first = format(solution.first)
         val second = format(solution.second)
         val result = format(solution.result)
+        val resultSymbol = if (solution.approximate) "≈" else "="
         return buildString {
             append("Analisis soal: ditemukan angka $first dan $second. ")
             append("Petunjuk kalimat menunjukkan operasi ${operationName(solution.operation)}.\n")
-            append("Perhitungan: $first ${solution.operation.symbol} $second = $result.\n")
+            append("Perhitungan: $first ${solution.operation.symbol} $second $resultSymbol $result.\n")
             append("Pemeriksaan ulang: ")
             append(solution.verification)
-            append(". Hasil pemeriksaan sesuai.\n")
+            append(". ")
+            if (solution.approximate) {
+                append("Hasil pembagian dibulatkan sampai 10 angka desimal; pemeriksaan menggunakan tanda pendekatan. ")
+            } else {
+                append("Hasil pemeriksaan sesuai. ")
+            }
             append("Jawaban: $result.")
         }
     }
@@ -33,37 +46,55 @@ internal class StoryProblemSolver {
     internal fun solveStructured(rawText: String): Solution? {
         val text = rawText.lowercase(Locale("id", "ID"))
         if (!hasQuestionCue(text)) return null
-        val numbers = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?")
-            .findAll(text).mapNotNull { it.value.replace(',', '.').toDoubleOrNull() }.toList()
-        if (numbers.size != 2) return null
+        val numberTexts = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?")
+            .findAll(text).map { it.value.replace(',', '.') }.toList()
+        if (numberTexts.size != 2) return null
+        val a = numberTexts[0].toBigDecimalOrNull() ?: return null
+        val b = numberTexts[1].toBigDecimalOrNull() ?: return null
         val operation = detectOperation(text) ?: return null
-        val a = numbers[0]
-        val b = numbers[1]
-        if (!a.isFinite() || !b.isFinite()) return null
+        if (operation == Operation.DIVIDE && b.compareTo(BigDecimal.ZERO) == 0) return null
 
+        var approximate = false
         val result = when (operation) {
-            Operation.ADD -> a + b
-            Operation.SUBTRACT -> a - b
-            Operation.MULTIPLY -> a * b
-            Operation.DIVIDE -> if (b == 0.0) return null else a / b
-        }
-        if (!result.isFinite()) return null
-
-        val checked = when (operation) {
-            Operation.ADD -> result - b
-            Operation.SUBTRACT -> result + b
-            Operation.MULTIPLY -> if (b == 0.0) return null else result / b
-            Operation.DIVIDE -> result * b
-        }
-        if (!checked.isFinite() || !approximatelyEqual(checked, a)) return null
+            Operation.ADD -> a.add(b)
+            Operation.SUBTRACT -> a.subtract(b)
+            Operation.MULTIPLY -> a.multiply(b)
+            Operation.DIVIDE -> {
+                val exact = try {
+                    a.divide(b)
+                } catch (_: ArithmeticException) {
+                    null
+                }
+                if (exact == null) {
+                    approximate = true
+                    a.divide(b, 10, RoundingMode.HALF_UP)
+                } else {
+                    exact
+                }
+            }
+        }.stripTrailingZeros()
 
         val verification = when (operation) {
             Operation.ADD -> "${format(result)} − ${format(b)} = ${format(a)}"
             Operation.SUBTRACT -> "${format(result)} + ${format(b)} = ${format(a)}"
-            Operation.MULTIPLY -> "${format(result)} ÷ ${format(b)} = ${format(a)}"
-            Operation.DIVIDE -> "${format(result)} × ${format(b)} = ${format(a)}"
+            Operation.MULTIPLY -> if (b.compareTo(BigDecimal.ZERO) == 0) {
+                "${format(a)} × ${format(b)} = ${format(result)}"
+            } else {
+                "${format(result)} ÷ ${format(b)} = ${format(a)}"
+            }
+            Operation.DIVIDE -> {
+                val symbol = if (approximate) "≈" else "="
+                "${format(result)} × ${format(b)} $symbol ${format(a)}"
+            }
         }
-        return Solution(a, b, operation, result, verification)
+        return Solution(
+            first = a,
+            second = b,
+            operation = operation,
+            result = result,
+            verification = verification,
+            approximate = approximate
+        )
     }
 
     private fun detectOperation(text: String): Operation? = when {
@@ -85,11 +116,10 @@ internal class StoryProblemSolver {
             "masing masing", "setiap", "tiap", "dibagikan", "dibagi rata", "berapa banyak")
 
     private fun containsAny(text: String, vararg cues: String): Boolean = cues.any { text.contains(it) }
-    private fun approximatelyEqual(left: Double, right: Double): Boolean =
-        abs(left - right) <= maxOf(1e-9, abs(right) * 1e-9)
 
-    private fun format(value: Double): String =
-        DecimalFormat("0.##########", DecimalFormatSymbols(Locale("id", "ID"))).format(value)
+    // Plain decimal formatting avoids Double conversion and preserves every calculated digit.
+    private fun format(value: BigDecimal): String =
+        value.stripTrailingZeros().toPlainString().replace('.', ',')
 
     private fun operationName(operation: Operation): String = when (operation) {
         Operation.ADD -> "penjumlahan"

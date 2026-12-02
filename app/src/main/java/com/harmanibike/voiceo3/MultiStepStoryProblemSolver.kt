@@ -67,7 +67,7 @@ internal class MultiStepStoryProblemSolver {
             Operation.MULTIPLY to listOf(
                 "masing-masing berisi", "masing masing berisi", "masing2 berisi",
                 "setiap kotak berisi", "tiap kotak berisi", "setiap wadah berisi",
-                "tiap wadah berisi", "kali lipat"
+                "tiap wadah berisi", "setiap rak berisi", "tiap rak berisi", "kali lipat"
             ),
             Operation.SUBTRACT to listOf(
                 "memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai",

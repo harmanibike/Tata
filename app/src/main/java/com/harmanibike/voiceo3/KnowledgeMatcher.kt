@@ -15,7 +15,7 @@ object KnowledgeMatcher {
     private val stopWords = setOf(
         "apa", "siapa", "kapan", "dimana", "di", "ke", "dari", "yang", "dan",
         "atau", "itu", "ini", "adalah", "ialah", "dengan", "untuk", "pada",
-        "bagaimana", "mengapa", "kenapa", "tolong", "jelaskan", "sebutkan",
+        "bagaimana", "mengapa", "kenapa", "tolong", "jelaskan", "sebutkan", "tentang", "contoh", "contohnya", "proses",
         "the", "a", "an", "is", "are", "of", "to", "and", "in",
         "dong", "nih", "deh", "saja", "ya", "kah", "kok", "sih"
     )
@@ -222,6 +222,8 @@ object KnowledgeMatcher {
         "menstarter" to "start",
         "starter" to "start",
         "start" to "start",
+        "rusak" to "kerusak",
+        "kerusakan" to "kerusak",
         "penyebab" to "sebab",
         "penyebabnya" to "sebab",
         "alasan" to "sebab",

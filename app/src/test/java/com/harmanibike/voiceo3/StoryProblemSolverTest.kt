@@ -45,6 +45,23 @@ class StoryProblemSolverTest {
         assertTrue(answer.contains("4 × 3 = 12"))
     }
 
+    @Test fun nonTerminatingDivisionIsMarkedAsApproximate() {
+        val answer = solver.solve("10 kue dibagikan kepada 3 anak sama rata. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("10 ÷ 3 ≈ 3,3333333333"))
+        assertTrue(answer.contains("3,3333333333 × 3 ≈ 10"))
+        assertTrue(answer.contains("dibulatkan sampai 10 angka desimal"))
+    }
+
+    @Test fun terminatingDivisionUsesExactEquality() {
+        val answer = solver.solve("12 kue dibagikan kepada 3 anak sama rata. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("12 ÷ 3 = 4"))
+        assertTrue(answer.contains("4 × 3 = 12"))
+        assertTrue(!answer.contains("≈"))
+        assertTrue(!answer.contains("dibulatkan"))
+    }
+
     @Test fun rejectsAmbiguousStoriesAndUnsupportedNumberCounts() {
         assertNull(solver.solve("Ada beberapa apel dan jeruk. Berapa jumlah semuanya?"))
         assertNull(solver.solve("Ani punya 3 apel, membeli 2, lalu diberi 4. Berapa totalnya?"))

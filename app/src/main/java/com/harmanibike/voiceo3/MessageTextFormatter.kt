@@ -10,7 +10,7 @@ import android.graphics.Typeface
  * before it is shown in the conversation UI.
  */
 internal object MessageTextFormatter {
-    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)\\s*$")
+    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)[ \\t]*$")
 
     fun normalizeEscapedLineBreaks(value: String): String {
         return value

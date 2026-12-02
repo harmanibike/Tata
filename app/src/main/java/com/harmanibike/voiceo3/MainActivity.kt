@@ -405,14 +405,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             text = ""
             setIconResource(R.drawable.ic_send)
             setIconSize(dp(21))
-            setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_CENTER)
+            setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START)
             iconPadding = 0
             iconTint = android.content.res.ColorStateList.valueOf(onPrimary)
             contentDescription = "Kirim pesan"
             backgroundTintList = android.content.res.ColorStateList.valueOf(primary)
             cornerRadius = dp(18)
-            insetLeft = 0
-            insetRight = 0
             insetTop = 0
             insetBottom = 0
             setPadding(0, 0, 0, 0)

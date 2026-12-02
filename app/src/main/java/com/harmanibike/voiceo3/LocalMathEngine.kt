@@ -71,7 +71,7 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
                 "2. \\( (\\${format(left.x)}-\\${format(right.x)})x = \\${format(right.constant)}-\\${format(left.constant)} \\)\n" +
                 "3. \\( \\${format(coefficient)}x = \\${format(constant)} \\)\n" +
                 "4. \\( x = \\${format(constant)} \\div \\${format(coefficient)} \\)\n\n" +
-                "Jawaban: **\\(x = \\${format(x)}\\)**"
+                "Jawaban: **x = ${format(x)}**"
         }.getOrNull()
     }
 

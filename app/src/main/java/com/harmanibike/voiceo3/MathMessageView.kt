@@ -109,7 +109,13 @@ internal class MathMessageView(
         value = Regex("""\^\{?([A-Za-z0-9+\-]+)\}?""").replace(value) { match ->
             match.groupValues[1].map { superscripts[it] ?: it }.joinToString("")
         }
-        return value.replace("\\,", " ").replace("\\ ", " ").trim()
+        return value
+            .replace("\\,", " ")
+            .replace("\\ ", " ")
+            // Remove stray LaTeX escape slashes that appear immediately before digits.
+            // Example: \\10 / \\3 must render as 10 / 3, not \\10 / \\3.
+            .replace(Regex("""\\\\(?=[0-9])"""), "")
+            .trim()
     }
 
     private fun formatPlainText(value: String): String = escapeHtml(value)

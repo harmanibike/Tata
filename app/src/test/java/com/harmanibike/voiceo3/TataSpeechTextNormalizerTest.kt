@@ -73,8 +73,8 @@ class TataSpeechTextNormalizerTest {
     @Test
     fun removesMarkdownBoldMarkersWithoutSpeakingAsterisks() {
         assertEquals(
-            "Hasil perhitungan\\n\\nSoal:\\n10 dibagi 3\\n\\nLangkah penyelesaian:",
-            TataSpeechTextNormalizer.normalize("**Hasil perhitungan**\\n\\nSoal:\\n**10/3**\\n\\n**Langkah penyelesaian:**")
+            "Hasil perhitungan\n\nSoal:\n10 dibagi 3\n\nLangkah penyelesaian:",
+            TataSpeechTextNormalizer.normalize("**Hasil perhitungan**\n\nSoal:\n**10/3**\n\n**Langkah penyelesaian:**")
         )
     }
 
@@ -98,7 +98,7 @@ class TataSpeechTextNormalizerTest {
     fun removesLeakedLatexEscapeSlashes() {
         assertEquals(
             "10 dibagi 3 sama dengan 3,33",
-            TataSpeechTextNormalizer.normalize("\\\\10 / \\\\3 = \\\\3,33")
+            TataSpeechTextNormalizer.normalize("\\10 / \\3 = \\3,33")
         )
     }
 }

@@ -69,16 +69,16 @@ internal class SpltvEngine {
         }
         return buildString {
             append("Kita selesaikan SPLTV dengan eliminasi Gauss.\n")
-            append("Persamaan (1): \${equations[0]}\n")
-            append("Persamaan (2): \${equations[1]}\n")
-            append("Persamaan (3): \${equations[2]}\n")
+            append("Persamaan (1): ${equations[0]}\n")
+            append("Persamaan (2): ${equations[1]}\n")
+            append("Persamaan (3): ${equations[2]}\n")
             append("Langkah 1: susun koefisien x, y, z dan konstanta ke dalam matriks augmented.\n")
             append("Langkah 2: lakukan operasi baris elementer hingga bentuk eselon tereduksi.\n")
             append("Langkah 3: baca nilai setiap variabel dari matriks hasil.\n")
             append("Pemeriksaan: hasil substitusi ke tiga persamaan adalah ")
             append(checks.joinToString(", ") { format(it) })
-            append(" (sesuai konstanta \${parsed.joinToString(", ") { format(it[3]) }}).\n")
-            append("Jawaban: x = \${format(values[0])}, y = \${format(values[1])}, z = \${format(values[2])}.")
+            append(" (sesuai konstanta ${parsed.joinToString(", ") { format(it[3]) }}).\n")
+            append("Jawaban: x = ${format(values[0])}, y = ${format(values[1])}, z = ${format(values[2])}.")
         }
     }
 

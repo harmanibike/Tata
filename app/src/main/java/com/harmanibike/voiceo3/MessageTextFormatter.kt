@@ -10,16 +10,16 @@ import android.graphics.Typeface
  * before it is shown in the conversation UI.
  */
 internal object MessageTextFormatter {
-    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)\\\\s*$")
+    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)\\s*$")
 
     fun normalizeEscapedLineBreaks(value: String): String {
         return value
-            .replace("\\\\r\\\\n", "\\n")
-            .replace("\\r\\n", "\\n")
-            .replace("\\n", "\\n")
-            .replace("\\r", "\\n")
-            .replace("\r\\n", "\\n")
-            .replace('\r', '\\n')
+            .replace("\\\\r\\\\n", "\n")
+            .replace("\\r\\n", "\n")
+            .replace("\\n", "\n")
+            .replace("\\r", "\n")
+            .replace("\r\n", "\n")
+            .replace('\r', '\n')
     }
 
     /** Returns heading offsets without depending on Android text classes. */

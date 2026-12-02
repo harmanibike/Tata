@@ -69,4 +69,36 @@ class TataSpeechTextNormalizerTest {
         val input = "Rumus luas segitiga adalah setengah kali alas kali tinggi."
         assertEquals(input, TataSpeechTextNormalizer.normalize(input))
     }
+
+    @Test
+    fun removesMarkdownBoldMarkersWithoutSpeakingAsterisks() {
+        assertEquals(
+            "Hasil perhitungan\\n\\nSoal:\\n10 dibagi 3\\n\\nLangkah penyelesaian:",
+            TataSpeechTextNormalizer.normalize("**Hasil perhitungan**\\n\\nSoal:\\n**10/3**\\n\\n**Langkah penyelesaian:**")
+        )
+    }
+
+    @Test
+    fun removesItalicAndUnderscoreFormatting() {
+        assertEquals(
+            "Judul penting dan nama produk",
+            TataSpeechTextNormalizer.normalize("*Judul penting* dan nama_produk")
+        )
+    }
+
+    @Test
+    fun keepsAsteriskMultiplicationAsAnOperator() {
+        assertEquals(
+            "2 dikali 3 sama dengan 6",
+            TataSpeechTextNormalizer.normalize("2 * 3 = 6")
+        )
+    }
+
+    @Test
+    fun removesLeakedLatexEscapeSlashes() {
+        assertEquals(
+            "10 dibagi 3 sama dengan 3,33",
+            TataSpeechTextNormalizer.normalize("\\\\10 / \\\\3 = \\\\3,33")
+        )
+    }
 }

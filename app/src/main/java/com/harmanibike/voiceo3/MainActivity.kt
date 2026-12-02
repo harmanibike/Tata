@@ -2758,6 +2758,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 MathSketchParser.Kind.PARALLELOGRAM -> "Berikut sketsa jajar genjang sederhana."
                 MathSketchParser.Kind.TRAPEZOID -> "Berikut sketsa trapesium sederhana."
                 MathSketchParser.Kind.RHOMBUS -> "Berikut sketsa belah ketupat sederhana."
+                MathSketchParser.Kind.OVAL -> "Berikut sketsa oval sederhana."
+                MathSketchParser.Kind.POLYGON -> "Berikut sketsa segi banyak beraturan dengan ${spec.a.toInt()} sisi."
             }
             appendLog("Tata AI", description)
             appendMathSketch(requestedSketch)

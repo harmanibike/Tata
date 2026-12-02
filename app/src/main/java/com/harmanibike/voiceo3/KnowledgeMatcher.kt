@@ -33,10 +33,22 @@ object KnowledgeMatcher {
             }
         }
 
+        // Kata isi yang jarang muncul di basis pengetahuan berfungsi sebagai
+        // pembeda konteks (negara, nama objek, tahun, istilah, dan sebagainya).
+        // Kandidat wajib mendukung setiap pembeda tersebut; kemiripan kata umum
+        // tidak boleh mengalahkan konteks yang berbeda.
+        val rareContextTerms = queryTokens.filter { token ->
+            token.length >= 5 &&
+                token !in genericSingleMatchTerms &&
+                token !in canonicalTerms.values &&
+                documentFrequency[token]!! <= maxOf(1, kotlin.math.ceil(entries.size * 0.25).toInt())
+        }.toSet()
+
         return entries.mapNotNull { entry ->
             val questionNormalized = normalize(entry.question)
             val allTerms = listOf(entry.question, entry.answer) + entry.keywords
             val entryTokens = allTerms.flatMap(::tokens).toSet()
+            if (rareContextTerms.any { it !in entryTokens }) return@mapNotNull null
             val overlap = queryTokens.intersect(entryTokens)
             val exactPhrase = questionNormalized == queryNormalized
             val phraseIsSpecific = queryTokens.size >= 2 ||

@@ -3613,6 +3613,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val newsCards = if (isAssistant) parseNewsCards(safeMessage) else emptyList()
         if (newsCards.isNotEmpty()) {
             addNewsPresentation(column, safeMessage, newsCards)
+        } else if (MathMarkupDetector.containsMath(safeMessage)) {
+            val mathBody = MathMessageView(
+                this,
+                safeMessage,
+                if (isUser) userForeground else onSurface
+            ).apply {
+                contentDescription = if (isUser) "Pesan Anda berisi rumus matematika." else
+                    "Pesan $speaker berisi rumus matematika."
+                setOnLongClickListener {
+                    showMessageActions(this, safeMessage, isAssistant, speaker == "Tata AI", correctionQuestion)
+                    true
+                }
+            }
+            column.addView(mathBody, LinearLayout.LayoutParams(-1, -2))
         } else {
             column.addView(body, LinearLayout.LayoutParams(-1, -2))
         }

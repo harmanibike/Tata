@@ -29,6 +29,14 @@ class GeometryMeasurementEngineTest {
         assertTrue(answer.contains("cm²"))
     }
 
+    @Test fun calculatesCircleAreaFromDiameter() {
+        val answer = engine.solve("Jika sebuah lingkaran berdiameter 28 cm maka luasnya")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("diameter = 28 cm, jari-jari = 14 cm"))
+        assertTrue(answer.contains("π × 14 × 14"))
+        assertTrue(answer.contains("Jawaban: 615,7521601 cm²"))
+    }
+
     @Test fun calculatesCubeAndCuboidVolume() {
         assertTrue(engine.solve("Volume kubus sisi 3 cm")!!.contains("Jawaban: 27 cm³"))
         assertTrue(engine.solve("Volume balok panjang 4 cm lebar 3 cm tinggi 2 cm")!!.contains("Jawaban: 24 cm³"))

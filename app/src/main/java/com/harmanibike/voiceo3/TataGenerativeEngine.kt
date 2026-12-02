@@ -213,14 +213,24 @@ class TataGenerativeEngine {
     private fun composeRecommendationSummary(): String {
         val subject = lastSubject?.takeIf { it.isNotBlank() } ?: "kebutuhan Anda"
         val details = recommendationDetails.distinct()
+        val joined = details.joinToString(" ").lowercase(Locale("id", "ID"))
+        val priority = when {
+            containsAny(joined, "baterai", "awet", "tahan lama") -> "daya tahan baterai"
+            containsAny(joined, "kamera", "foto", "video") -> "kamera"
+            containsAny(joined, "performa", "gaming", "game", "cepat") -> "performa"
+            containsAny(joined, "hemat", "murah", "budget", "anggaran", "harga") -> "harga"
+            else -> "keseimbangan kebutuhan dan biaya"
+        }
         return buildString {
             append("Baik, saya catat kriteria rekomendasi untuk $subject:")
             details.forEach { append("\n- ").append(it) }
-            append("\n\n")
-            append("Saya akan memakai kriteria tersebut untuk menilai kecocokan, biaya, kelebihan, dan kekurangan.")
-            append(" Saya belum akan menyebut produk tertentu sebagai yang terbaik tanpa spesifikasi atau sumber pembanding.")
-            append("\n\n")
-            append("Jika Anda punya beberapa kandidat, sebutkan namanya agar bisa kita bandingkan.")
+            append("\n\nPrioritas sementara: $priority.")
+            append("\n\nAlternatif pendekatan yang bisa kita urutkan:")
+            append("\n1. Opsi hemat — mengutamakan biaya; kelebihannya pengeluaran lebih rendah, kekurangannya fitur atau kemampuan mungkin lebih terbatas.")
+            append("\n2. Opsi seimbang — menyeimbangkan kebutuhan utama dan biaya; kelebihannya lebih fleksibel, kekurangannya tidak selalu unggul pada satu aspek.")
+            append("\n3. Opsi fokus prioritas — mengutamakan $priority; kelebihannya lebih sesuai dengan kebutuhan utama, kekurangannya bisa memerlukan kompromi pada harga atau aspek lain.")
+            append("\n\nIni kategori perbandingan, bukan klaim tentang produk tertentu. Saya belum akan menetapkan merek atau model terbaik tanpa data spesifikasi dan harga yang dapat diperiksa.")
+            append("\n\nApakah $priority memang prioritas utama Anda? Jika ada, kirimkan nama beberapa kandidat agar saya bisa membandingkan kelebihan, kekurangan, dan kecocokannya.")
         }
     }
 

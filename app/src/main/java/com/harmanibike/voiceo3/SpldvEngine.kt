@@ -12,7 +12,7 @@ internal class SpldvEngine {
             .substringAfterLast("selesaikan", rawText.lowercase(Locale("id", "ID")))
             .substringAfterLast("hitung", rawText.lowercase(Locale("id", "ID")))
             .trim()
-        val equations = normalized.split(Regex("\\\\s+(?:dan|serta)\\\\s+|[;\\\\n]+"))
+        val equations = normalized.split(Regex("\\s+(?:dan|serta)\\s+|[;\\n]+"))
             .map { it.trim().replace(" ", "") }
             .filter { it.isNotEmpty() }
         if (equations.size != 2 || equations.any { it.count { c -> c == '=' } != 1 }) return null

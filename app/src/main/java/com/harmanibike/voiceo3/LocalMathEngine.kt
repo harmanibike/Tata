@@ -55,7 +55,7 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
     private fun solveLinearEquation(raw: String): String? {
         val q = raw.lowercase().replace("×", "*").replace("−", "-").replace(",", ".").trim()
         if (!q.contains("=") || !q.contains("x")) return null
-        val equation = q.substringAfter("persamaan", q).substringAfter("selesaikan", q).trim()
+        val equation = q.substringAfter("selesaikan", q).trim().let { it.substringAfter("persamaan", it).trim() }
         val parts = equation.split("=")
         if (parts.size != 2) return null
         return runCatching {

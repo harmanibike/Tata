@@ -37,6 +37,21 @@ class MultiStepStoryProblemSolverTest {
         assertTrue(answer.contains("Jawaban akhir: 13"))
     }
 
+    @Test fun solvesSequentialOperationsWithDecimalComma() {
+        val answer = solver.solve("Dina memiliki 1,5 liter air, membeli 0,5 liter lagi, lalu menggunakan 0,25 liter. Berapa sisa air?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 1,5 + 0,5 = 2"))
+        assertTrue(answer.contains("Langkah 2: 2 − 0,25 = 1,75"))
+        assertTrue(answer.contains("Jawaban akhir: 1,75"))
+    }
+
+    @Test fun marksRoundedDivisionResultsAsApproximate() {
+        val answer = solver.solve("10 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("dibulatkan sampai 8 angka desimal"))
+        assertTrue(answer.contains("Ada pembagian yang hasilnya berupa pendekatan"))
+    }
+
     @Test fun rejectsAmbiguousOperationAndTooManyNumbers() {
         assertNull(solver.solve("Ada 10 buku, 4 pensil, dan 3 penghapus. Berapa jumlah barang?"))
         assertNull(solver.solve("Ada 1, 2, 3, 4, 5, 6 barang. Berapa jumlahnya?"))

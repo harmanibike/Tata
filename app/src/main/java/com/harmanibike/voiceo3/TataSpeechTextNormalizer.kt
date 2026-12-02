@@ -19,7 +19,6 @@ internal object TataSpeechTextNormalizer {
             .replace("⅔", "dua pertiga")
             .replace("¼", "seperempat")
             .replace("¾", "tiga perempat")
-            // Handle compound comparison operators before replacing the equals sign.
             .replace(">=", " lebih besar atau sama dengan ")
             .replace("≥", " lebih besar atau sama dengan ")
             .replace("<=", " lebih kecil atau sama dengan ")
@@ -42,29 +41,29 @@ internal object TataSpeechTextNormalizer {
             .replace("³", " pangkat tiga")
             .replace("√", " akar kuadrat ")
             .replace("π", " pi ")
-            // Collapse horizontal spaces but retain line breaks as TTS pauses.
             .replace(Regex("[ \\t]{2,}"), " ")
-            .replace(Regex(" *\\n *"), "\\n")
-            .replace(Regex("\\n{3,}"), "\\n\\n")
+            // Newlines are real pauses, not the two literal characters backslash+n.
+            .replace(Regex(" *\\n *"), "\n")
+            .replace(Regex("\\n{3,}"), "\n\n")
             .trim()
     }
 
     /**
-     * Menghapus penanda format Markdown tanpa menghapus tanda * yang berada
-     * di antara operand (misalnya 2 * 3). Baris baru tetap dipertahankan.
+     * Hapus delimiter Markdown secara berpasangan terlebih dahulu. Asterisk
+     * yang tersisa di antara angka tetap diperlakukan sebagai perkalian.
      */
     private fun stripFormatting(input: String): String {
         return input
-            // Preserve compact multiplication before removing emphasis markers.
-            .replace(Regex("(?<=\\S)\\s*\\*\\s*(?=\\S)"), " × ")
-            // Bold/italic markers at the start or end of a formatted span.
-            .replace(Regex("(?<!\\S)\\*{1,2}(?=\\S)|(?<=\\S)\\*{1,2}(?!\\S)"), "")
-            .replace(Regex("(?<!\\S)_{1,2}(?=\\S)|(?<=\\S)_{1,2}(?!\\S)"), "")
-            // Underscores inside identifiers become natural word boundaries.
+            .replace(Regex("\\*\\*(.+?)\\*\\*", setOf(RegexOption.DOT_MATCHES_ALL)), "$1")
+            .replace(Regex("(?<!\\*)\\*(?!\\*)(.+?)(?<!\\*)\\*(?!\\*)", setOf(RegexOption.DOT_MATCHES_ALL)), "$1")
+            .replace(Regex("__(.+?)__", setOf(RegexOption.DOT_MATCHES_ALL)), "$1")
+            .replace(Regex("(?<!_)_(?!_)(.+?)(?<!_)_(?!_)"), "$1")
+            // Asteris left as a mathematical operator: 2 * 3 or 2*3.
+            .replace(Regex("(?<=\\d)\\*(?=\\d)"), " × ")
+            .replace(Regex("(?<=\\s)\\*(?=\\s)"), " × ")
+            // Underscores used as separators in identifiers are silent word breaks.
             .replace(Regex("(?<=\\w)_(?=\\w)"), " ")
-            // Remove LaTeX escape slashes that leak into plain text (e.g. \\10).
-            .replace(Regex("\\\\(?=[A-Za-z0-9])"), "")
-            // Remove remaining formatting backslashes before punctuation.
-            .replace(Regex("\\\\(?=[()\\[\\]{}])"), "")
+            // Remove leaked LaTeX escape slashes before numbers or delimiters.
+            .replace(Regex("\\\\(?=[A-Za-z0-9()\\[\\]{}])"), "")
     }
 }

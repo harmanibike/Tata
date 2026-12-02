@@ -66,12 +66,12 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
             require(coefficient.compareTo(BigDecimal.ZERO) != 0)
             val x = constant.divide(coefficient, mc)
             "**Penyelesaian persamaan linear**\n\n" +
-                "Persamaan: \\(\${parts[0]} = \${parts[1]}\\)\n\n" +
+                "Persamaan: \\(\\${parts[0]} = \\${parts[1]}\\)\n\n" +
                 "1. Pindahkan suku yang memuat \\(x\\) ke kiri dan konstanta ke kanan.\n" +
-                "2. \\( (\${format(left.x)}-\${format(right.x)})x = \${format(right.constant)}-\${format(left.constant)} \\)\n" +
-                "3. \\( \${format(coefficient)}x = \${format(constant)} \\)\n" +
-                "4. \\( x = \${format(constant)} \\div \${format(coefficient)} \\)\n\n" +
-                "Jawaban: **\\(x = \${format(x)}\\)**"
+                "2. \\( (\\${format(left.x)}-\\${format(right.x)})x = \\${format(right.constant)}-\\${format(left.constant)} \\)\n" +
+                "3. \\( \\${format(coefficient)}x = \\${format(constant)} \\)\n" +
+                "4. \\( x = \\${format(constant)} \\div \\${format(coefficient)} \\)\n\n" +
+                "Jawaban: **\\(x = \\${format(x)}\\)**"
         }.getOrNull()
     }
 
@@ -129,7 +129,7 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
             while (peek() == "+" || peek() == "-") {
                 val op = take(); val r = term(); val before = v
                 v = if (op == "+") v.add(r, mc) else v.subtract(r, mc)
-                steps += "\${format(before)} $op \${format(r)} = \${format(v)}"
+                steps += "\\${format(before)} $op \\${format(r)} = \\${format(v)}"
             }
             return v
         }
@@ -138,7 +138,7 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
             while (peek() == "*" || peek() == "/" || peek() == "%") {
                 val op = take(); val r = power(); val before = v
                 v = when (op) { "*" -> v.multiply(r, mc); "/" -> v.divide(r, mc); else -> v.remainder(r, mc) }
-                steps += "\${format(before)} $op \${format(r)} = \${format(v)}"
+                steps += "\\${format(before)} $op \\${format(r)} = \\${format(v)}"
             }
             return v
         }

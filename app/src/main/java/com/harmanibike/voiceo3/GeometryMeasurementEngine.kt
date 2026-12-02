@@ -50,6 +50,7 @@ internal class GeometryMeasurementEngine {
         }
         if (values.size != required) return null
         val a = values[0]
+        val circleRadius = if (shape == "lingkaran" && text.contains("diameter")) a / 2.0 else a
         val b = values.getOrNull(1) ?: 0.0
         val c = values.getOrNull(2) ?: 0.0
 
@@ -59,8 +60,8 @@ internal class GeometryMeasurementEngine {
             "persegi panjang" to "luas" -> a * b
             "persegi panjang" to "keliling" -> 2 * (a + b)
             "segitiga" to "luas" -> 0.5 * a * b
-            "lingkaran" to "luas" -> PI * a * a
-            "lingkaran" to "keliling" -> 2 * PI * a
+            "lingkaran" to "luas" -> PI * circleRadius * circleRadius
+            "lingkaran" to "keliling" -> 2 * PI * circleRadius
             "kubus" to "volume" -> a * a * a
             "balok" to "volume" -> a * b * c
             else -> return null
@@ -95,8 +96,8 @@ internal class GeometryMeasurementEngine {
             "persegi panjang" to "luas" -> "$a × $b"
             "persegi panjang" to "keliling" -> "2 × ($a + $b)"
             "segitiga" to "luas" -> "½ × $a × $b"
-            "lingkaran" to "luas" -> "π × $a × $a"
-            "lingkaran" to "keliling" -> "2 × π × $a"
+            "lingkaran" to "luas" -> "π × ${format(circleRadius)} × ${format(circleRadius)}"
+            "lingkaran" to "keliling" -> "2 × π × ${format(circleRadius)}"
             "kubus" to "volume" -> "$a × $a × $a"
             "balok" to "volume" -> "$a × $b × $c"
             else -> return null
@@ -107,7 +108,9 @@ internal class GeometryMeasurementEngine {
             append("Diketahui: ")
             append(when (shape) {
                 "persegi", "kubus" -> "sisi = ${format(a)} $unit"
-                "lingkaran" -> "jari-jari = ${format(a)} $unit"
+                "lingkaran" -> if (text.contains("diameter")) {
+                    "diameter = ${format(a)} $unit, jari-jari = ${format(circleRadius)} $unit"
+                } else "jari-jari = ${format(a)} $unit"
                 "persegi panjang" -> "panjang = ${format(a)} $unit, lebar = ${format(b)} $unit"
                 "segitiga" -> "alas = ${format(a)} $unit, tinggi = ${format(b)} $unit"
                 else -> "panjang = ${format(a)} $unit, lebar = ${format(b)} $unit, tinggi = ${format(c)} $unit"

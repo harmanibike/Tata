@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.view.View
 import kotlin.math.max
 import kotlin.math.min
@@ -53,6 +54,12 @@ internal class MathSketchView(context: Context, private val spec: MathSketchPars
                 drawPolygon(canvas, listOf(cx,cy-halfHeight,cx+halfWidth,cy,cx,cy+halfHeight,cx-halfWidth,cy))
             }
             MathSketchParser.Kind.CIRCLE -> canvas.drawCircle(cx, cy, min(right-left,bottom-top)*0.30f, curve)
+            MathSketchParser.Kind.OVAL -> {
+                val halfWidth = min((right-left)*0.38f, dp(125f))
+                val halfHeight = min((bottom-top)*0.24f, dp(76f))
+                canvas.drawOval(RectF(cx-halfWidth, cy-halfHeight, cx+halfWidth, cy+halfHeight), curve)
+            }
+            MathSketchParser.Kind.POLYGON -> drawRegularPolygon(canvas, cx, cy, min(right-left,bottom-top)*0.34f, spec.a.toInt())
         }
         canvas.drawText(if (spec.kind == MathSketchParser.Kind.FUNCTION) spec.expression else spec.kind.name.lowercase().replaceFirstChar { it.uppercase() }, left, height-dp(8f), text)
     }
@@ -70,6 +77,17 @@ internal class MathSketchView(context: Context, private val spec: MathSketchPars
             if (!started) { path.moveTo(px,py); started = true } else path.lineTo(px,py)
         }
         c.drawPath(path, curve)
+    }
+
+    private fun drawRegularPolygon(c: Canvas, cx: Float, cy: Float, radius: Float, sides: Int) {
+        if (sides !in 3..32) return
+        val values = mutableListOf<Float>()
+        for (i in 0 until sides) {
+            val angle = -Math.PI / 2.0 + 2.0 * Math.PI * i / sides
+            values += cx + (radius * kotlin.math.cos(angle)).toFloat()
+            values += cy + (radius * kotlin.math.sin(angle)).toFloat()
+        }
+        drawPolygon(c, values)
     }
 
     private fun drawPolygon(c: Canvas, values: List<Float>) {

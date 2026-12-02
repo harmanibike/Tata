@@ -188,7 +188,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var pendingExportPayload: String? = null
     // Context terakhir hanya dipakai untuk membuka formulir koreksi; tidak disimpan tersendiri.
     private var lastUserQuestionForCorrection: String = ""
-    private var activeChatSessionId: Long = -1L
+    @Volatile private var activeChatSessionId: Long = -1L
+    private val chatPersistenceLock = Any()
     // Satu soal latihan aktif di memori sesi; tidak disimpan otomatis.
     private var activeMathPractice: MathPracticeSession? = null
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -739,6 +740,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val screenWidth = resources.displayMetrics.widthPixels
         val drawerWidth = minOf((screenWidth * 0.80f).toInt(), dp(360))
         drawer.window?.setLayout(drawerWidth, -1)
+    }
+
+    /**
+     * Persist chat messages away from the main thread. Keep a single ordered transaction
+     * sequence so the user message is never stored after its assistant response.
+     */
+    private fun persistChatMessagesInBackground(messages: List<Pair<String, String>>) {
+        if (messages.isEmpty() || !::knowledgeStore.isInitialized ||
+            knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) != "allow"
+        ) return
+        activityScope.launch(Dispatchers.IO) {
+            synchronized(chatPersistenceLock) {
+                if (activeChatSessionId <= 0L) {
+                    activeChatSessionId = knowledgeStore.createChatSession()
+                }
+                val sessionId = activeChatSessionId
+                messages.forEach { (speaker, message) ->
+                    knowledgeStore.saveChat(speaker, message, sessionId)
+                }
+            }
+        }
     }
 
     private fun ensureActiveChatSession(): Long {
@@ -2821,6 +2843,10 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateListenButton("▶  Mulai ngobrol otomatis")
             return
         }
+        // Optimistic UI: tampilkan pertanyaan sekarang, tanpa menunggu router atau database.
+        // Penyimpanan ditunda sampai jenis hasil diketahui agar pertanyaan yang belum terjawab
+        // tetap mengikuti aturan lama: hanya tampil di sesi dan tidak masuk riwayat tersimpan.
+        appendLog("Anda", safeSpoken, persist = false)
         val contextualQuery = conversationContext.resolveQuestion(safeSpoken)
         val contextualPrompt = conversationContext.buildPrompt(safeSpoken)
         activityScope.launch {
@@ -2829,17 +2855,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             val answer = if (rawAnswer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX) || rawAnswer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) rawAnswer else TataSafetyFilter.protectOutput(rawAnswer)
             if (answer == CommandRouter.CONFIRM_CLEAR_KNOWLEDGE) {
-                appendLog("Anda", safeSpoken)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken))
                 showClearKnowledgeConfirmation()
             } else if (answer.startsWith(CommandRouter.UNKNOWN_QUERY_PREFIX)) {
-                // Unknown questions and the research prompt remain visible only in this session.
-                // They are deliberately excluded from both knowledge and chat-history storage.
-                appendLog("Anda", safeSpoken, persist = false)
+                // Pertanyaan sudah tampil di layar, tetapi tetap tidak disimpan ke riwayat.
                 val question = answer.removePrefix(CommandRouter.UNKNOWN_QUERY_PREFIX).trim().ifBlank { safeSpoken }
                 showResearchOptions(question)
             } else {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", answer)
+                appendLog("Tata AI", answer, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to answer))
                 activeMathPractice = MathPracticeSession.fromTutorAnswer(answer)
                 conversationContext.remember(safeSpoken, answer)
                 speakAssistant(answer)

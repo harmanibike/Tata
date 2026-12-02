@@ -38,6 +38,8 @@ object TataMultiIntentParser {
             RegexOption.IGNORE_CASE
         ).find(raw.trim().trimEnd('.', '?', '!')) ?: return emptyList()
         val cue = match.groupValues[1].lowercase(Locale("id", "ID"))
+        // "Bandingkan A dan B" adalah satu tugas perbandingan, bukan dua pertanyaan.
+        if (cue == "bandingkan") return emptyList()
         val tail = match.groupValues[2]
         val parts = tail.split(Regex("""\s+(?:dan|serta)\s+""", RegexOption.IGNORE_CASE))
             .map { it.trim().trimEnd('.', '?', '!') }

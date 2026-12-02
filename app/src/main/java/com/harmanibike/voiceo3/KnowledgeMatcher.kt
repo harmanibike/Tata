@@ -160,10 +160,10 @@ object KnowledgeMatcher {
         "ibukota" to "ibu_kota",
         "ibu" to "ibu",
         "kota" to "kota",
-        "ponsel" to "telepon_genggam",
-        "handphone" to "telepon_genggam",
-        "smartphone" to "telepon_genggam",
-        "hp" to "telepon_genggam",
+        "ponsel" to "telepongenggam",
+        "handphone" to "telepongenggam",
+        "smartphone" to "telepongenggam",
+        "hp" to "telepongenggam",
         "telepon" to "telepon",
         "baterai" to "baterai",
         "batere" to "baterai",
@@ -243,8 +243,8 @@ object KnowledgeMatcher {
             .replace(Regex("\\b(susah|sukar|sulit) (hidup|menyala)\\b"), "sulit start")
             .replace(Regex("\\bsepeda motor\\b"), "motor")
             .replace(Regex("\\bibu kota\\b"), "ibu_kota")
-            .replace(Regex("\\btelepon genggam\\b"), "telepon_genggam")
-            .replace(Regex("\\bhand phone\\b"), "telepon_genggam")
+            .replace(Regex("\\btelepon genggam\\b"), "telepongenggam")
+            .replace(Regex("\\bhand phone\\b"), "telepongenggam")
             .split(' ')
             .filter { it.length >= 3 && it !in stopWords }
             .map { canonicalTerms[it] ?: it }
@@ -254,7 +254,7 @@ object KnowledgeMatcher {
         value.lowercase(Locale("id", "ID"))
             .replace(Regex("\\bsepeda motor\\b"), "motor")
             .replace(Regex("\\bibu kota\\b"), "ibukota")
-            .replace(Regex("\\b(ponsel|handphone|smartphone|hp)\\b"), "telepongenggam")
+            .replace(Regex("\\b(ponsel|handphone|smartphone|hp|telepon genggam)\\b"), "telepongenggam")
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()

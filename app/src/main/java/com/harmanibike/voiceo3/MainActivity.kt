@@ -2745,7 +2745,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             speakAssistant(refusal)
             return
         }
-        val formulaAnswer = MathFormulaResponder.answer(safeSpoken)
+        val formulaAnswer = LocalMathEngine.answer(safeSpoken)
         if (formulaAnswer != null) {
             appendLog("Anda", safeSpoken)
             appendLog("Tata AI", formulaAnswer)

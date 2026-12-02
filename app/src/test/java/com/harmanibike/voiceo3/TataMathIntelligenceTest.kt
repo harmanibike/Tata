@@ -60,6 +60,18 @@ class TataMathIntelligenceTest {
         assertTrue(math.solve("tan 90 derajat")!!.contains("tidak terdefinisi"))
     }
 
+    @Test fun solvesTwoVariableLinearSystemAndVerifiesBothEquations() {
+        val answer = math.solve("Selesaikan 2x + 3y = 12 dan x - y = 1")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Jawaban: x = 3 dan y = 2"))
+        assertTrue(answer.contains("Pemeriksaan:"))
+    }
+
+    @Test fun identifiesDependentAndInconsistentLinearSystems() {
+        assertTrue(math.solve("2x + 4y = 6 dan x + 2y = 3")!!.contains("tak terhingga"))
+        assertTrue(math.solve("2x + 4y = 6 dan x + 2y = 4")!!.contains("tidak memiliki solusi"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

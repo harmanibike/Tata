@@ -37,6 +37,52 @@ class MultiStepStoryProblemSolverTest {
         assertTrue(answer.contains("Jawaban akhir: 13"))
     }
 
+    @Test fun solvesSequentialOperationsWithDecimalComma() {
+        val answer = solver.solve("Dina memiliki 1,5 liter air, membeli 0,5 liter lagi, lalu menggunakan 0,25 liter. Berapa sisa air?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 1,5 + 0,5 = 2"))
+        assertTrue(answer.contains("Langkah 2: 2 − 0,25 = 1,75"))
+        assertTrue(answer.contains("Jawaban akhir: 1,75"))
+    }
+
+    @Test fun marksRoundedDivisionResultsAsApproximate() {
+        val answer = solver.solve("10 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("dibulatkan sampai 8 angka desimal"))
+        assertTrue(answer.contains("Ada pembagian yang hasilnya berupa pendekatan"))
+        assertTrue(answer.contains("3,33333333 × 3 ≈ 10"))
+    }
+
+    @Test fun exactDivisionUsesEqualityInVerification() {
+        val answer = solver.solve("12 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("4 × 3 = 12"))
+        assertTrue(!answer.contains("4 × 3 ≈ 12"))
+    }
+
+    @Test fun exactDivisionDoesNotClaimRounding() {
+        val answer = solver.solve("12 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 12 ÷ 3 = 4"))
+        assertTrue(answer.contains("Langkah 2: 4 + 1 = 5"))
+        assertTrue(!answer.contains("dibulatkan sampai"))
+        assertTrue(!answer.contains("hasilnya berupa pendekatan"))
+    }
+
+    @Test fun recognizesEveryContainerMultiplicationPhrase() {
+        val answer = solver.solve("Ada 3 rak, setiap rak berisi 4 buku, lalu membeli 2 buku lagi. Berapa jumlah buku?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("3 × 4 = 12"))
+        assertTrue(answer.contains("12 + 2 = 14"))
+    }
+
+    @Test fun recognizesEqualSharingPhrase() {
+        val answer = solver.solve("12 jeruk dibagi sama rata kepada 4 anak, lalu setiap anak mendapat 1 jeruk lagi. Berapa jumlah jeruk tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("12 ÷ 4 = 3"))
+        assertTrue(answer.contains("3 + 1 = 4"))
+    }
+
     @Test fun rejectsAmbiguousOperationAndTooManyNumbers() {
         assertNull(solver.solve("Ada 10 buku, 4 pensil, dan 3 penghapus. Berapa jumlah barang?"))
         assertNull(solver.solve("Ada 1, 2, 3, 4, 5, 6 barang. Berapa jumlahnya?"))

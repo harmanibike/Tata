@@ -31,6 +31,13 @@ class StoryProblemSolverTest {
         assertTrue(answer.contains("15 ÷ 5 = 3"))
     }
 
+    @Test fun solvesTwoNumberContainerMultiplicationStory() {
+        val answer = solver.solve("Ada 3 rak, setiap rak berisi 4 buku. Berapa jumlah buku?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("3 × 4 = 12"))
+        assertTrue(answer.contains("Pemeriksaan ulang: 12 ÷ 4 = 3"))
+    }
+
     @Test fun solvesDivisionStoryAndShowsVerification() {
         val answer = solver.solve("12 kue dibagikan kepada 3 anak sama rata. Berapa kue tiap anak?")
         assertNotNull(answer)

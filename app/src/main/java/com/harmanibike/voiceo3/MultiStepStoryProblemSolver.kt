@@ -37,7 +37,11 @@ internal class MultiStepStoryProblemSolver {
         for (index in 1 until matches.size) {
             val cueEnd = if (index + 1 < matches.size) matches[index + 1].range.first else text.length
             val cueRegion = text.substring(matches[index - 1].range.last + 1, cueEnd)
-            val operation = detectOperation(cueRegion, matches[index].range.first - (matches[index - 1].range.last + 1), matches[index].range.last + 1 - (matches[index - 1].range.last + 1)) ?: return null
+            val operation = detectOperation(
+                cueRegion,
+                matches[index].range.first - (matches[index - 1].range.last + 1),
+                matches[index].range.last + 1 - (matches[index - 1].range.last + 1)
+            ) ?: return null
             val step = calculate(current, values[index], operation) ?: return null
             steps += step
             current = step.result
@@ -59,9 +63,16 @@ internal class MultiStepStoryProblemSolver {
 
     private fun detectOperation(region: String, operandStart: Int, operandEnd: Int): Operation? {
         val cues = listOf(
-            Operation.DIVIDE to listOf("dibagikan", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
-            Operation.MULTIPLY to listOf("masing-masing berisi", "masing masing berisi", "masing2 berisi", "kali lipat"),
-            Operation.SUBTRACT to listOf("memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai", "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar"),
+            Operation.DIVIDE to listOf("dibagikan", "dibagi sama rata", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
+            Operation.MULTIPLY to listOf(
+                "masing-masing berisi", "masing masing berisi", "masing2 berisi",
+                "setiap kotak berisi", "tiap kotak berisi", "setiap wadah berisi",
+                "tiap wadah berisi", "setiap rak berisi", "tiap rak berisi", "kali lipat"
+            ),
+            Operation.SUBTRACT to listOf(
+                "memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai",
+                "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar", "menggunakan"
+            ),
             Operation.ADD to listOf("membeli", "mendapat", "ditambah", "menambahkan", "bertambah", "memperoleh", "menerima", "diterima")
         )
         val candidates = cues.flatMap { (operation, words) ->
@@ -101,7 +112,8 @@ internal class MultiStepStoryProblemSolver {
                 if (right.compareTo(BigDecimal.ZERO) == 0) return null
                 val exact = try { left.divide(right) } catch (_: ArithmeticException) { null }
                 val result = (exact ?: left.divide(right, 8, RoundingMode.HALF_UP)).stripTrailingZeros()
-                Step(left, right, operation, result, "${format(result)} × ${format(right)} ≈ ${format(left)}", exact == null)
+                val checkSymbol = if (exact == null) "≈" else "="
+                Step(left, right, operation, result, "${format(result)} × ${format(right)} $checkSymbol ${format(left)}", exact == null)
             }
         }
     }

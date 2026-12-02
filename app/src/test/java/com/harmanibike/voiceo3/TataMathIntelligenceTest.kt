@@ -119,7 +119,7 @@ class TataMathIntelligenceTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("Jawaban: x = 1, y = 3, z = 2"))
 
-        val decimal = math.solve("Selesaikan 0,5x + y + z = 4,5 dan x + y - z = 2 dan x - y + z = 2")
+        val decimal = math.solve("Selesaikan 0,5x + y + z = 4 dan x + y - z = 4 dan x - y + z = 4")
         assertNotNull(decimal)
         assertTrue(decimal!!.contains("Jawaban: x = 4, y = 1, z = 1"))
     }

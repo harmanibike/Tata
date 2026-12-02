@@ -104,9 +104,13 @@ internal class MultiStepStoryProblemSolver {
                 Step(left, right, operation, result, "${format(result)} + ${format(right)} = ${format(left)}")
             }
             Operation.MULTIPLY -> {
-                if (right.compareTo(BigDecimal.ZERO) == 0) return null
                 val result = left.multiply(right).stripTrailingZeros()
-                Step(left, right, operation, result, "${format(result)} ÷ ${format(right)} = ${format(left)}")
+                val verification = if (right.compareTo(BigDecimal.ZERO) == 0) {
+                    "${format(left)} × ${format(right)} = ${format(result)}"
+                } else {
+                    "${format(result)} ÷ ${format(right)} = ${format(left)}"
+                }
+                Step(left, right, operation, result, verification)
             }
             Operation.DIVIDE -> {
                 if (right.compareTo(BigDecimal.ZERO) == 0) return null

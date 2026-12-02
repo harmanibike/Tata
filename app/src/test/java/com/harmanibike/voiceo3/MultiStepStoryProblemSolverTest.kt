@@ -91,4 +91,13 @@ class MultiStepStoryProblemSolverTest {
     @Test fun rejectsDivisionByZero() {
         assertNull(solver.solve("12 kue dibagikan kepada 0 anak, lalu mendapat 2 kue. Berapa tiap anak?"))
     }
+    @Test fun solvesMultiStepStoryWhenMultiplicationOperandIsZero() {
+        val answer = solver.solve("Ada 3 kotak masing-masing berisi 0 pensil, lalu mendapat 2 pensil lagi. Berapa jumlah pensil?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 3 × 0 = 0"))
+        assertTrue(answer.contains("Pemeriksaan: 3 × 0 = 0"))
+        assertTrue(answer.contains("Langkah 2: 0 + 2 = 2"))
+        assertTrue(answer.contains("Jawaban akhir: 2"))
+    }
+
 }

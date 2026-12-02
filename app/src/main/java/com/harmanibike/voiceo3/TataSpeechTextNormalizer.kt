@@ -8,6 +8,10 @@ internal object TataSpeechTextNormalizer {
     fun normalize(input: String): String {
         if (input.isBlank()) return input
         return input
+            .replace(
+                Regex("(?i)\\bL\\s*=\\s*(?:1\\s*/\\s*2|½)\\s*[×*]\\s*a\\s*[×*]\\s*t\\b"),
+                "luas sama dengan setengah dikali alas dikali tinggi"
+            )
             .replace(Regex("(?i)\\b1\\s*/\\s*2\\b"), "setengah")
             .replace("½", "setengah")
             .replace("⅓", "sepertiga")

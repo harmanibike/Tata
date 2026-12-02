@@ -114,6 +114,16 @@ class TataMathIntelligenceTest {
         assertTrue(answer.contains("Pemeriksaan:"))
     }
 
+    @Test fun solvesSpltvWhenFirstEquationHasNoXAndAcceptsDecimalComma() {
+        val answer = math.solve("Tentukan y + z = 5 dan x + y = 4 dan x + z = 3")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Jawaban: x = 1, y = 3, z = 2"))
+
+        val decimal = math.solve("Selesaikan 0,5x + y + z = 4,5 dan x + y - z = 2 dan x - y + z = 2")
+        assertNotNull(decimal)
+        assertTrue(decimal!!.contains("Jawaban: x = 4, y = 1, z = 1"))
+    }
+
     @Test fun identifiesInconsistentAndUnderdeterminedThreeVariableSystems() {
         val inconsistent = math.solve("x + y + z = 3 dan 2x + 2y + 2z = 7 dan x - y + z = 1")
         assertNotNull(inconsistent)

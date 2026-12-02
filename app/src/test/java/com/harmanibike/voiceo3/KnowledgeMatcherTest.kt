@@ -307,6 +307,58 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun distinctiveCountryKeywordPreventsCrossCountryPresidentAnswer() {
+        val indonesia = KnowledgeEntry(
+            "Siapa presiden pertama Indonesia?",
+            listOf("presiden", "pertama", "indonesia", "soekarno"),
+            "Presiden pertama Indonesia adalah Ir. Soekarno."
+        )
+        val malaysia = KnowledgeEntry(
+            "Siapa presiden pertama Malaysia?",
+            listOf("presiden", "pertama", "malaysia"),
+            "Malaysia tidak memiliki jabatan presiden; kepala pemerintahannya adalah perdana menteri."
+        )
+        val result = KnowledgeMatcher.rank("Siapa presiden pertama Malaysia?", listOf(indonesia, malaysia), 2)
+        assertEquals(1, result.size)
+        assertEquals(malaysia.answer, result.first().entry.answer)
+        assertTrue(KnowledgeMatcher.rank("Siapa presiden pertama Malaysia?", listOf(indonesia)).isEmpty())
+    }
+
+    @Test
+    fun distinctiveObjectKeywordSeparatesMathematicsFormulaTopics() {
+        val circle = KnowledgeEntry(
+            "Rumus luas lingkaran",
+            listOf("rumus", "luas", "lingkaran"),
+            "Luas lingkaran adalah L = pi r kuadrat."
+        )
+        val triangle = KnowledgeEntry(
+            "Rumus luas segitiga",
+            listOf("rumus", "luas", "segitiga"),
+            "Luas segitiga adalah L = setengah alas kali tinggi."
+        )
+        val result = KnowledgeMatcher.rank("Rumus luas lingkaran", listOf(circle, triangle), 2)
+        assertEquals(1, result.size)
+        assertEquals(circle.answer, result.first().entry.answer)
+    }
+
+    @Test
+    fun distinctiveYearKeywordSeparatesTimeSpecificFacts() {
+        val fact2025 = KnowledgeEntry(
+            "Harga emas tahun 2025",
+            listOf("harga", "emas", "2025"),
+            "Catatan harga emas tahun 2025."
+        )
+        val fact2026 = KnowledgeEntry(
+            "Harga emas tahun 2026",
+            listOf("harga", "emas", "2026"),
+            "Catatan harga emas tahun 2026."
+        )
+        val result = KnowledgeMatcher.rank("Harga emas tahun 2026", listOf(fact2025, fact2026), 2)
+        assertEquals(1, result.size)
+        assertEquals(fact2026.answer, result.first().entry.answer)
+    }
+
+    @Test
     fun broadStandaloneCountryKeywordDoesNotRetrieveEveryCountryFact() {
         val notes = listOf(
             KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),

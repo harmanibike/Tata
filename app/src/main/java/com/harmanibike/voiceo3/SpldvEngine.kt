@@ -7,11 +7,11 @@ import java.util.Locale
 /** Penyelesai SPLDV dua persamaan linear dengan variabel x dan y. */
 internal class SpldvEngine {
     fun solve(rawText: String): String? {
-        val normalized = rawText.lowercase(Locale("id", "ID"))
-            .replace('−', '-').replace(',', '.')
-            .substringAfterLast("selesaikan", rawText.lowercase(Locale("id", "ID")))
-            .substringAfterLast("hitung", rawText.lowercase(Locale("id", "ID")))
-            .trim()
+        var prompt = rawText.lowercase(Locale("id", "ID"))
+            .replace('−', '-').replace(',', '.').trim()
+        if ("selesaikan" in prompt) prompt = prompt.substringAfterLast("selesaikan")
+        if ("hitung" in prompt) prompt = prompt.substringAfterLast("hitung")
+        val normalized = prompt.trim()
         val equations = normalized.split(Regex("\\s+(?:dan|serta)\\s+|[;\\n]+"))
             .map { it.trim().replace(" ", "") }
             .filter { it.isNotEmpty() }

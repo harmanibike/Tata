@@ -48,6 +48,21 @@ class TataRecommendationTest {
     }
 
     @Test
+    fun recommendationShowsOrderedTradeoffOptionsAndChecksPriority() {
+        val engine = TataGenerativeEngine()
+        assertNotNull(engine.respond("Rekomendasikan HP"))
+        val answer = engine.respond("Budget 3 juta, untuk kerja, baterai awet")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Opsi hemat"))
+        assertTrue(answer.contains("Opsi seimbang"))
+        assertTrue(answer.contains("Opsi fokus prioritas"))
+        assertTrue(answer.contains("daya tahan baterai"))
+        assertTrue(answer.contains("Apakah daya tahan baterai memang prioritas utama"))
+        assertTrue(answer.contains("kelebihan"))
+        assertTrue(answer.contains("kekurangannya"))
+    }
+
+    @Test
     fun asksForCriteriaWhenRecommendationTopicIsMissing() {
         val answer = TataGenerativeEngine().respond("Berikan rekomendasi")
         assertNotNull(answer)

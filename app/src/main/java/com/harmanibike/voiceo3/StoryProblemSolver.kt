@@ -80,9 +80,9 @@ internal class StoryProblemSolver {
         if (!resultDouble.isFinite()) return null
 
         val verification = when (operation) {
-            Operation.ADD -> "${format(result.subtract(b))} − ${format(b)} = ${format(a)}"
-            Operation.SUBTRACT -> "${format(result.add(b))} + ${format(b)} = ${format(a)}"
-            Operation.MULTIPLY -> "${format(result.divide(b))} ÷ ${format(b)} = ${format(a)}"
+            Operation.ADD -> "${format(result)} − ${format(b)} = ${format(a)}"
+            Operation.SUBTRACT -> "${format(result)} + ${format(b)} = ${format(a)}"
+            Operation.MULTIPLY -> "${format(result)} ÷ ${format(b)} = ${format(a)}"
             Operation.DIVIDE -> {
                 val symbol = if (approximate) "≈" else "="
                 "${format(result)} × ${format(b)} $symbol ${format(a)}"

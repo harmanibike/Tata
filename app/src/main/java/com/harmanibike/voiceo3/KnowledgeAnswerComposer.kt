@@ -5,6 +5,17 @@ package com.harmanibike.voiceo3
  * This is evidence aggregation, not free-form factual generation.
  */
 object KnowledgeAnswerComposer {
+    private val countryNames = listOf(
+        "indonesia", "malaysia", "singapura", "singapore", "brunei",
+        "thailand", "filipina", "philippines", "vietnam", "kamboja",
+        "laos", "myanmar", "timor leste", "australia", "jepang", "japan",
+        "china", "tiongkok", "india", "amerika serikat", "united states",
+        "inggris", "united kingdom", "kanada", "canada"
+    )
+
+    fun isCountrySpecific(query: String): Boolean =
+        countryNames.any { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(query.lowercase()) }
+
     fun compose(query: String, entries: List<KnowledgeEntry>): String? {
         if (query.isBlank() || entries.isEmpty()) return null
         val usable = entries.filter { it.question.isNotBlank() && it.answer.isNotBlank() }
@@ -12,13 +23,6 @@ object KnowledgeAnswerComposer {
 
         // Pertanyaan yang menyebut negara hanya boleh memakai fakta yang secara eksplisit
         // membahas negara tersebut. Ini mencegah fakta Indonesia menjawab pertanyaan Malaysia.
-        val countryNames = listOf(
-            "indonesia", "malaysia", "singapura", "singapore", "brunei",
-            "thailand", "filipina", "philippines", "vietnam", "kamboja",
-            "laos", "myanmar", "timor leste", "australia", "jepang", "japan",
-            "china", "tiongkok", "india", "amerika serikat", "united states",
-            "inggris", "united kingdom", "kanada", "canada"
-        )
         val requestedCountries = countryNames.filter {
             Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(query.lowercase())
         }
@@ -89,5 +93,8 @@ object BuiltInKnowledge {
     )
 
     fun answer(query: String): String? =
-        KnowledgeMatcher.rank(query, entries, 1).firstOrNull()?.entry?.answer
+        KnowledgeAnswerComposer.compose(
+            query,
+            KnowledgeMatcher.rank(query, entries, 1).map { it.entry }
+        )
 }

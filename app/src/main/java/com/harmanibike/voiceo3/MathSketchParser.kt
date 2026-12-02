@@ -4,16 +4,22 @@ import kotlin.math.abs
 
 /** Parser sketsa lokal untuk fungsi polinomial sederhana dan bangun datar. */
 internal object MathSketchParser {
-    enum class Kind { FUNCTION, TRIANGLE, CIRCLE, SQUARE }
+    enum class Kind { FUNCTION, TRIANGLE, CIRCLE, SQUARE, RECTANGLE, PARALLELOGRAM, TRAPEZOID, RHOMBUS }
     data class Spec(val kind: Kind, val a: Double = 0.0, val b: Double = 0.0, val c: Double = 0.0, val expression: String = "")
 
     fun parseRequest(text: String): Spec? {
         val normalized = text.lowercase()
             .replace('²', '2').replace('³', '3')
             .replace(',', '.')
-        if (listOf("segitiga", "gambar segitiga", "sketsa segitiga").any { normalized.contains(it) }) return Spec(Kind.TRIANGLE)
-        if (listOf("lingkaran", "gambar lingkaran", "sketsa lingkaran").any { normalized.contains(it) }) return Spec(Kind.CIRCLE)
-        if (listOf("persegi", "gambar persegi", "sketsa persegi").any { normalized.contains(it) }) return Spec(Kind.SQUARE)
+        // Bentuk dengan nama gabungan harus diperiksa sebelum nama yang lebih umum.
+        // "Persegi panjang" tidak boleh keliru dikenali sebagai persegi.
+        if (listOf("persegi panjang", "rectangle", "rectangular").any { normalized.contains(it) }) return Spec(Kind.RECTANGLE)
+        if (listOf("jajar genjang", "jajargenjang", "parallelogram").any { normalized.contains(it) }) return Spec(Kind.PARALLELOGRAM)
+        if (listOf("trapesium", "trapezoid", "trapezium").any { normalized.contains(it) }) return Spec(Kind.TRAPEZOID)
+        if (listOf("belah ketupat", "rhombus").any { normalized.contains(it) }) return Spec(Kind.RHOMBUS)
+        if (listOf("segitiga", "triangle").any { normalized.contains(it) }) return Spec(Kind.TRIANGLE)
+        if (listOf("lingkaran", "circle").any { normalized.contains(it) }) return Spec(Kind.CIRCLE)
+        if (listOf("persegi", "bujur sangkar", "square").any { normalized.contains(it) }) return Spec(Kind.SQUARE)
 
         if (!listOf("gambar", "grafik", "sketsa", "plot").any { normalized.contains(it) }) return null
         val match = Regex("""(?:y\s*=\s*)?([+-]?\s*\d*\.?\d*\s*\*?\s*x\s*\^?\s*2?\s*(?:[+-]\s*\d*\.?\d*\s*\*?\s*x)?\s*(?:[+-]\s*\d*\.?\d*)?)""")

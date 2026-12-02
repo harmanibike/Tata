@@ -252,6 +252,9 @@ object KnowledgeMatcher {
 
     private fun normalize(value: String): String =
         value.lowercase(Locale("id", "ID"))
+            .replace(Regex("\\bsepeda motor\\b"), "motor")
+            .replace(Regex("\\bibu kota\\b"), "ibukota")
+            .replace(Regex("\\b(ponsel|handphone|smartphone|hp)\\b"), "telepongenggam")
             .replace(Regex("[^a-z0-9 ]"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()

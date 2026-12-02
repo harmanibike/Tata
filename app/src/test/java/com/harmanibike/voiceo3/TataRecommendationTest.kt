@@ -10,7 +10,7 @@ class TataRecommendationTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("Kriteria yang sebaiknya diperiksa"))
         assertTrue(answer.contains("anggaran"))
-        assertTrue(answer.contains("belum memiliki detail yang cukup"))
+        assertTrue(answer.contains("anggaran maksimalnya"))
         assertFalse(answer.contains("produk terbaik adalah"))
     }
 
@@ -21,7 +21,7 @@ class TataRecommendationTest {
         val followUp = engine.respond("Rekomendasi lainnya?")
         assertNotNull(followUp)
         assertTrue(followUp!!.contains("rekomendasi"))
-        assertTrue(followUp.contains("prioritas"))
+        assertTrue(followUp.contains("anggaran maksimalnya"))
     }
 
     @Test

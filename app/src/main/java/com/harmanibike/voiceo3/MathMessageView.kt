@@ -63,31 +63,13 @@ internal class MathMessageView(
         return """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-            <link rel="stylesheet" href="katex/dist/katex.min.css">
             <style>
-              html,body{margin:0;padding:0;background:transparent;color:$color;font-family:Roboto,"Arial",sans-serif;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+              html,body{margin:0;padding:0;background:transparent;color:$color;font-family:Roboto,"Arial",sans-serif;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
               .message{width:100%;padding:2px 0;box-sizing:border-box}
-              .katex{font-size:1.08em}
-              .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:5px 0;margin:0.55em 0}
-              .katex-display>.katex{white-space:nowrap}
+              .formula{display:block;margin:0.35em 0;font-family:"Cambria Math",serif;font-size:1.08em;white-space:normal}
               strong{font-weight:700}
             </style></head>
-            <body><div class="message">$content</div>
-            <script src="katex/dist/katex.min.js"></script>
-            <script src="katex/dist/contrib/auto-render.min.js"></script>
-            <script>
-              renderMathInElement(document.body,{
-                delimiters:[
-                  {left:"$$",right:"$$",display:true},
-                  {left:"\\[",right:"\\]",display:true},
-                  {left:"\\(",right:"\\)",display:false},
-                  {left:"$",right:"$",display:false}
-                ],
-                throwOnError:false,
-                strict:"ignore",
-                trust:false
-              });
-            </script></body></html>
+            <body><div class="message">$content</div></body></html>
         """.trimIndent()
     }
 
@@ -97,11 +79,37 @@ internal class MathMessageView(
         var cursor = 0
         mathToken.findAll(message).forEach { match ->
             output.append(formatPlainText(message.substring(cursor, match.range.first)))
-            output.append(escapeHtml(match.value))
+            val expression = match.value.removePrefix("$$").removeSuffix("$$")
+                .removePrefix("\\[").removeSuffix("\\]")
+                .removePrefix("\\(").removeSuffix("\\)").removePrefix("$").removeSuffix("$")
+            output.append("<span class=\"formula\">")
+            output.append(escapeHtml(toReadableMath(expression)))
+            output.append("</span>")
             cursor = match.range.last + 1
         }
         output.append(formatPlainText(message.substring(cursor)))
         return output.toString()
+    }
+
+    /** Converts common LaTeX emitted by Tata into readable Unicode without remote assets. */
+    private fun toReadableMath(source: String): String {
+        var value = source
+        val commands = mapOf("\\pi" to "π", "\\times" to "×", "\\cdot" to "·",
+            "\\div" to "÷", "\\pm" to "±", "\\neq" to "≠", "\\leq" to "≤",
+            "\\geq" to "≥", "\\approx" to "≈", "\\infty" to "∞")
+        commands.forEach { (latex, symbol) -> value = value.replace(latex, symbol) }
+        value = Regex("""\\text\{([^{}]*)\}""").replace(value) { "\${it.groupValues[1]}" }
+        value = Regex("""\\frac\{([^{}]+)\}\{([^{}]+)\}""").replace(value) {
+            "\${it.groupValues[1]}⁄\${it.groupValues[2]}"
+        }
+        value = Regex("""\\sqrt\{([^{}]+)\}""").replace(value) { "√(\${it.groupValues[1]})" }
+        val superscripts = mapOf('0' to '⁰', '1' to '¹', '2' to '²', '3' to '³', '4' to '⁴',
+            '5' to '⁵', '6' to '⁶', '7' to '⁷', '8' to '⁸', '9' to '⁹', '+' to '⁺',
+            '-' to '⁻', 'n' to 'ⁿ', 'i' to 'ⁱ')
+        value = Regex("""\^\{?([A-Za-z0-9+\-]+)\}?""").replace(value) { match ->
+            match.groupValues[1].map { superscripts[it] ?: it }.joinToString("")
+        }
+        return value.replace("\\,", " ").replace("\\ ", " ").trim()
     }
 
     private fun formatPlainText(value: String): String = escapeHtml(value)

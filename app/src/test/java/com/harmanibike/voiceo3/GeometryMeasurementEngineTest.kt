@@ -18,6 +18,14 @@ class GeometryMeasurementEngineTest {
         assertTrue(engine.solve("Keliling persegi panjang panjang 8 cm lebar 3 cm")!!.contains("Jawaban: 22 cm"))
     }
 
+    @Test fun treatsLengthAndWidthAsRectangleEvenWhenUserSaysPersegi() {
+        val answer = engine.solve("Luas persegi dari panjang 10 dan lebar 5 adalah")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("dihitung sebagai persegi panjang"))
+        assertTrue(answer.contains("panjang = 10 satuan, lebar = 5 satuan"))
+        assertTrue(answer.contains("Jawaban: 50 satuan²"))
+    }
+
     @Test fun calculatesTriangleArea() {
         assertTrue(engine.solve("Luas segitiga alas 10 cm tinggi 6 cm")!!.contains("Jawaban: 30 cm²"))
     }

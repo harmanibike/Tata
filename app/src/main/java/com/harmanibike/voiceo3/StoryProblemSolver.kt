@@ -29,8 +29,8 @@ internal class StoryProblemSolver {
         val resultSymbol = if (solution.approximate) "≈" else "="
         return buildString {
             append("Analisis soal: ditemukan angka $first dan $second. ")
-            append("Petunjuk kalimat menunjukkan operasi ${operationName(solution.operation)}.\\n")
-            append("Perhitungan: $first ${solution.operation.symbol} $second $resultSymbol $result.\\n")
+            append("Petunjuk kalimat menunjukkan operasi \${operationName(solution.operation)}.\n")
+            append("Perhitungan: $first \${solution.operation.symbol} $second $resultSymbol $result.\n")
             append("Pemeriksaan ulang: ")
             append(solution.verification)
             append(". ")
@@ -46,7 +46,7 @@ internal class StoryProblemSolver {
     internal fun solveStructured(rawText: String): Solution? {
         val text = rawText.lowercase(Locale("id", "ID"))
         if (!hasQuestionCue(text)) return null
-        val numberTexts = Regex("(?<![\\\\p{L}\\\\d])[0-9]+(?:[.,][0-9]+)?")
+        val numberTexts = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?")
             .findAll(text).map { it.value.replace(',', '.') }.toList()
         if (numberTexts.size != 2) return null
         val a = numberTexts[0].toBigDecimalOrNull() ?: return null
@@ -75,16 +75,16 @@ internal class StoryProblemSolver {
         }.stripTrailingZeros()
 
         val verification = when (operation) {
-            Operation.ADD -> "${format(result)} − ${format(b)} = ${format(a)}"
-            Operation.SUBTRACT -> "${format(result)} + ${format(b)} = ${format(a)}"
+            Operation.ADD -> "\${format(result)} − \${format(b)} = \${format(a)}"
+            Operation.SUBTRACT -> "\${format(result)} + \${format(b)} = \${format(a)}"
             Operation.MULTIPLY -> if (b.compareTo(BigDecimal.ZERO) == 0) {
-                "${format(a)} × ${format(b)} = ${format(result)}"
+                "\${format(a)} × \${format(b)} = \${format(result)}"
             } else {
-                "${format(result)} ÷ ${format(b)} = ${format(a)}"
+                "\${format(result)} ÷ \${format(b)} = \${format(a)}"
             }
             Operation.DIVIDE -> {
                 val symbol = if (approximate) "≈" else "="
-                "${format(result)} × ${format(b)} $symbol ${format(a)}"
+                "\${format(result)} × \${format(b)} $symbol \${format(a)}"
             }
         }
         return Solution(

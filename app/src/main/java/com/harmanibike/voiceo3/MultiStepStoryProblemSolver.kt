@@ -61,7 +61,7 @@ internal class MultiStepStoryProblemSolver {
         val cues = listOf(
             Operation.DIVIDE to listOf("dibagikan", "dibagi rata", "dibagi kepada", "dibagi ke", "dibagi"),
             Operation.MULTIPLY to listOf("masing-masing berisi", "masing masing berisi", "masing2 berisi", "kali lipat"),
-            Operation.SUBTRACT to listOf("memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai", "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar"),
+            Operation.SUBTRACT to listOf("memberikan", "diberikan", "diambil", "terjual", "dimakan", "dipakai", "digunakan", "berkurang", "kehilangan", "mengurangi", "membayar", "menggunakan"),
             Operation.ADD to listOf("membeli", "mendapat", "ditambah", "menambahkan", "bertambah", "memperoleh", "menerima", "diterima")
         )
         val candidates = cues.flatMap { (operation, words) ->

@@ -2759,24 +2759,27 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
     private fun processCommand(spoken: String) {
         val safeSpoken = TataSafetyFilter.redactPrivateData(spoken)
+        if (safeSpoken.isBlank()) return
+        // Render before synchronous checks, math parsing, database lookup, or routing.
+        // Persistence is decided after the result type is known.
+        appendLog("Anda", safeSpoken, persist = false)
         val refusal = TataSafetyFilter.refusalFor(safeSpoken)
         if (refusal != null) {
-            appendLog("Anda", safeSpoken)
-            appendLog("Tata AI", refusal)
+            appendLog("Tata AI", refusal, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to refusal))
             speakAssistant(refusal)
             return
         }
         val formulaAnswer = LocalMathEngine.answer(safeSpoken)
         if (formulaAnswer != null) {
-            appendLog("Anda", safeSpoken)
-            appendLog("Tata AI", formulaAnswer)
+            appendLog("Tata AI", formulaAnswer, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to formulaAnswer))
             speakAssistant(formulaAnswer)
             return
         }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
         val requestedSketch = MathSketchParser.parseRequest(safeSpoken)
         if (requestedSketch != null) {
-            appendLog("Anda", safeSpoken)
             val description = when (requestedSketch.kind) {
                 MathSketchParser.Kind.FUNCTION -> "Berikut sketsa grafik fungsi " + requestedSketch.expression + ". Bentuk kurva ditampilkan secara lokal; ini merupakan visualisasi dasar."
                 MathSketchParser.Kind.TRIANGLE -> "Berikut sketsa segitiga sederhana."
@@ -2789,7 +2792,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 MathSketchParser.Kind.OVAL -> "Berikut sketsa oval sederhana."
                 MathSketchParser.Kind.POLYGON -> "Berikut sketsa segi banyak beraturan dengan ${requestedSketch.a.toInt()} sisi."
             }
-            appendLog("Tata AI", description)
+            appendLog("Tata AI", description, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to description))
             appendMathSketch(requestedSketch)
             speakAssistant(description)
             return
@@ -2798,15 +2802,16 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (currentPractice != null) {
             if (normalized in setOf("batal latihan", "akhiri latihan", "berhenti latihan")) {
                 activeMathPractice = null
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan.")
+                    val response = "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan."
+                appendLog("Tata AI", response, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to response))
                 speakAssistant("Baik, latihan kita hentikan.")
                 return
             }
             val feedback = currentPractice.answer(safeSpoken)
             if (feedback != null) {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", feedback)
+                    appendLog("Tata AI", feedback, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to feedback))
                 if (currentPractice.isComplete) activeMathPractice = null
                 speakAssistant(feedback)
                 return
@@ -2820,20 +2825,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 KnowledgeAnswerComposer.compose(safeSpoken, knowledgeStore.searchRelevant(safeSpoken, 3))
             }.getOrNull()
             if (!learnedIdentity.isNullOrBlank()) {
-                appendLog("Anda", safeSpoken)
-                appendLog("Tata AI", TataSafetyFilter.protectOutput(learnedIdentity))
+                    val identityAnswer = TataSafetyFilter.protectOutput(learnedIdentity)
+                appendLog("Tata AI", identityAnswer, persist = false)
+                persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to identityAnswer))
                 speakAssistant(learnedIdentity)
                 return
             }
-            appendLog("Anda", safeSpoken)
             val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
             val identity = TataSafetyFilter.protectOutput(TataIdentity.answer(normalized, versionName, localLlmEngine.isLoaded))
-            appendLog("Tata AI", identity)
+            appendLog("Tata AI", identity, persist = false)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to identity))
             speakAssistant(identity)
             return
         }
         if (conversationModeActive && listOf("tata berhenti", "berhenti tata", "akhiri obrolan", "hentikan ngobrol", "stop ngobrol").any { normalized.contains(it) }) {
-            appendLog("Anda", safeSpoken)
+            persistChatMessagesInBackground(listOf("Anda" to safeSpoken))
             conversationModeActive = false
             conversationHandler.removeCallbacksAndMessages(null)
             localLlmEngine.cancel()
@@ -2842,10 +2848,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             updateListenButton("▶  Mulai ngobrol otomatis")
             return
         }
-        // Optimistic UI: tampilkan pertanyaan sekarang, tanpa menunggu router atau database.
-        // Penyimpanan ditunda sampai jenis hasil diketahui agar pertanyaan yang belum terjawab
-        // tetap mengikuti aturan lama: hanya tampil di sesi dan tidak masuk riwayat tersimpan.
-        appendLog("Anda", safeSpoken, persist = false)
+        // Pertanyaan sudah tampil di awal fungsi. Penyimpanan menunggu klasifikasi hasil.
         val contextualQuery = conversationContext.resolveQuestion(safeSpoken)
         val contextualPrompt = conversationContext.buildPrompt(safeSpoken)
         activityScope.launch {
@@ -3672,8 +3675,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             (resources.displayMetrics.widthPixels * maxWidth).toInt(), -2
         ))
         logView.addView(row)
-        if (persist && ::knowledgeStore.isInitialized && knowledgeStore.getSetting(KEY_CHAT_STORAGE_CONSENT) == "allow") {
-            knowledgeStore.saveChat(speaker, safeMessage, ensureActiveChatSession())
+        if (persist) {
+            persistChatMessagesInBackground(listOf(speaker to safeMessage))
         }
         if (::chatScrollView.isInitialized) {
             chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }

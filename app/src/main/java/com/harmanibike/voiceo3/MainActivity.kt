@@ -2748,6 +2748,20 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             return
         }
         val normalized = safeSpoken.lowercase(Locale("id", "ID")).trim()
+        val requestedSketch = MathSketchParser.parseRequest(safeSpoken)
+        if (requestedSketch != null) {
+            appendLog("Anda", safeSpoken)
+            val description = when (requestedSketch.kind) {
+                MathSketchParser.Kind.FUNCTION -> "Berikut sketsa grafik fungsi " + requestedSketch.expression + ". Bentuk kurva ditampilkan secara lokal; ini merupakan visualisasi dasar."
+                MathSketchParser.Kind.TRIANGLE -> "Berikut sketsa segitiga sederhana."
+                MathSketchParser.Kind.CIRCLE -> "Berikut sketsa lingkaran sederhana."
+                MathSketchParser.Kind.SQUARE -> "Berikut sketsa persegi sederhana."
+            }
+            appendLog("Tata AI", description)
+            appendMathSketch(requestedSketch)
+            speakAssistant(description)
+            return
+        }
         val currentPractice = activeMathPractice
         if (currentPractice != null) {
             if (normalized in setOf("batal latihan", "akhiri latihan", "berhenti latihan")) {
@@ -3525,6 +3539,29 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         popup.show()
     }
 
+    private fun appendMathSketch(spec: MathSketchParser.Spec) {
+        if (!::logView.isInitialized) return
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.START
+            setPadding(dp(1), dp(2), dp(1), dp(8))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(10))
+            background = rounded(
+                MaterialColors.getColor(this@MainActivity, com.google.android.material.R.attr.colorSurfaceContainer, Color.WHITE), 18
+            )
+        }
+        val sketch = MathSketchView(this, spec).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(250))
+            contentDescription = "Sketsa matematika " + spec.expression
+        }
+        card.addView(sketch)
+        row.addView(card, LinearLayout.LayoutParams((resources.displayMetrics.widthPixels * 0.97f).toInt(), -2))
+        logView.addView(row)
+        if (::chatScrollView.isInitialized) chatScrollView.post { chatScrollView.fullScroll(View.FOCUS_DOWN) }
+    }
     private fun appendLog(speaker: String, message: String, persist: Boolean = true) {
         if (!::logView.isInitialized) return
         if (::welcomePanel.isInitialized) welcomePanel.visibility = View.GONE

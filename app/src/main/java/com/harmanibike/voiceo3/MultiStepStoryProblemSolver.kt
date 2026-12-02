@@ -7,7 +7,7 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
- * Menangani soal cerita dengan tiga sampai lima angka dan operasi berurutan.
+ * Menangani soal cerita dengan dua sampai lima angka dan operasi berurutan.
  * Setiap operasi harus memiliki petunjuk bahasa yang jelas di antara dua angka
  * terkait; jika tidak, solver menolak agar tidak mengarang maksud soal.
  */
@@ -29,7 +29,7 @@ internal class MultiStepStoryProblemSolver {
         val text = rawText.lowercase(Locale("id", "ID"))
         if (!listOf("berapa", "jumlah", "total", "sisa", "tersisa").any { text.contains(it) }) return null
         val matches = Regex("(?<![\\p{L}\\d])[0-9]+(?:[.,][0-9]+)?").findAll(text).toList()
-        if (matches.size !in 3..5) return null
+        if (matches.size !in 2..5) return null
         val values = matches.map { it.value.replace(',', '.').toBigDecimalOrNull() ?: return null }
         var current = values.first()
         val steps = mutableListOf<Step>()

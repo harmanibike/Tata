@@ -33,6 +33,38 @@ class TataSpeechTextNormalizerTest {
     }
 
     @Test
+    fun readsComparisonOperatorsInIndonesian() {
+        assertEquals(
+            "x lebih besar atau sama dengan 2",
+            TataSpeechTextNormalizer.normalize("x ≥ 2")
+        )
+        assertEquals(
+            "3 lebih kecil atau sama dengan 5",
+            TataSpeechTextNormalizer.normalize("3 <= 5")
+        )
+        assertEquals(
+            "x tidak sama dengan 0",
+            TataSpeechTextNormalizer.normalize("x != 0")
+        )
+        assertEquals(
+            "hasil kira-kira sama dengan 3,14",
+            TataSpeechTextNormalizer.normalize("hasil ≈ 3,14")
+        )
+    }
+
+    @Test
+    fun readsPowersAndPercentAsIndonesianWords() {
+        assertEquals(
+            "2 pangkat 4 sama dengan 16",
+            TataSpeechTextNormalizer.normalize("2^4 = 16")
+        )
+        assertEquals(
+            "diskon 25 persen",
+            TataSpeechTextNormalizer.normalize("diskon 25%")
+        )
+    }
+
+    @Test
     fun leavesOrdinaryIndonesianTextUntouched() {
         val input = "Rumus luas segitiga adalah setengah kali alas kali tinggi."
         assertEquals(input, TataSpeechTextNormalizer.normalize(input))

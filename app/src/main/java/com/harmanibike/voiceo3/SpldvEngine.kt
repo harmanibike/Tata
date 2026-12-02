@@ -12,7 +12,7 @@ internal class SpldvEngine {
         if ("selesaikan" in prompt) prompt = prompt.substringAfterLast("selesaikan")
         if ("hitung" in prompt) prompt = prompt.substringAfterLast("hitung")
         val normalized = prompt.trim()
-        val equations = normalized.split(Regex("\\s+(?:dan|serta)\\s+|[;\\n]+"))
+        val equations = normalized.split(Regex("\\s+(?:dan|serta)\\s+|[;\n]+"))
             .map { it.trim().replace(" ", "") }
             .filter { it.isNotEmpty() }
         if (equations.size != 2 || equations.any { it.count { c -> c == '=' } != 1 }) return null
@@ -37,14 +37,14 @@ internal class SpldvEngine {
         val check1 = first.a * x + first.b * y
         val check2 = second.a * x + second.b * y
         return buildString {
-            append("Kita selesaikan SPLDV dengan metode eliminasi dan substitusi.\\n")
-            append("Persamaan (1): ${equations[0]}\\nPersamaan (2): ${equations[1]}\\n")
-            append("Langkah 1: eliminasi salah satu variabel dari kedua persamaan.\\n")
-            append("Determinan = a₁b₂ − a₂b₁ = ${format(determinant)}.\\n")
-            append("Langkah 2: gunakan aturan Cramer untuk mencari x dan y.\\n")
-            append("x = ${format(x)}, y = ${format(y)}.\\n")
+            append("Kita selesaikan SPLDV menggunakan metode determinan (aturan Cramer).\n")
+            append("Persamaan (1): ${equations[0]}\nPersamaan (2): ${equations[1]}\n")
+            append("Langkah 1: eliminasi salah satu variabel dari kedua persamaan.\n")
+            append("Determinan = a₁b₂ − a₂b₁ = ${format(determinant)}.\n")
+            append("Langkah 2: gunakan aturan Cramer untuk mencari x dan y.\n")
+            append("x = ${format(x)}, y = ${format(y)}.\n")
             append("Pemeriksaan: persamaan (1) menghasilkan ${format(check1)} = ${format(first.c)}, ")
-            append("persamaan (2) menghasilkan ${format(check2)} = ${format(second.c)}.\\n")
+            append("persamaan (2) menghasilkan ${format(check2)} = ${format(second.c)}.\n")
             append("Jawaban: x = ${format(x)} dan y = ${format(y)}.")
         }
     }

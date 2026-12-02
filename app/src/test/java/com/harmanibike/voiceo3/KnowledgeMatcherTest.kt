@@ -372,6 +372,39 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun recognizesCommonIndonesianAffixesWithoutLosingTheTopic() {
+        val calculation = KnowledgeEntry(
+            "Cara menghitung luas persegi",
+            listOf("hitung", "luas", "persegi"),
+            "Luas persegi adalah sisi dikali sisi."
+        )
+        val result = KnowledgeMatcher.rank(
+            "Bagaimana perhitungan luas persegi?",
+            listOf(calculation)
+        )
+        assertEquals(calculation.answer, result.firstOrNull()?.entry?.answer)
+
+        val activity = KnowledgeEntry(
+            "Bagaimana cara berlari yang benar?",
+            listOf("lari", "olahraga", "teknik"),
+            "Mulailah berlari dengan pemanasan dan peningkatan intensitas bertahap."
+        )
+        assertEquals(
+            activity.answer,
+            KnowledgeMatcher.rank("Cara lari yang benar", listOf(activity)).firstOrNull()?.entry?.answer
+        )
+    }
+
+    @Test
+    fun learningExtractorStoresNormalizedMorphologyHints() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Bagaimana cara menghitung luas persegi?",
+            "Perhitungan dilakukan dengan mengalikan sisi."
+        )
+        assertTrue("hitung" in keywords)
+    }
+
+    @Test
     fun learningKeywordExtractorPreservesYearsAndNumericIdentifiers() {
         val keywords = LearningKeywordExtractor.extract(
             "Berapa harga emas tahun 2026?",

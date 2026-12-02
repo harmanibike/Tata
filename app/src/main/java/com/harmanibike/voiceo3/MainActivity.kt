@@ -3565,7 +3565,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (::welcomePanel.isInitialized) welcomePanel.visibility = View.GONE
         val isUser = speaker == "Anda"
         val isAssistant = speaker == "Tata AI" || speaker == "Tata"
-        val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(message) else TataSafetyFilter.protectOutput(message)
+        val normalizedMessage = MessageTextFormatter.normalizeEscapedLineBreaks(message)
+        val safeMessage = if (isUser) TataSafetyFilter.redactPrivateData(normalizedMessage) else TataSafetyFilter.protectOutput(normalizedMessage)
         val onSurface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK)
         val userBackground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorPrimaryContainer, Color.LTGRAY)
         val userForeground = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimaryContainer, Color.DKGRAY)
@@ -3596,7 +3597,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         val correctionQuestion = lastUserQuestionForCorrection
         val body = MaterialTextView(this).apply {
-            text = safeMessage
+            text = MessageTextFormatter.toStyledText(safeMessage)
             textSize = 15f
             setTextColor(if (isUser) userForeground else onSurface)
             setPadding(0, dp(2), 0, dp(2))

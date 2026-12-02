@@ -72,6 +72,19 @@ class TataMathIntelligenceTest {
         assertTrue(math.solve("2x + 4y = 6 dan x + 2y = 4")!!.contains("tidak memiliki solusi"))
     }
 
+    @Test fun formatsSpldvExplanationWithRealLineBreaks() {
+        val answer = math.solve("Selesaikan 2x + 3y = 12 dan x - y = 1")!!
+        assertTrue(answer.contains("\n"))
+        assertTrue(!answer.contains("\\n"))
+    }
+
+    @Test fun solvesSpldvWithNegativeAndDecimalCoefficients() {
+        val negative = math.solve("Selesaikan -x + 2y = 3 dan 3x + y = 5")!!
+        assertTrue(negative.contains("Jawaban: x = 1 dan y = 2"))
+        val decimal = math.solve("Selesaikan 0,5x + y = 2 dan x - y = 1")!!
+        assertTrue(decimal.contains("Jawaban: x = 2 dan y = 1"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

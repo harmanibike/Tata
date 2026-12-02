@@ -18,12 +18,14 @@ class TataGenerativeEngine {
     private val intentClassifier = TataIntentClassifier()
 
     fun respond(rawText: String): String? {
-        if (lastIntent == "recommendation" && isRecommendationDetailReply(rawText)) {
+        val intent = intentClassifier.classify(rawText)
+        if (lastIntent == "recommendation" &&
+            intent == TataIntent.UNKNOWN &&
+            isRecommendationDetailReply(rawText)
+        ) {
             recommendationDetails.add(rawText.trim().take(180))
             return composeRecommendationSummary()
         }
-
-        val intent = intentClassifier.classify(rawText)
         if (intent == TataIntent.FOLLOW_UP) return composeFollowUp()
 
         return when (intent) {

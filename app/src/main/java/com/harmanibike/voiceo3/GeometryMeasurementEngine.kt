@@ -32,6 +32,8 @@ internal class GeometryMeasurementEngine {
             text.contains("lingkaran") || text.contains("lingkar") -> "lingkaran"
             text.contains("segitiga") -> "segitiga"
             text.contains("persegi panjang") || text.contains("persegipanjang") -> "persegi panjang"
+            // Two dimensions (panjang + lebar) describe a rectangle, even if casually called persegi.
+            text.contains("panjang") && text.contains("lebar") -> "persegi panjang"
             text.contains("persegi") || text.contains("bujur sangkar") -> "persegi"
             else -> return null
         }
@@ -105,6 +107,9 @@ internal class GeometryMeasurementEngine {
         val note = if (shape == "lingkaran") "Gunakan π ≈ 3,14159265 sehingga hasil desimal merupakan pendekatan." else ""
         return buildString {
             append("Menghitung $label $shape.\n")
+            if (shape == "persegi panjang" && text.contains("persegi") && !text.contains("persegi panjang")) {
+                append("Catatan: karena soal memberikan panjang dan lebar, bentuknya dihitung sebagai persegi panjang.\n")
+            }
             append("Diketahui: ")
             append(when (shape) {
                 "persegi", "kubus" -> "sisi = ${format(a)} $unit"

@@ -1,0 +1,42 @@
+package com.harmanibike.voiceo3
+
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TataMathIntelligenceTest {
+    private val math = TataMathIntelligence()
+
+    @Test fun choosesRectangleFromLengthAndWidthInsteadOfSquareFormula() {
+        val answer = math.solve("Luas persegi dari panjang 10 dan lebar 5 adalah")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Jawaban: 50 satuan²"))
+        assertTrue(answer.contains("persegi panjang"))
+    }
+
+    @Test fun calculatesCircleAreaFromDiameterRatherThanReturningFormulaOnly() {
+        val answer = math.solve("Jika sebuah lingkaran berdiameter 28 cm maka luasnya")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("jari-jari = 14 cm"))
+        assertTrue(answer.contains("Jawaban: 615,7521601 cm²"))
+    }
+
+    @Test fun routesFractionAndPercentageToDedicatedEngines() {
+        assertTrue(math.solve("hitung 1/2 + 1/4")!!.contains("Hasil paling sederhana"))
+        assertTrue(math.solve("25% dari 200")!!.contains("Jawaban: 50"))
+    }
+
+    @Test fun routesRatioAndNumberTheoryQuestions() {
+        assertTrue(math.solve("Sederhanakan perbandingan 12:18")!!.contains("2:3"))
+        assertTrue(math.solve("FPB dari 24 dan 36")!!.contains("12"))
+    }
+
+    @Test fun routesSquareRootAndLinearEquation() {
+        assertTrue(math.solve("akar kuadrat dari 144")!!.contains("Jawaban: 12"))
+        assertTrue(math.solve("Selesaikan 2x + 3 = 7")!!.contains("x = 2"))
+    }
+
+    @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
+        assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
+    }
+}

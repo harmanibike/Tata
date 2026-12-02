@@ -359,6 +359,39 @@ class KnowledgeMatcherTest {
     }
 
     @Test
+    fun learningKeywordExtractorPreservesYearsAndNumericIdentifiers() {
+        val keywords = LearningKeywordExtractor.extract(
+            "Berapa harga emas tahun 2026?",
+            "Catatan harga emas untuk tahun 2026."
+        )
+        assertTrue("2026" in keywords)
+        assertTrue(keywords.any { it.contains("2026") })
+    }
+
+    @Test
+    fun recognizesCommonPhoneAndMotorcycleSpellingVariants() {
+        val phone = KnowledgeEntry(
+            "Bagaimana merawat telepon genggam?",
+            listOf("telepon_genggam", "layar", "baterai"),
+            "Rawat telepon genggam dengan menjaga layar dan baterainya."
+        )
+        assertEquals(
+            phone.answer,
+            KnowledgeMatcher.rank("Bagaimana merawat smartphone?", listOf(phone)).firstOrNull()?.entry?.answer
+        )
+
+        val motorcycle = KnowledgeEntry(
+            "Apa penyebab sepeda motor sulit menyala?",
+            listOf("motor", "starter", "pengapian"),
+            "Periksa sistem starter dan pengapian."
+        )
+        assertEquals(
+            motorcycle.answer,
+            KnowledgeMatcher.rank("Apa penyebab motor susah hidup?", listOf(motorcycle)).firstOrNull()?.entry?.answer
+        )
+    }
+
+    @Test
     fun broadStandaloneCountryKeywordDoesNotRetrieveEveryCountryFact() {
         val notes = listOf(
             KnowledgeEntry("Apa ibu kota Indonesia?", listOf("ibukota", "ibu kota", "indonesia"), "Ibu kota Indonesia adalah Nusantara."),

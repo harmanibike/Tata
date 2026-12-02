@@ -52,6 +52,22 @@ class MultiStepStoryProblemSolverTest {
         assertTrue(answer.contains("Ada pembagian yang hasilnya berupa pendekatan"))
     }
 
+    @Test fun recognizesSubtractionCueAfterTheOperand() {
+        val answer = solver.solve("Rina punya 15 pensil, mendapat 2 pensil lagi, lalu 4 pensil diberikan kepada adiknya. Berapa sisa pensil?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 15 + 2 = 17"))
+        assertTrue(answer.contains("Langkah 2: 17 − 4 = 13"))
+    }
+
+    @Test fun exactDivisionDoesNotClaimRounding() {
+        val answer = solver.solve("12 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Langkah 1: 12 ÷ 3 = 4"))
+        assertTrue(answer.contains("Langkah 2: 4 + 1 = 5"))
+        assertTrue(!answer.contains("dibulatkan sampai"))
+        assertTrue(!answer.contains("hasilnya berupa pendekatan"))
+    }
+
     @Test fun rejectsAmbiguousOperationAndTooManyNumbers() {
         assertNull(solver.solve("Ada 10 buku, 4 pensil, dan 3 penghapus. Berapa jumlah barang?"))
         assertNull(solver.solve("Ada 1, 2, 3, 4, 5, 6 barang. Berapa jumlahnya?"))

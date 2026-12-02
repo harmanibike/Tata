@@ -28,6 +28,11 @@ class LocalMathEngineTest {
         assertTrue(LocalMathEngine.answer("volume kubus")!!.contains("s^3"))
         assertTrue(LocalMathEngine.answer("volume tabung")!!.contains("pi") || LocalMathEngine.answer("volume tabung")!!.contains("π"))
     }
+    @Test fun asksForSpecificTopicWhenFormulaRequestIsBroad() {
+        val result = LocalMathEngine.answer("Rumus matematika")!!
+        assertTrue(result.contains("Pilih materi"))
+        assertTrue(result.contains("Geometri"))
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(LocalMathEngine.answer("siapa presiden pertama Indonesia"))
     }

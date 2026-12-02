@@ -19,6 +19,10 @@ class LocalMathEngineTest {
     @Test fun solvesSimpleLinearEquation() {
         assertTrue(LocalMathEngine.answer("Selesaikan 2x + 3 = 7")!!.contains("x = 2"))
     }
+    @Test fun solvesEquationWithImplicitCoefficientAndVariableOnBothSides() {
+        val result = LocalMathEngine.answer("Selesaikan 3x + 2 = x + 8")!!
+        assertTrue(result.contains("x = 3"))
+    }
     @Test fun ignoresOrdinaryQuestions() {
         assertNull(LocalMathEngine.answer("siapa presiden pertama Indonesia"))
     }

@@ -10,6 +10,7 @@ internal class LinearEquationEngine {
         val text = rawText.lowercase(Locale("id", "ID"))
             .replace('−', '-')
             .replace(',', '.')
+            .substringAfterLast("selesaikan", rawText.lowercase(Locale("id", "ID")))
             .replace(" ", "")
             .removeSuffix("?")
         if (text.count { it == '=' } != 1 || !text.contains('x')) return null

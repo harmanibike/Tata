@@ -2802,7 +2802,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         if (currentPractice != null) {
             if (normalized in setOf("batal latihan", "akhiri latihan", "berhenti latihan")) {
                 activeMathPractice = null
-                    val response = "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan."
+                val response = "Baik, latihan kita hentikan. Kalau ingin belajar lagi, minta Tata memberikan latihan."
                 appendLog("Tata AI", response, persist = false)
                 persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to response))
                 speakAssistant("Baik, latihan kita hentikan.")
@@ -2810,7 +2810,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             val feedback = currentPractice.answer(safeSpoken)
             if (feedback != null) {
-                    appendLog("Tata AI", feedback, persist = false)
+                appendLog("Tata AI", feedback, persist = false)
                 persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to feedback))
                 if (currentPractice.isComplete) activeMathPractice = null
                 speakAssistant(feedback)
@@ -2825,7 +2825,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 KnowledgeAnswerComposer.compose(safeSpoken, knowledgeStore.searchRelevant(safeSpoken, 3))
             }.getOrNull()
             if (!learnedIdentity.isNullOrBlank()) {
-                    val identityAnswer = TataSafetyFilter.protectOutput(learnedIdentity)
+                val identityAnswer = TataSafetyFilter.protectOutput(learnedIdentity)
                 appendLog("Tata AI", identityAnswer, persist = false)
                 persistChatMessagesInBackground(listOf("Anda" to safeSpoken, "Tata AI" to identityAnswer))
                 speakAssistant(learnedIdentity)

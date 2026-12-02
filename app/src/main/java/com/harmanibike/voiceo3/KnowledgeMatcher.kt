@@ -16,7 +16,8 @@ object KnowledgeMatcher {
         "apa", "siapa", "kapan", "dimana", "di", "ke", "dari", "yang", "dan",
         "atau", "itu", "ini", "adalah", "ialah", "dengan", "untuk", "pada",
         "bagaimana", "mengapa", "kenapa", "tolong", "jelaskan", "sebutkan",
-        "the", "a", "an", "is", "are", "of", "to", "and", "in"
+        "the", "a", "an", "is", "are", "of", "to", "and", "in",
+        "dong", "nih", "deh", "saja", "ya", "kah", "kok", "sih"
     )
 
     fun rank(query: String, entries: List<KnowledgeEntry>, limit: Int = 3): List<KnowledgeMatch> {
@@ -158,8 +159,6 @@ object KnowledgeMatcher {
     private val canonicalTerms = mapOf(
         // Safe spelling variants and equivalent everyday terms.
         "ibukota" to "ibu_kota",
-        "ibu" to "ibu",
-        "kota" to "kota",
         "ponsel" to "telepongenggam",
         "handphone" to "telepongenggam",
         "smartphone" to "telepongenggam",
@@ -170,8 +169,6 @@ object KnowledgeMatcher {
         "aki" to "aki",
         "motor" to "motor",
         "sepeda_motor" to "motor",
-        "mahal" to "harga_tinggi",
-        "murah" to "harga_rendah",
         "biaya" to "biaya",
         "ongkos" to "biaya",
         "tanggal" to "tanggal",

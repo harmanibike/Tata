@@ -36,6 +36,20 @@ class TataMathIntelligenceTest {
         assertTrue(math.solve("Selesaikan 2x + 3 = 7")!!.contains("x = 2"))
     }
 
+    @Test fun solvesQuadraticEquationAndShowsVerification() {
+        val answer = math.solve("x² - 5x + 6 = 0")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("x₁ = 3"))
+        assertTrue(answer.contains("x₂ = 2"))
+        assertTrue(answer.contains("Pemeriksaan substitusi"))
+    }
+
+    @Test fun identifiesQuadraticEquationWithoutRealRoots() {
+        val answer = math.solve("x^2 + x + 1 = 0")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("tidak memiliki akar real"))
+    }
+
     @Test fun keepsFormulaLookupAsFallbackWhenNoDimensionsAreProvided() {
         assertTrue(math.solve("rumus lingkaran")!!.contains("Luas"))
     }

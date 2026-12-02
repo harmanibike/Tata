@@ -279,7 +279,7 @@ object KnowledgeMatcher {
                 // Keep the remaining consonant root unchanged.
             }
         }
-        val suffix = listOf("kan", "an", "i").firstOrNull {
+        val suffix = listOf("kan", "an").firstOrNull {
             value.endsWith(it) && value.length - it.length >= 3
         }
         if (suffix != null) value = value.removeSuffix(suffix)

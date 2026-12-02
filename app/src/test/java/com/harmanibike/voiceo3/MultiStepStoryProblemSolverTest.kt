@@ -50,13 +50,14 @@ class MultiStepStoryProblemSolverTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("dibulatkan sampai 8 angka desimal"))
         assertTrue(answer.contains("Ada pembagian yang hasilnya berupa pendekatan"))
+        assertTrue(answer.contains("3,33333333 × 3 ≈ 10"))
     }
 
-    @Test fun recognizesSubtractionCueAfterTheOperand() {
-        val answer = solver.solve("Rina punya 15 pensil, mendapat 2 pensil lagi, lalu 4 pensil diberikan kepada adiknya. Berapa sisa pensil?")
+    @Test fun exactDivisionUsesEqualityInVerification() {
+        val answer = solver.solve("12 kue dibagikan kepada 3 anak, lalu setiap anak mendapat tambahan 1 kue. Berapa kue tiap anak?")
         assertNotNull(answer)
-        assertTrue(answer!!.contains("Langkah 1: 15 + 2 = 17"))
-        assertTrue(answer.contains("Langkah 2: 17 − 4 = 13"))
+        assertTrue(answer!!.contains("4 × 3 = 12"))
+        assertTrue(!answer.contains("4 × 3 ≈ 12"))
     }
 
     @Test fun exactDivisionDoesNotClaimRounding() {

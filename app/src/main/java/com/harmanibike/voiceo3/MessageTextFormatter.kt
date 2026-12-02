@@ -10,25 +10,29 @@ import android.graphics.Typeface
  * before it is shown in the conversation UI.
  */
 internal object MessageTextFormatter {
-    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)\\s*$")
+    private val sectionHeading = Regex("(?im)^(PERTANYAAN|JAWABAN|SUMBER)\\\\s*$")
 
     fun normalizeEscapedLineBreaks(value: String): String {
         return value
-            .replace("\\\\r\\\\n", "\n")
-            .replace("\\r\\n", "\n")
-            .replace("\\n", "\n")
-            .replace("\\r", "\n")
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
+            .replace("\\\\r\\\\n", "\\n")
+            .replace("\\r\\n", "\\n")
+            .replace("\\n", "\\n")
+            .replace("\\r", "\\n")
+            .replace("\r\\n", "\\n")
+            .replace('\r', '\\n')
     }
+
+    /** Returns heading offsets without depending on Android text classes. */
+    fun sectionHeadingRanges(value: String): List<IntRange> =
+        sectionHeading.findAll(value).map { it.range }.toList()
 
     fun toStyledText(value: String): CharSequence {
         val result = SpannableStringBuilder(value)
-        sectionHeading.findAll(value).forEach { match ->
+        sectionHeadingRanges(value).forEach { range ->
             result.setSpan(
                 StyleSpan(Typeface.BOLD),
-                match.range.first,
-                match.range.last + 1,
+                range.first,
+                range.last + 1,
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }

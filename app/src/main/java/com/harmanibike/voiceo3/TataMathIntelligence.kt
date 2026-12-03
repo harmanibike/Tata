@@ -26,6 +26,7 @@ internal class TataMathIntelligence {
     private val calculator = LocalReasoningEngine()
     private val explanation = MathExplanationEngine()
     private val calculus = CalculusEngine()
+    private val statisticsProbability = StatisticsProbabilityEngine()
 
     enum class AnswerType { CALCULATION, MATH_EXPLANATION, STORY_PROBLEM }
     data class Answer(val text: String, val type: AnswerType)
@@ -50,6 +51,7 @@ internal class TataMathIntelligence {
         ratios.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         numberTheory.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         basic.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
+        statisticsProbability.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         // Kalkulus simbolik harus diprioritaskan sebelum parser ekspresi umum.
         calculus.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
 

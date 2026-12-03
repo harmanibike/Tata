@@ -17,6 +17,7 @@ internal class TataMathIntelligence {
     private val inequalities = LinearInequalityEngine()
     private val linear = LinearEquationEngine()
     private val geometry = GeometryMeasurementEngine()
+    private val pythagorean = PythagoreanEngine()
     private val fractions = FractionArithmeticEngine()
     private val percentages = PercentDecimalEngine()
     private val ratios = RatioProportionEngine()
@@ -38,6 +39,7 @@ internal class TataMathIntelligence {
         inequalities.solve(text)?.let { return it }
         // Persamaan dan soal numerik terstruktur harus diselesaikan dahulu.
         linear.solve(text)?.let { return it }
+        pythagorean.solve(text)?.let { return it }
         geometry.solve(text)?.let { return it }
         fractions.solve(text)?.let { return it }
         percentages.solve(text)?.let { return it }

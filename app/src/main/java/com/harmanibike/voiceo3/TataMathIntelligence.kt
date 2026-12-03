@@ -50,6 +50,8 @@ internal class TataMathIntelligence {
         ratios.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         numberTheory.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         basic.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
+        // Kalkulus simbolik harus diprioritaskan sebelum parser ekspresi umum.
+        calculus.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
 
         multiStepStory.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
         story.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
@@ -58,7 +60,6 @@ internal class TataMathIntelligence {
         LocalMathEngine.calculateExpressionOnly(text)?.let { return Answer(it, AnswerType.CALCULATION) }
         // Fallback untuk konversi satuan dan hitungan bisnis yang bukan ekspresi biasa.
         calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
-        calculus.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         explanation.explain(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         MathFormulaResponder.answer(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         return null

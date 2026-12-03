@@ -27,10 +27,10 @@ Contoh pertanyaan: *Rumus luas lingkaran*, *rumus Pythagoras*, atau *rumus volum
         }
         TataMathIntelligence().solve(raw)?.let { return it }
         solveLinearEquation(raw)?.let { return it }
-        return calculateExpression(raw)
+        return calculateExpressionOnly(raw)
     }
 
-    private fun calculateExpression(raw: String): String? {
+    internal fun calculateExpressionOnly(raw: String): String? {
         var expression = raw.lowercase()
             .replace("×", "*").replace("÷", "/").replace("−", "-").replace(",", ".").trim()
         listOf("berapa hasil dari", "hitunglah", "hitung", "berapa hasil", "hasil dari", "berapa", "calculate")

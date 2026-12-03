@@ -53,7 +53,7 @@ internal class TataMathIntelligence {
         multiStepStory.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
         story.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
 
-        calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
+        // Ekspresi aritmetika menggunakan parser eksak yang menyertakan langkah hitung.\n        LocalMathEngine.calculateExpressionOnly(text)?.let { return Answer(it, AnswerType.CALCULATION) }\n        // Fallback untuk konversi satuan dan hitungan bisnis yang bukan ekspresi biasa.\n        calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
         explanation.explain(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         MathFormulaResponder.answer(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         return null

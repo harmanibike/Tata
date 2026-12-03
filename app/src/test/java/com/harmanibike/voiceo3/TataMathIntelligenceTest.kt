@@ -19,4 +19,10 @@ class TataMathIntelligenceTest {
         assertTrue(answer?.text.orEmpty().contains("Langkah penyelesaian"))
         assertTrue(answer?.text.orEmpty().contains("14"))
     }
+    @Test fun centralEngineRoutesCalculusBeforeGenericArithmetic() {
+        val answer = engine.solveDetailed("Turunan dari 3x^2 + 2x - 5")
+        assertEquals(TataMathIntelligence.AnswerType.MATH_EXPLANATION, answer?.type)
+        assertTrue(answer?.text.orEmpty().contains("Turunan"))
+    }
+
 }

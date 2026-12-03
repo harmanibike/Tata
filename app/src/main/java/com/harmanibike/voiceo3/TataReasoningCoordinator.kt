@@ -16,6 +16,7 @@ internal class TataReasoningCoordinator(
     private val calculator: LocalReasoningEngine = LocalReasoningEngine(),
     private val basicMath: BasicMathUnderstandingEngine = BasicMathUnderstandingEngine(),
     private val geometry: GeometryMeasurementEngine = GeometryMeasurementEngine(),
+    private val pythagorean: PythagoreanEngine = PythagoreanEngine(),
     private val numberTheory: NumberTheoryEngine = NumberTheoryEngine(),
     private val linearEquation: LinearEquationEngine = LinearEquationEngine(),
     private val ratioProportion: RatioProportionEngine = RatioProportionEngine(),
@@ -75,6 +76,9 @@ internal class TataReasoningCoordinator(
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         linearEquation.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+        }
+        pythagorean.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         geometry.solve(rawText)?.takeIf { it.isNotBlank() }?.let {

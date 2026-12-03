@@ -24,7 +24,8 @@ internal class TataMathIntelligence {
     private val multiStepStory = MultiStepStoryProblemSolver()
     private val story = StoryProblemSolver()
     private val calculator = LocalReasoningEngine()
-    private val explanation = MathExplanationEngine()\n    private val calculus = CalculusEngine()
+    private val explanation = MathExplanationEngine()
+    private val calculus = CalculusEngine()
 
     enum class AnswerType { CALCULATION, MATH_EXPLANATION, STORY_PROBLEM }
     data class Answer(val text: String, val type: AnswerType)
@@ -53,7 +54,10 @@ internal class TataMathIntelligence {
         multiStepStory.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
         story.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
 
-        // Ekspresi aritmetika menggunakan parser eksak yang menyertakan langkah hitung.\n        LocalMathEngine.calculateExpressionOnly(text)?.let { return Answer(it, AnswerType.CALCULATION) }\n        // Fallback untuk konversi satuan dan hitungan bisnis yang bukan ekspresi biasa.\n        calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
+        // Ekspresi aritmetika menggunakan parser eksak yang menyertakan langkah hitung.
+        LocalMathEngine.calculateExpressionOnly(text)?.let { return Answer(it, AnswerType.CALCULATION) }
+        // Fallback untuk konversi satuan dan hitungan bisnis yang bukan ekspresi biasa.
+        calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
         calculus.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         explanation.explain(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         MathFormulaResponder.answer(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }

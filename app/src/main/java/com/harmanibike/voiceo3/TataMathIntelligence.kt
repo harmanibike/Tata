@@ -54,6 +54,7 @@ internal class TataMathIntelligence {
         story.solve(text)?.let { return Answer(it, AnswerType.STORY_PROBLEM) }
 
         // Ekspresi aritmetika menggunakan parser eksak yang menyertakan langkah hitung.\n        LocalMathEngine.calculateExpressionOnly(text)?.let { return Answer(it, AnswerType.CALCULATION) }\n        // Fallback untuk konversi satuan dan hitungan bisnis yang bukan ekspresi biasa.\n        calculator.calculate(text)?.let { return Answer(it, AnswerType.CALCULATION) }
+        calculus.solve(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         explanation.explain(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         MathFormulaResponder.answer(text)?.let { return Answer(it, AnswerType.MATH_EXPLANATION) }
         return null

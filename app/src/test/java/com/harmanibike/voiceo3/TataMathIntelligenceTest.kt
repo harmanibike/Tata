@@ -25,4 +25,13 @@ class TataMathIntelligenceTest {
         assertTrue(answer?.text.orEmpty().contains("Turunan"))
     }
 
+    @Test fun centralEngineRoutesStatisticsAndProbability() {
+        val mean = engine.solveDetailed("Hitung rata-rata dari data 2, 4, 6, 8")
+        assertEquals(TataMathIntelligence.AnswerType.MATH_EXPLANATION, mean?.type)
+        assertTrue(mean?.text.orEmpty().contains("5"))
+        val probability = engine.solveDetailed("Peluang muncul angka genap pada dadu")
+        assertEquals(TataMathIntelligence.AnswerType.MATH_EXPLANATION, probability?.type)
+        assertTrue(probability?.text.orEmpty().contains("50"))
+    }
+
 }

@@ -118,7 +118,10 @@ internal class MathMessageView(
             .trim()
     }
 
-    private fun formatPlainText(value: String): String = escapeHtml(value)
+    private fun formatPlainText(value: String): String = escapeHtml(
+        // Collapse empty lines so generated formula explanations stay compact.
+        value.replace(Regex("""\n[ \t]*\n+"""), "\n")
+    )
         .replace(Regex("""\*\*(.+?)\*\*"""), "<strong>$1</strong>")
         .replace("\n", "<br>")
 

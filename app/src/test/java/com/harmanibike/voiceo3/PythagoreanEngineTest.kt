@@ -38,4 +38,18 @@ class PythagoreanEngineTest {
         assertNotNull(answer)
         assertTrue(answer!!.contains("Jawaban: 2,5 m"))
     }
+    @Test fun showsActualSubstitutionAndVerificationForHypotenuse() {
+        val answer = engine.solve("Segitiga siku-siku alas 3 cm dan tinggi 4 cm, cari sisi miring")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Diketahui: sisi siku-siku 3 cm dan 4 cm."))
+        assertTrue(answer.contains("Pemeriksaan: 3² + 4² = 9 + 16 = 25 = 5²."))
+    }
+
+    @Test fun showsActualSubstitutionAndVerificationForMissingLeg() {
+        val answer = engine.solve("Sisi miring 13 cm dan alas 5 cm, cari tinggi dengan Pythagoras")
+        assertNotNull(answer)
+        assertTrue(answer!!.contains("Diketahui: sisi miring 13 cm dan sisi siku-siku 5 cm."))
+        assertTrue(answer.contains("Pemeriksaan: 5² + 12² = 25 + 144 = 169 = 13²."))
+    }
+
 }

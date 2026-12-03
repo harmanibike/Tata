@@ -16,7 +16,7 @@ internal class TataReasoningCoordinator(
     private val calculator: LocalReasoningEngine = LocalReasoningEngine(),
     private val basicMath: BasicMathUnderstandingEngine = BasicMathUnderstandingEngine(),
     private val geometry: GeometryMeasurementEngine = GeometryMeasurementEngine(),
-    private val pythagorean: PythagoreanEngine = PythagoreanEngine(),
+    private val mathIntelligence: TataMathIntelligence = TataMathIntelligence(),
     private val numberTheory: NumberTheoryEngine = NumberTheoryEngine(),
     private val linearEquation: LinearEquationEngine = LinearEquationEngine(),
     private val ratioProportion: RatioProportionEngine = RatioProportionEngine(),
@@ -60,6 +60,11 @@ internal class TataReasoningCoordinator(
         if (understanding.intent == QuestionUnderstandingEngine.Intent.UNCLEAR) {
             understanding.clarification?.let { return checkedResult(Kind.LOGIC, it) }
         }
+        // Satu pintu utama untuk seluruh mesin matematika spesialis Tata.
+        // Mesin lama di bawah tetap menjadi fallback untuk kemampuan tambahan.
+        mathIntelligence.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
+            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
+        }
         numberTheory.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
@@ -76,9 +81,6 @@ internal class TataReasoningCoordinator(
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         linearEquation.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
-            return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
-        }
-        pythagorean.solve(rawText)?.takeIf { it.isNotBlank() }?.let {
             return checkedResult(Kind.MATH_EXPLANATION, mathAnswerFormatter.format(rawText, it))
         }
         geometry.solve(rawText)?.takeIf { it.isNotBlank() }?.let {

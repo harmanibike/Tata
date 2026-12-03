@@ -64,9 +64,9 @@ internal class MathMessageView(
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
             <style>
-              html,body{margin:0;padding:0;background:transparent;color:$color;font-family:Roboto,"Arial",sans-serif;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
-              .message{width:100%;padding:2px 0;box-sizing:border-box}
-              .formula{display:block;margin:0.35em 0;font-family:"Cambria Math",serif;font-size:1.08em;white-space:normal}
+              html,body{margin:0;padding:0;background:transparent;color:$color;font-family:Roboto,"Arial",sans-serif;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+              .message{width:100%;padding:1px 0;box-sizing:border-box}
+              .formula{display:block;margin:0.12em 0;line-height:1.25;font-family:"Cambria Math",serif;font-size:1.04em;white-space:normal}
               strong{font-weight:700}
             </style></head>
             <body><div class="message">$content</div></body></html>

@@ -24,7 +24,7 @@ internal class TataMathIntelligence {
     private val multiStepStory = MultiStepStoryProblemSolver()
     private val story = StoryProblemSolver()
     private val calculator = LocalReasoningEngine()
-    private val explanation = MathExplanationEngine()
+    private val explanation = MathExplanationEngine()\n    private val calculus = CalculusEngine()
 
     enum class AnswerType { CALCULATION, MATH_EXPLANATION, STORY_PROBLEM }
     data class Answer(val text: String, val type: AnswerType)
